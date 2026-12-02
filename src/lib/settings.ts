@@ -1,3 +1,4 @@
+import { WIDGETS } from './widgetList';
 import { ThemeId, asThemeId } from './themes';
 /*
   Settings live in chrome.storage.sync (follows the teacher's Edge profile).
@@ -100,7 +101,7 @@ export function clean(raw: unknown): Settings {
     widgetsOn: typeof r.widgetsOn === 'boolean' ? r.widgetsOn : true,
     showCountdown: typeof r.showCountdown === 'boolean' ? r.showCountdown : true,
     showSchoolLogo: typeof r.showSchoolLogo === 'boolean' ? r.showSchoolLogo : true,
-    widgetsOff: Array.isArray(r.widgetsOff) ? ['grade', 'ready', 'students', 'forecast'].filter((x) => (r.widgetsOff as unknown[]).includes(x)) : [],
+    widgetsOff: Array.isArray(r.widgetsOff) ? WIDGETS.map((w) => w.id as string).filter((x) => (r.widgetsOff as unknown[]).includes(x)) : [],
   };
 }
 

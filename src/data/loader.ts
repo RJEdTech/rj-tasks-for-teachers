@@ -426,6 +426,38 @@ export class Loader {
     return { value: out.flat().sort((x, y) => (y.dueAt?.getTime() ?? 0) - (x.dueAt?.getTime() ?? 0)), failed, partial: false };
   }
 
+  /* 1.5 widget: the latest Canvas (classic) quiz graded in the last 14 days,
+     with every question's share of students who got it right, in question
+     order. When there's no classic quiz, the latest graded work (a New Quiz's
+     question data lives in its Reports, which Canvas doesn't share). */
+  async quizCheck(courses: TeacherCourse[]): Promise<Loaded<{ result: Result; questions: Array<{ position: number; text: string; correct: number }> } | null>> {
+    const r = await this.results(courses);
+    const quiz = r.value.find((x) => x.quizId);
+    if (!quiz) return { value: r.value[0] ? { result: r.value[0], questions: [] } : null, failed: r.failed, partial: false };
+    const stats = await this.quizStats(quiz.course.id, quiz.quizId!);
+    const questions = hardest(stats, 500).sort((a, b) => a.position - b.position);
+    return { value: { result: quiz, questions }, failed: r.failed, partial: false };
+  }
+
+  /* 1.5 widget: missing assignments in each class (active students only). */
+  async missingByClass(courses: TeacherCourse[]): Promise<Loaded<Array<{ course: TeacherCourse; missing: number; students: number }>>> {
+    const failed: TeacherCourse[] = [];
+    let partial = false;
+    const out = await mapLimit(courses, PARALLEL, async (c) => {
+      try {
+        const m = await this.missing(c);
+        partial ||= m.partial;
+        const active = new Set(m.users.map((u) => String(u.id)));
+        const subs = m.submissions.filter((x) => active.has(String(x.user_id)));
+        return [{ course: c, missing: subs.length, students: new Set(subs.map((x) => String(x.user_id))).size }];
+      } catch {
+        failed.push(c);
+        return [];
+      }
+    });
+    return { value: out.flat(), failed, partial };
+  }
+
   /* Grading coming in over the next 14 days (see buildForecast). */
   async forecast(courses: TeacherCourse[], days = 14): Promise<Loaded<ForecastDay[]>> {
     const failed: TeacherCourse[] = [];

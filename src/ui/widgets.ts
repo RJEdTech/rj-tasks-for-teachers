@@ -1,27 +1,29 @@
 /*
-  1.5: a row of widgets below the class cards on the Dashboard (Card View or
-  List View), the same idea as RJ Tasks for Students' widgets.
+  1.5: a row of widgets between the Published and Unpublished class cards on
+  the Dashboard. Each one shows something the My Classes card doesn't, mostly
+  as a picture (Jason, Dec 2, 2026); the ones that only repeated it are gone.
 
-  - To grade: the 3 longest waits, each linked to SpeedGrader.
-  - Before grades are due: the grading period line, blank grades, not posted
-    and under 60%, as counts. Opens the Grades tab.
-  - Students to check on: students with the Settings number of missing
-    assignments or more, as a count per class. Opens Students.
+  - Quiz check: the latest Canvas quiz from the last 14 days, one bar per
+    question (share of students who got it right). Under 40%: look at the
+    question first (key, wording, taught yet?), then reteach, regrade or drop
+    it. 40-69%: worth reteaching. Links to Quiz statistics and the PD pages.
   - Grading coming in: a small chart of submissions due each day.
+  - Class averages: each class's average with its A-F spread, side by side.
+  - Missing work by class: a bar per class.
+  - Grades students can't see: graded work not posted yet, by assignment.
 
-  Counts only, never names. Each widget has its own switch in Settings, plus
-  one for the whole row (widgetsOn / widgetsOff). Read-only, from the same
-  in-memory Loader as everything else, in a shadow root. Placed below Canvas's
-  card grid, never over anything a teacher posts.
+  Numbers and titles only, never student names. Each widget has its own
+  switch in Settings, plus one for the whole row (widgetsOn / widgetsOff).
+  Read-only, from the same in-memory Loader as everything else, in a shadow
+  root.
 */
 import { canvasLink } from '../lib/canvasApi';
 import { ownedKey } from '../lib/acting';
-import { gradesDue, gradesDueText } from '../lib/rjGrading';
 import { Settings } from '../lib/settings';
 import { TeacherCourse } from '../lib/types';
 import { Loader } from '../data/loader';
-import { waitingFor } from '../lib/dates';
 import { h, plural } from './dom';
+import { PD_PAGES } from '../lib/constants';
 import type { Tab } from './panel';
 
 declare const SHADOW_MODE: 'open' | 'closed';
@@ -33,7 +35,7 @@ const HOST_ID = 'rjtt-widgets';
 export const WIDGET_CSS = `
 :host { display: block; margin: 8px 0 24px; }
 * { box-sizing: border-box; }
-.row { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 16px;
+.row { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px;
   font: 14px/1.35 "Lato Extended", Lato, "Helvetica Neue", Helvetica, Arial, sans-serif; color: #273540; }
 /* Widgets wear the same look as the class cards: the theme's wash and color band, and the card depth. */
 .w { position: relative; padding: 12px 14px; border: 0; border-radius: 4px;
@@ -72,6 +74,35 @@ a:focus-visible, button:focus-visible { outline: 3px solid #2563eb; outline-offs
 .bars { display: flex; align-items: flex-end; gap: 2px; height: 60px; margin-top: 4px; }
 .bar { flex: 1; background: #7aa6d6; border-radius: 2px 2px 0 0; min-height: 2px; }
 .bar.wknd { background: #c7cdd1; }
+.qtitle { margin: 0 0 6px; }
+.qtitle .small { margin-top: 1px; }
+.qbars { display: flex; align-items: flex-end; gap: 2px; height: 64px; margin-top: 4px; padding-top: 2px;
+  background: linear-gradient(to top, transparent calc(70% - 1px), rgba(39,53,64,.25) calc(70% - 1px), rgba(39,53,64,.25) 70%, transparent 70%); }
+.qbar { flex: 1; border-radius: 2px 2px 0 0; min-width: 3px; }
+.qbar.ok, .key.ok { background: #7aa6d6; }
+.qbar.reteach, .key.reteach { background: #c98a12; }
+.qbar.look, .key.look { background: #b3122e; }
+.qnext li { padding: 4px 0 0; font-size: 13px; }
+.key { display: inline-block; width: 9px; height: 9px; margin-right: 5px; border-radius: 2px; }
+.links { display: flex; flex-wrap: wrap; gap: 4px 10px; margin: 8px 0 0; }
+.links a { display: inline; }
+a.small { color: #0e68b3; }
+.avgs li { padding: 3px 0 4px; }
+.avg-head { display: flex; justify-content: space-between; font-size: 13px; }
+.avg-head b.low, .low { color: #9b0d26; }
+.cls { font-size: 12px; font-weight: 700; color: #5b6870; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.letters { display: flex; gap: 1px; height: 14px; margin-top: 2px; border-radius: 3px; overflow: hidden; font-size: 10px; font-weight: 700; line-height: 14px; }
+.lt { display: flex; justify-content: center; min-width: 4px; }
+.lt.A { background: #1f6f43; color: #fff; }
+.lt.B { background: #3d7a2a; color: #fff; }
+.lt.C { background: #b8860b; color: #1b1b1b; }
+.lt.D { background: #a9520f; color: #fff; }
+.lt.F { background: #b3122e; color: #fff; }
+.hbars li { display: grid; grid-template-columns: minmax(0, 7em) 1fr auto; align-items: center; gap: 6px; padding: 3px 0 0; }
+.hbars li.sub { display: block; padding: 0 0 2px; }
+.track { height: 10px; border-radius: 5px; background: rgba(39,53,64,.08); overflow: hidden; }
+.hbar { display: block; height: 100%; border-radius: 5px; background: #b3122e; }
+.num { font-size: 13px; font-weight: 700; }
 .axis { display: flex; justify-content: space-between; color: #5b6870; font-size: 11px; margin-top: 2px; }
 `;
 
@@ -104,11 +135,8 @@ export class Widgets {
   private root: ShadowRoot | null = null;
   private off = false;
   private token = 0;
-  private now: () => Date;
 
-  constructor(private opts: WidgetOptions) {
-    this.now = opts.now ?? (() => new Date());
-  }
+  constructor(private opts: WidgetOptions) {}
 
   private shown(): WidgetId[] {
     const s = this.opts.settings;
@@ -191,32 +219,34 @@ export class Widgets {
     }
     const L = this.opts.loader;
     const steps: Array<[WidgetId, () => Promise<void>]> = [
-      ['grade', async () => {
-        const r = await L.toGrade(courses);
-        data.grade = {
-          total: r.value.reduce((n, x) => n + x.count, 0),
-          rows: r.value.slice(0, 3).map((x) => ({ cid: x.course.id, aid: x.assignmentId, name: x.name, code: x.course.code, count: x.count, oldest: x.oldest ? x.oldest.getTime() : null })),
-        };
-      }],
-      ['ready', async () => {
-        const [r, sn] = await Promise.all([L.readiness(courses), L.snapshots(courses).catch(() => null)]);
-        data.ready = {
-          assignments: r.value.blank.length + r.value.hidden.length,
-          blank: r.value.blank.reduce((n, x) => n + x.n, 0),
-          hidden: r.value.hidden.reduce((n, x) => n + x.n, 0),
-          failing: (sn?.value ?? []).reduce((n, x) => n + x.failing.length, 0),
-        };
-      }],
-      ['students', async () => {
-        const r = await L.students(courses, s.missingThreshold);
-        const by = new Map<string, [string, number]>();
-        for (const x of r.value) by.set(x.course.id, [x.course.code, (by.get(x.course.id)?.[1] ?? 0) + 1]);
-        data.students = { total: r.value.length, byClass: [...by.values()] };
+      ['quiz', async () => {
+        const r = (await L.quizCheck(courses)).value;
+        data.quiz = r
+          ? {
+              cid: r.result.course.id, aid: r.result.assignmentId, qid: r.result.quizId, nq: r.result.newQuiz,
+              name: r.result.name, code: r.result.course.code, avg: r.result.avg, graded: r.result.graded,
+              qs: r.questions.map((q) => [q.position, q.correct, q.text.slice(0, 80)] as [number, number, string]),
+            }
+          : { cid: '', aid: '', qid: null, nq: false, name: '', code: '', avg: 0, graded: 0, qs: [] };
       }],
       ['forecast', async () => {
         const days = Math.max(14, s.lookAhead);
         const r = await L.forecast(courses, days);
         data.forecast = r.value.map((d) => [d.date.getTime(), d.total] as [number, number]);
+      }],
+      ['averages', async () => {
+        const r = await L.snapshots(courses);
+        data.averages = r.value
+          .filter((x) => x.whole.n > 0)
+          .map((x) => ({ code: x.course.code, avg: x.whole.avg, n: x.whole.n, letters: ['A', 'B', 'C', 'D', 'F'].map((l) => x.whole.letters[l] ?? 0) }));
+      }],
+      ['missing', async () => {
+        const r = await L.missingByClass(courses);
+        data.missing = r.value.map((x) => [x.course.code, x.missing, x.students] as [string, number, number]);
+      }],
+      ['unposted', async () => {
+        const r = await L.readiness(courses);
+        data.unposted = r.value.hidden.map((x) => ({ cid: x.course.id, code: x.course.code, name: x.name, n: x.n }));
       }],
     ];
     for (const [id, run] of steps) {
@@ -232,8 +262,6 @@ export class Widgets {
   }
 
   private draw(box: HTMLElement, id: WidgetId, data: WidgetData): void {
-    const s = this.opts.settings;
-    const now = this.now();
     const fill = (n: number | null, calm: boolean, tab: Tab | null, ...body: Array<HTMLElement | null>) => {
       while (box.firstChild) box.removeChild(box.firstChild);
       const head = h('h3', {}, WIDGETS.find((w) => w.id === id)!.label, n ? h('span', { class: calm ? 'n calm' : 'n' }, n > 99 ? '99+' : String(n)) : null);
@@ -246,47 +274,43 @@ export class Widgets {
       for (const b of body) if (b) box.append(b);
     };
     if (data[id] === null) return fill(null, true, null, h('p', { class: 'quiet' }, "Couldn't load. Refresh the page to try again."));
-    if (id === 'grade' && data.grade) {
-      const g = data.grade;
-      const ul = h('ul');
-      for (const x of g.rows)
-        ul.append(
-          h(
-            'li',
-            {},
-            h('a', { href: canvasLink('/courses/:c/gradebook/speed_grader?assignment_id=:a', { c: x.cid, a: x.aid }) }, x.name),
-            h('span', { class: 'small' }, `${x.code} · ${x.count} to grade${x.oldest ? ` · waiting ${waitingFor(new Date(x.oldest), now)}` : ''}`)
-          )
-        );
-      return fill(g.total, false, 'grade', g.total ? ul : h('p', { class: 'quiet' }, 'Nothing waiting. Nice.'));
+    if (id === 'quiz' && data.quiz) return this.drawQuiz(fill, data.quiz);
+    if (id === 'averages' && data.averages) {
+      const list = data.averages;
+      if (!list.length) return fill(null, true, 'grades', h('p', { class: 'quiet' }, 'No grades in Canvas yet.'));
+      const ul = h('ul', { class: 'avgs' });
+      for (const x of list) {
+        const strip = h('span', { class: 'letters', role: 'img', 'aria-label': `${x.code}: ${['A', 'B', 'C', 'D', 'F'].map((l, i) => `${x.letters[i]} ${l}`).join(', ')}` });
+        ['A', 'B', 'C', 'D', 'F'].forEach((l, i) => {
+          if (!x.letters[i]) return;
+          const seg = h('span', { class: `lt ${l}`, title: `${x.letters[i]} ${l}` }, x.letters[i] >= 2 ? l : '');
+          seg.style.flexGrow = String(x.letters[i]);
+          strip.append(seg);
+        });
+        ul.append(h('li', {}, h('span', { class: 'avg-head' }, h('span', { class: 'cls' }, x.code), h('b', { class: x.avg !== null && x.avg < 70 ? 'low' : '' }, x.avg === null ? '–' : `${x.avg}%`)), strip));
+      }
+      return fill(null, true, 'grades', ul, h('p', { class: 'small' }, "Canvas's current grades. Letters use RJ's scale."));
     }
-    if (id === 'ready' && data.ready) {
-      const r = data.ready;
-      const gd = gradesDue(now);
-      const t = gd ? gradesDueText(gd) : null;
-      const ul = h('ul');
-      if (r.blank) ul.append(h('li', {}, `${plural(r.blank, 'blank grade')} on past-due work`));
-      if (r.hidden) ul.append(h('li', {}, `${plural(r.hidden, 'grade')} not posted to students`));
-      if (r.failing) ul.append(h('li', {}, `${plural(r.failing, 'student')} under 60%`));
-      return fill(
-        r.assignments,
-        false,
-        'grades',
-        t ? h('p', { class: t.soon ? 'due soon' : 'due' }, t.main, t.sub ? h('span', { class: 'small' }, t.sub) : null) : null,
-        r.blank || r.hidden || r.failing ? ul : h('p', { class: 'quiet' }, 'Ready: no blank grades, nothing unposted, no one under 60%.')
-      );
+    if (id === 'missing' && data.missing) {
+      const list = data.missing.filter((x) => x[1] > 0);
+      if (!list.length) return fill(null, true, 'students', h('p', { class: 'quiet' }, 'No missing work in this grading period. Nice.'));
+      const max = Math.max(...list.map((x) => x[1]));
+      const ul = h('ul', { class: 'hbars' });
+      for (const [code, n, st] of list.sort((a, b) => b[1] - a[1])) {
+        const bar = h('span', { class: 'hbar' });
+        bar.style.width = `${Math.max(4, Math.round((n / max) * 100))}%`;
+        ul.append(h('li', {}, h('span', { class: 'cls' }, code), h('span', { class: 'track' }, bar), h('span', { class: 'num' }, String(n))), h('li', { class: 'small sub' }, `${plural(st, 'student')}`));
+      }
+      return fill(list.reduce((t, x) => t + x[1], 0), true, 'students', ul, h('p', { class: 'small' }, 'Missing assignments this grading period.'));
     }
-    if (id === 'students' && data.students) {
-      const st = data.students;
+    if (id === 'unposted' && data.unposted) {
+      const list = data.unposted;
+      if (!list.length) return fill(null, true, 'grades', h('p', { class: 'quiet' }, 'Everything you graded is posted.'));
       const ul = h('ul');
-      for (const [code, n] of st.byClass) ul.append(h('li', {}, `${code}: ${plural(n, 'student')}`));
-      return fill(
-        st.total,
-        true,
-        'students',
-        st.total ? h('p', { class: 'small' }, `${s.missingThreshold} or more missing`) : null,
-        st.total ? ul : h('p', { class: 'quiet' }, `No students with ${s.missingThreshold}+ missing.`)
-      );
+      for (const x of list.slice(0, 4))
+        ul.append(h('li', {}, h('a', { href: canvasLink('/courses/:c/gradebook', { c: x.cid }) }, x.name), h('span', { class: 'small' }, `${x.code} · ${plural(x.n, 'grade')} hidden`)));
+      if (list.length > 4) ul.append(h('li', { class: 'small' }, `and ${list.length - 4} more`));
+      return fill(list.length, false, 'grades', ul, h('a', { class: 'small', href: canvasLink(PD_PAGES.notPosted, {}), target: '_blank', rel: 'noopener' }, 'How to post grades (PD)'));
     }
     if (id === 'forecast' && data.forecast) {
       const days = data.forecast;
@@ -309,18 +333,54 @@ export class Widgets {
       );
     }
   }
+
+  /* One bar per question. Red under 40% (look at the question first), amber
+     40-69% (reteach), blue 70% and up. */
+  private drawQuiz(fill: (n: number | null, calm: boolean, tab: Tab | null, ...body: Array<HTMLElement | null>) => void, q: NonNullable<WidgetData['quiz']>): void {
+    const pd = (path: string, label: string) => h('a', { class: 'small', href: canvasLink(path, {}), target: '_blank', rel: 'noopener' }, label);
+    const pdLinks = h('p', { class: 'links' }, pd(PD_PAGES.quizData, 'Reading quiz data (PD)'), pd(PD_PAGES.fixQuestion, 'Fix or drop a question (PD)'));
+    if (!q.name) return fill(null, true, 'grades', h('p', { class: 'quiet' }, 'No quiz or test graded in the last 14 days yet (at least 3 scores needed).'), pdLinks);
+    const title = h('p', { class: 'qtitle' }, h('a', { href: canvasLink('/courses/:c/assignments/:a', { c: q.cid, a: q.aid }) }, q.name), h('span', { class: 'small' }, `${q.code} · average ${q.avg}% · ${q.graded} graded`));
+    if (!q.qs.length) {
+      const how = q.nq
+        ? h('p', { class: 'small' }, "It's a New Quiz: its question data is in the quiz. ", h('a', { href: canvasLink('/courses/:c/assignments/:a', { c: q.cid, a: q.aid }) }, 'Open it, then Reports'))
+        : h('p', { class: 'small' }, 'No Canvas quiz in the last 14 days, so there are no question numbers to show.');
+      return fill(null, true, 'grades', title, how, pdLinks);
+    }
+    const band = (c: number) => (c < 40 ? 'look' : c < 70 ? 'reteach' : 'ok');
+    const bars = h('div', { class: 'qbars', role: 'img', 'aria-label': `Share of students who got each question right: ${q.qs.map(([p, c]) => `question ${p} ${c}%`).join(', ')}` });
+    for (const [p, c, t] of q.qs) {
+      const b = h('span', { class: `qbar ${band(c)}`, title: `Q${p}: ${c}% correct${t ? ` · ${t}` : ''}` });
+      b.style.height = `${Math.max(3, c)}%`;
+      bars.append(b);
+    }
+    const look = q.qs.filter(([, c]) => c < 40);
+    const reteach = q.qs.filter(([, c]) => c >= 40 && c < 70);
+    const list = (rows: Array<[number, number, string]>) => rows.slice(0, 4).map(([p, c]) => `Q${p} (${c}%)`).join(', ') + (rows.length > 4 ? `, +${rows.length - 4}` : '');
+    const ul = h('ul', { class: 'qnext' });
+    if (look.length) ul.append(h('li', {}, h('span', { class: 'key look' }), h('b', {}, 'Look again: '), list(look), h('span', { class: 'small' }, 'Check the key and wording, and whether it was taught. Then reteach, regrade or drop it.')));
+    if (reteach.length) ul.append(h('li', {}, h('span', { class: 'key reteach' }), h('b', {}, 'Reteach: '), list(reteach)));
+    if (!look.length && !reteach.length) ul.append(h('li', {}, h('span', { class: 'key ok' }), 'Every question 70% or better.'));
+    const stats = q.qid ? h('a', { class: 'small', href: canvasLink('/courses/:c/quizzes/:q/statistics', { c: q.cid, q: q.qid }) }, 'Quiz statistics') : null;
+    if (stats) pdLinks.prepend(stats);
+    return fill(look.length + reteach.length || null, true, 'grades', title, bars, h('div', { class: 'axis', 'aria-hidden': 'true' }, h('span', {}, `Q${q.qs[0][0]}`), h('span', {}, '% who got it right'), h('span', {}, `Q${q.qs[q.qs.length - 1][0]}`)), ul, pdLinks);
+  }
 }
 
 /* What the widgets show. Counts, titles and dates only, never student names,
    so it can be kept in this tab's sessionStorage for 5 minutes like the card. */
 interface WidgetData {
-  grade?: { total: number; rows: Array<{ cid: string; aid: string; name: string; code: string; count: number; oldest: number | null }> } | null;
-  ready?: { assignments: number; blank: number; hidden: number; failing: number } | null;
-  students?: { total: number; byClass: Array<[string, number]> } | null;
+  quiz?: {
+    cid: string; aid: string; qid: string | null; nq: boolean; name: string; code: string;
+    avg: number; graded: number; qs: Array<[number, number, string]>; // [question, % correct, text]
+  } | null;
   forecast?: Array<[number, number]> | null;
+  averages?: Array<{ code: string; avg: number | null; n: number; letters: number[] }> | null;
+  missing?: Array<[string, number, number]> | null; // [class, missing assignments, students]
+  unposted?: Array<{ cid: string; code: string; name: string; n: number }> | null;
 }
 
-const CACHE_PREFIX = 'rjtt-w-v1:';
+const CACHE_PREFIX = 'rjtt-w-v3:';
 const CACHE_TTL_MS = 5 * 60 * 1000;
 
 function readCache(key: string): WidgetData | null {

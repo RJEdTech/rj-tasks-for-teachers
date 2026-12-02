@@ -166,7 +166,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     await page.screenshot({ path: path.join(OUT, '0-class-cards.png') });
     // 1.5: widget row below the class cards
     let wt = '';
-    for (let i = 0; i < 100 && !(/Grading coming in/.test(wt) && /About \d+ submissions?/.test(wt) && /blank grade/.test(wt)); i++) {
+    for (let i = 0; i < 100 && !(/Grading coming in/.test(wt) && /About \d+ submissions?/.test(wt) && /Look again/.test(wt) && /HW 2\.5/.test(wt) && /Missing work by class/.test(wt) && /%.*%/.test(wt.slice(wt.indexOf('Class averages')))); i++) {
       wt = await page.evaluate(() => (document.getElementById('rjtt-widgets')?.shadowRoot?.textContent || '').replace(/\s+/g, ' '));
       await sleep(100);
     }
@@ -219,7 +219,14 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     await sleep(500);
     const logoBack = await page.evaluate(() => getComputedStyle(document.querySelector('#right-side .ic-sidebar-logo')).display !== 'none');
     check('Settings: school logo can be hidden and shown again', logoHidden && logoBack, JSON.stringify([logoHidden, logoBack]));
-    check('Widgets: To grade, Before grades are due, Students, Grading coming in', /To grade\s*15/.test(wt) && /Before grades are due/.test(wt) && /Students to check on/.test(wt) && /Grading coming in/.test(wt), wt.slice(0, 300));
+    check('Widgets: only what the card doesn\'t show', /Quiz check/.test(wt) && /Grading coming in/.test(wt) && /Class averages/.test(wt) && /Missing work by class/.test(wt) && /Grades students can.t see/.test(wt) && !/To grade|Before grades are due|Students to check on/.test(wt), wt.slice(0, 300));
+    check('Quiz check: latest Canvas quiz, questions under 40% to look at again, 40-69% to reteach', /Ch 4 Quiz/.test(wt) && /Look again: Q4 \(20%\), Q8 \(30%\)/.test(wt) && /Reteach: Q3 \(60%\), Q6 \(60%\)/.test(wt), wt.slice(wt.indexOf('Quiz check'), wt.indexOf('Quiz check') + 400));
+    const qbars = await page.evaluate(() => document.getElementById('rjtt-widgets').shadowRoot.querySelectorAll('.qbar').length);
+    check('Quiz check: one bar per question', qbars === 8, String(qbars));
+    const qlinks = await page.evaluate(() => [...document.getElementById('rjtt-widgets').shadowRoot.querySelectorAll('.links a')].map((a) => a.getAttribute('href')).join(' '));
+    check('Quiz check: links to Quiz statistics and the PD pages', /\/courses\/102\/quizzes\/77\/statistics/.test(qlinks) && /fixing-a-question/.test(qlinks) && /quiz-data-coach/.test(qlinks), qlinks);
+    check('Missing work by class: a bar per class with missing work', /ALGEBRA[^]*\d+/.test(wt.slice(wt.indexOf('Missing work by class'))), wt.slice(wt.indexOf('Missing work by class'), wt.indexOf('Missing work by class') + 120));
+    check('Grades students can\'t see: HW 2.5, linked to the gradebook', /HW 2\.5 Quadratics/.test(wt) && /3 grades hidden/.test(wt), wt.slice(wt.indexOf('Grades students'), wt.indexOf('Grades students') + 120));
     check('Widgets: counts only, never names', !/Casey|Avery|Harper|Gray I/.test(wt));
     check('Class card: class average and under 60%', /Class average \d+(\.\d)?%/.test(await ccText('101')) && /1 under 60%/.test(await ccText('101')), await ccText('101'));
     // 1.5: card look (Large, 3D, Classic RJ theme) for a screenshot to judge

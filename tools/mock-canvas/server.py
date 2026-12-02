@@ -76,6 +76,8 @@ def assignments_for(cid):
             ]),
             A(2005, "Reading notes", day(-1), gt="not_graded", points=None),
             A(2006, "proofs  worksheet", day(9)),  # same name as 2001
+            # 1.5 Quiz check widget: a classic Canvas quiz, graded, with question statistics
+            {**A(2007, "Ch 4 Quiz", day(-3), points=20), "quiz_id": "77", "submission_types": ["online_quiz"]},
         ]
     if cid == "103":  # ADVISEMENT
         return [A(3001, "Advisement check-in", day(6), gt="not_graded", points=None)]
@@ -159,6 +161,8 @@ def submissions_for(cid, state, aids):
         for u in users[:4]:
             out.append(S(u, 2001, "submitted", at=day(-4, 21, 0)))
         out.append(S(users[3], 2001, "unsubmitted", missing=True))
+        for u, sc in zip(users, [18, 16, 12, 20, 14, 17, 9, 15, 19, 13]):
+            out.append(S(u, 2007, "graded", at=day(-3, 10, 0), grade=str(sc), score=sc))
     if state:
         out = [s for s in out if s["workflow_state"] == state]
     if aids:
@@ -351,6 +355,12 @@ class Handler(BaseHTTPRequestHandler):
                 return self.json(enrollments_for(cid))
             if rest == "sections":
                 return self.json(sections_for(cid))
+            if rest == "quizzes/77/statistics" and cid == "102":
+                qs = [(1, 0.9), (2, 0.8), (3, 0.55), (4, 0.2), (5, 0.85), (6, 0.65), (7, 0.75), (8, 0.3)]
+                return self.json({"quiz_statistics": [{"submission_statistics": {"score_average": 15.3, "unique_count": 10},
+                    "question_statistics": [{"id": f"q{p}", "position": p, "question_type": "multiple_choice_question",
+                                             "question_text": f"<p>Question {p} about triangles</p>",
+                                             "answered_student_count": 10, "correct_student_count": round(r * 10)} for p, r in qs]}]})
             if rest == "grading_periods":
                 if cid == "101":
                     return self.json({"grading_periods": [
