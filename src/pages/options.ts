@@ -3,6 +3,8 @@ import { RULE_INFO } from '../data/checkup';
 import { loadKnownCourses, loadSettings, onSettingsChanged, saveSettings, Settings, Section, SECTIONS } from '../lib/settings';
 import { h, clear } from '../ui/dom';
 import { DARK_KEY } from '../dark';
+import { THEMES, THEME_IDS, ThemeId } from '../lib/themes';
+import { PAGE_BG_KEY, TINTS } from '../lib/pageTint';
 
 let settings: Settings;
 const saved = document.getElementById('saved')!;
@@ -55,9 +57,36 @@ async function init(): Promise<void> {
   due.checked = settings.showGradesDue;
   due.addEventListener('change', () => void save({ ...settings, showGradesDue: due.checked }));
 
+  const theme = document.getElementById('cardTheme') as HTMLSelectElement;
+  for (const id of THEME_IDS) theme.append(h('option', { value: id }, `${THEMES[id].name}: ${THEMES[id].hint}`));
+  theme.value = settings.cardTheme;
+  theme.addEventListener('change', () => void save({ ...settings, cardTheme: theme.value as ThemeId }));
+
+  const ahead = document.getElementById('lookAhead') as HTMLSelectElement;
+  ahead.value = String(settings.lookAhead);
+  ahead.addEventListener('change', () => void save({ ...settings, lookAhead: Number(ahead.value) as Settings['lookAhead'] }));
+
+  const size = document.getElementById('cardSize') as HTMLSelectElement;
+  size.value = settings.cardSize;
+  size.addEventListener('change', () => void save({ ...settings, cardSize: size.value as Settings['cardSize'] }));
+
+  const depth = document.getElementById('cardDepth') as HTMLSelectElement;
+  depth.value = settings.cardDepth;
+  depth.addEventListener('change', () => void save({ ...settings, cardDepth: depth.value as Settings['cardDepth'] }));
+
   const counts = document.getElementById('cardCounts') as HTMLInputElement;
   counts.checked = settings.cardCounts;
   counts.addEventListener('change', () => void save({ ...settings, cardCounts: counts.checked }));
+
+  const bg = document.getElementById('pageBg') as HTMLSelectElement;
+  for (const t of TINTS) bg.append(h('option', { value: t.id }, t.name));
+  chrome.storage.sync.get(PAGE_BG_KEY, (r) => (bg.value = typeof r[PAGE_BG_KEY] === 'string' ? r[PAGE_BG_KEY] : 'white'));
+  bg.addEventListener('change', () => {
+    chrome.storage.sync.set({ [PAGE_BG_KEY]: bg.value }, () => {
+      saved.textContent = chrome.runtime.lastError ? "Couldn't save. Try again." : 'Saved.';
+      window.setTimeout(() => (saved.textContent = ''), 2500);
+    });
+  });
 
   const dark = document.getElementById('darkCanvas') as HTMLInputElement;
   chrome.storage.sync.get(DARK_KEY, (r) => (dark.checked = r[DARK_KEY] === true));
@@ -82,7 +111,7 @@ async function init(): Promise<void> {
   document.getElementById('reset-order')!.addEventListener('click', () => {
     void save({ ...settings, sectionOrder: [...SECTIONS] }).then(() => {
       renderOrder();
-      announce('Order reset: To grade, Check-up, Students, Week.');
+      announce('Order reset: To grade, Check-up, Students, Grades, Week.');
     });
   });
 
@@ -123,6 +152,10 @@ async function init(): Promise<void> {
     set('showDayColor', s.showDayColor);
     set('showGradesDue', s.showGradesDue);
     set('cardCounts', s.cardCounts);
+    (document.getElementById('cardSize') as HTMLSelectElement).value = s.cardSize;
+    (document.getElementById('lookAhead') as HTMLSelectElement).value = String(s.lookAhead);
+    (document.getElementById('cardTheme') as HTMLSelectElement).value = s.cardTheme;
+    (document.getElementById('cardDepth') as HTMLSelectElement).value = s.cardDepth;
     document.querySelectorAll<HTMLInputElement>('#threshold input').forEach((r) => (r.checked = Number(r.value) === s.missingThreshold));
     document.querySelectorAll<HTMLInputElement>('#classes input[data-course]').forEach((c) => (c.checked = !s.excludedCourses.includes(c.dataset.course!)));
     const active = document.activeElement as HTMLElement | null;
@@ -169,7 +202,7 @@ function renderChecks(): void {
   }
 }
 
-const LABELS: Record<Section, string> = { grade: 'To grade', checkup: 'Check-up', students: 'Students', week: 'Week' };
+const LABELS: Record<Section, string> = { grade: 'To grade', checkup: 'Check-up', students: 'Students', grades: 'Grades', week: 'Week' };
 
 function announce(msg: string): void {
   const el = document.getElementById('order-status')!;

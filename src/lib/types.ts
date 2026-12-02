@@ -59,6 +59,7 @@ export interface CanvasAssignment {
   use_rubric_for_grading?: boolean;
   /* classic quizzes and graded discussions are reached from Modules by these ids */
   quiz_id?: string | null;
+  is_quiz_lti_assignment?: boolean; // New Quizzes
   discussion_topic?: { id?: string } | null;
 }
 
@@ -100,6 +101,7 @@ export interface CanvasSubmission {
   score?: number | null;
   grade_matches_current_submission?: boolean | null;
   cached_due_date?: string | null; // this student's own due date (overrides applied)
+  posted_at?: string | null; // when the grade became visible to the student (1.5: Not posted)
 }
 
 export interface CanvasGradingPeriod {

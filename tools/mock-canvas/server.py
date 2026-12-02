@@ -126,7 +126,8 @@ def submissions_for(cid, state, aids):
                                   "workflow_state": st, "submitted_at": kw.get("at"), "late": kw.get("late", False),
                                   "missing": kw.get("missing", False), "excused": kw.get("excused", False),
                                   "grade": kw.get("grade"), "grade_matches_current_submission": kw.get("gm", True),
-                                  "cached_due_date": kw.get("due"), "score": kw.get("score")}
+                                  "cached_due_date": kw.get("due"), "score": kw.get("score"),
+                                  "posted_at": kw.get("posted", day(-1) if st == "graded" else None)}
     out = []
     if cid == "101":
         for i, u in enumerate(users[:6]):
@@ -149,6 +150,11 @@ def submissions_for(cid, state, aids):
         out.append(S(users[9], 1003, "unsubmitted", missing=True, excused=True))
         out.append(S(users[1], 1004, "unsubmitted", missing=False))
         out.append(S(dropped, 1003, "unsubmitted", missing=True))
+        # 1.5 Grades tab: HW 2.4 graded and posted; HW 2.5 graded but not posted (manual posting)
+        for u, sc in zip([users[0], users[1], users[3], users[5]], [8, 9, 6, 10]):
+            out.append(S(u, 1002, "graded", at=day(-9, 20, 0), grade=str(sc), score=sc))
+        for u, sc in zip([users[0], users[1], users[3]], [9, 7, 5]):
+            out.append(S(u, 1003, "graded", at=day(-6, 20, 0), grade=str(sc), score=sc, posted=None))
     if cid == "102":
         for u in users[:4]:
             out.append(S(u, 2001, "submitted", at=day(-4, 21, 0)))
@@ -158,6 +164,26 @@ def submissions_for(cid, state, aids):
     if aids:
         out = [s for s in out if s["assignment_id"] in aids]
     return out
+
+
+def enrollments_for(cid):
+    """1.5: current grades, sections and last activity. 101 has two sections;
+    Casey is under 60%, Harper hasn't been in Canvas for 10 days."""
+    users = users_for(cid)
+    scores = {"101": [95, 88, 55, 91, 79, 84, 72, 64, 90, 97], "102": [92, 85, 78, 81, 88, 90, 70, 83, 86, 94], "103": [None] * 10}[cid] if cid in ("101", "102", "103") else []
+    out = []
+    for i, (u, sc) in enumerate(zip(users, scores)):
+        out.append({"user_id": u["id"], "course_section_id": f"{cid}-{'a' if i % 2 == 0 else 'b'}" if cid == "101" else f"{cid}-a",
+                    "type": "StudentEnrollment", "enrollment_state": "active",
+                    "last_activity_at": day(-10, 9, 0) if (cid == "101" and i == 7) else day(0, 7, 0),
+                    "grades": {"current_score": sc}, "user": {"id": u["id"], "name": u["name"], "sortable_name": u["sortable_name"]}})
+    return out
+
+
+def sections_for(cid):
+    if cid == "101":
+        return [{"id": "101-a", "name": "Algebra 1 - Block 1"}, {"id": "101-b", "name": "Algebra 1 - Block 3"}]
+    return [{"id": f"{cid}-a", "name": "Main section"}]
 
 
 def term(name, start, end):
@@ -309,6 +335,10 @@ class Handler(BaseHTTPRequestHandler):
                 return self.json(GROUPS.get(cid, []))
             if rest == "users":
                 return self.json(users_for(cid))
+            if rest == "enrollments":
+                return self.json(enrollments_for(cid))
+            if rest == "sections":
+                return self.json(sections_for(cid))
             if rest == "grading_periods":
                 if cid == "101":
                     return self.json({"grading_periods": [

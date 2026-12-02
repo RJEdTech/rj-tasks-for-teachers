@@ -39,7 +39,7 @@ const CACHE_TTL_MS = 5 * 60 * 1000;
 type Cached = Array<[string, { grade?: number; students?: number; due?: Array<[string, string, number]> }]>;
 
 function cacheKey(s: Settings): string {
-  return [s.allClasses ? 'all' : 'sem', s.excludedCourses.slice().sort().join(','), s.missingThreshold].join('|');
+  return [s.allClasses ? 'all' : 'sem', s.excludedCourses.slice().sort().join(','), s.missingThreshold, s.lookAhead].join('|');
 }
 
 function readCache(s: Settings): Map<string, CourseCounts> | null {
@@ -172,6 +172,7 @@ export class DashCards {
       !prev.cardCounts ||
       prev.missingThreshold !== s.missingThreshold ||
       prev.allClasses !== s.allClasses ||
+      prev.lookAhead !== s.lookAhead ||
       prev.excludedCourses.join(',') !== s.excludedCourses.join(',');
     if (reload) void this.load();
   }
@@ -216,7 +217,7 @@ export class DashCards {
     await Promise.all(
       courses.map((c) =>
         L.assignments(c.id)
-          .then((a) => (this.entry(c.id).due = dueNext(a, now, DUE_SHOWN)))
+          .then((a) => (this.entry(c.id).due = dueNext(a, now, DUE_SHOWN, s.lookAhead)))
           .catch(() => undefined)
       )
     );
@@ -309,7 +310,7 @@ export class DashCards {
 
     if (d.due) {
       box.append(h('p', { class: 'head' }, 'Due next'));
-      if (!d.due.length) box.append(h('p', { class: 'quiet' }, 'Nothing else due this semester'));
+      if (!d.due.length) box.append(h('p', { class: 'quiet' }, `Nothing due in the next ${this.opts.settings.lookAhead} days`));
       else {
         const now = this.now();
         const ul = h('ul');

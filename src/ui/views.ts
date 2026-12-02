@@ -226,12 +226,12 @@ export function weekView(days: WeekDay[], showCourse: boolean, now: Date, showDa
     h(
       'p',
       { class: 'summary' },
-      `${plural(total, 'assignment')} due from your classes in the next 7 days.` +
+      `${plural(total, 'assignment')} due from your classes in the next ${days.length} days.` +
         (flagged ? ` ${plural(flagged, 'day')} with ${HEAVY_DAY} or more graded assignments for the same class.` : '')
     )
   );
   days.forEach((d, idx) => {
-    const label = idx === 0 ? 'Today' : idx === 1 ? 'Tomorrow' : d.date.toLocaleDateString('en-US', { weekday: 'long' });
+    const label = idx === 0 ? 'Today' : idx === 1 ? 'Tomorrow' : idx < 7 ? d.date.toLocaleDateString('en-US', { weekday: 'long' }) : d.date.toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' });
     const color = showDayColor ? dayColor(d.date) : null;
     const day = h(
       'div',
@@ -291,11 +291,11 @@ const LETTER = new Intl.DateTimeFormat('en-US', { weekday: 'narrow' });
 
 export function forecastView(days: ForecastDay[], courses: TeacherCourse[], waitingNow: number | null): HTMLElement {
   const box = h('section', { class: 'fc', 'aria-labelledby': 'rjtt-fc-title' });
-  box.append(h('h3', { id: 'rjtt-fc-title' }, 'Grading coming in · next 2 weeks'));
+  box.append(h('h3', { id: 'rjtt-fc-title' }, `Grading coming in · next ${days.length === 14 ? '2 weeks' : `${days.length} days`}`));
   const total = days.reduce((s, d) => s + d.total, 0);
   const max = Math.max(1, ...days.map((d) => d.total));
   const busiest = days.reduce((b, d) => (d.total > b.total ? d : b), days[0]);
-  const bits = [total ? `About ${plural(total, 'submission')} due from students in the next 14 days.` : 'Nothing that needs your grading is due in the next 14 days.'];
+  const bits = [total ? `About ${plural(total, 'submission')} due from students in the next ${days.length} days.` : `Nothing that needs your grading is due in the next ${days.length} days.`];
   if (total) bits.push(`Busiest: ${SHORT_DAY.format(busiest.date)} (about ${busiest.total}).`);
   if (waitingNow !== null) bits.push(`Waiting now: ${waitingNow}.`);
   box.append(h('p', { class: 'summary' }, bits.join(' ')));

@@ -35,8 +35,8 @@ const CACHE_PREFIX = 'rjtt-card-v1:';
 const CACHE_TTL_MS = 5 * 60 * 1000;
 const DAY_LETTER = new Intl.DateTimeFormat('en-US', { weekday: 'narrow' });
 const DAY_NAME = new Intl.DateTimeFormat('en-US', { weekday: 'long', month: 'short', day: 'numeric' });
-const LABELS: Record<Tab, string> = { grade: 'To grade', checkup: 'Check-up', students: 'Students', week: 'Week' };
-const SUMMARY_KEY = { grade: 'grade', checkup: 'checkup', students: 'students', week: 'week' } as const;
+const LABELS: Record<Tab, string> = { grade: 'To grade', checkup: 'Check-up', students: 'Students', grades: 'Grades', week: 'Week' };
+const SUMMARY_KEY = { grade: 'grade', checkup: 'checkup', students: 'students', grades: 'grades', week: 'week' } as const;
 
 /* What the card shows. Plain data, so it can be cached as JSON. No student names. */
 export interface GradeSummary {
@@ -53,6 +53,11 @@ export interface StudentsSummary {
   n: number;
   periodKnown: boolean;
 }
+export interface GradesSummary {
+  blank: number; // assignments with blank grades
+  hidden: number; // assignments with grades not posted
+  failing: number; // students under 60%
+}
 export interface WeekSummary {
   total: number;
   days: Array<{ at: number; n: number; flagged: boolean }>;
@@ -62,6 +67,7 @@ export interface CardSummary {
   checkup?: CheckupSummary | null;
   students?: StudentsSummary | null;
   week?: WeekSummary | null;
+  grades?: GradesSummary | null;
 }
 
 export function summarizeGrade(rows: GradingRow[]): GradeSummary {
@@ -295,6 +301,14 @@ export class SidebarCard {
           top: fix.slice(0, 2).map((i) => ({ code: i.course.code, title: i.title })),
         };
       }],
+      ['grades', async () => {
+        const [r, sn] = await Promise.all([L.readiness(courses), L.snapshots(courses).catch(() => null)]);
+        summary.grades = {
+          blank: r.value.blank.length,
+          hidden: r.value.hidden.length,
+          failing: (sn?.value ?? []).reduce((n, x) => n + x.failing.length, 0),
+        };
+      }],
       ['students', async () => {
         const r = await L.students(courses, s.missingThreshold);
         summary.students = { n: r.value.length, periodKnown: r.periodKnown };
@@ -428,7 +442,7 @@ export class SidebarCard {
       'button',
       { class: 'sec-head', type: 'button', 'aria-label': `${label}${n ? `, ${n}` : ''}: open in the full view` },
       h('span', { class: 'label' }, label),
-      n ? h('span', { class: tab === 'checkup' || tab === 'grade' ? 'pill red' : 'pill' }, n > 99 ? '99+' : String(n)) : null,
+      n ? h('span', { class: tab === 'checkup' || tab === 'grade' || tab === 'grades' ? 'pill red' : 'pill' }, n > 99 ? '99+' : String(n)) : null,
       h('span', { class: 'chev', 'aria-hidden': 'true' }, '›')
     );
     b.addEventListener('click', () => this.open(tab));
@@ -444,6 +458,7 @@ export class SidebarCard {
     if (s.checkup !== undefined) this.fill('checkup', s.checkup ? s.checkup.fix : null, s.checkup ? this.checkupBody(s.checkup, !scoped) : this.failed());
     if (s.students !== undefined) this.fill('students', s.students ? s.students.n : null, s.students ? this.studentsBody(s.students) : this.failed());
     if (s.week !== undefined) this.fill('week', null, s.week ? this.weekStrip(s.week) : this.failed());
+    if (s.grades !== undefined) this.fill('grades', s.grades ? s.grades.blank + s.grades.hidden : null, s.grades ? this.gradesBody(s.grades) : this.failed());
     if (focused) (this.sections.get(focused)?.querySelector('.sec-head') as HTMLElement | null)?.focus();
   }
 
@@ -494,6 +509,15 @@ export class SidebarCard {
     body.append(h('p', { class: 'line' }, [c.fix ? `${c.fix} to fix` : '', c.check ? `${c.check} worth a look` : ''].filter(Boolean).join(' · ')));
     for (const i of c.top) body.append(h('p', { class: 'small' }, showCourse ? `${i.code}: ` : '', i.title));
     return body;
+  }
+
+  private gradesBody(g: GradesSummary): HTMLElement {
+    const bits = [
+      g.blank ? `${plural(g.blank, 'assignment')} with blank grades` : '',
+      g.hidden ? `${plural(g.hidden, 'assignment')} not posted` : '',
+      g.failing ? `${plural(g.failing, 'student')} under 60%` : '',
+    ].filter(Boolean);
+    return h('p', { class: bits.length ? 'line' : 'muted' }, bits.length ? bits.join(' · ') : 'Ready: no blank grades, nothing unposted, no one under 60%.');
   }
 
   private studentsBody(st: StudentsSummary): HTMLElement {

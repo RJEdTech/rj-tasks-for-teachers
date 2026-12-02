@@ -22,11 +22,12 @@ export function nextDueDate(a: CanvasAssignment, now: Date): Date | null {
   return dates[0] ?? null;
 }
 
-export function dueNext(assignments: CanvasAssignment[], now: Date = new Date(), limit = 3): DueItem[] {
+export function dueNext(assignments: CanvasAssignment[], now: Date = new Date(), limit = 3, withinDays = Infinity): DueItem[] {
+  const until = now.getTime() + withinDays * 86400000;
   return assignments
     .filter((a) => a.published && a.grading_type !== 'not_graded')
     .map((a) => ({ a, due: nextDueDate(a, now) }))
-    .filter((x): x is { a: CanvasAssignment; due: Date } => !!x.due)
+    .filter((x): x is { a: CanvasAssignment; due: Date } => !!x.due && x.due.getTime() <= until)
     .sort((x, y) => x.due.getTime() - y.due.getTime() || x.a.name.localeCompare(y.a.name))
     .slice(0, limit)
     .map(({ a, due }) => ({ assignmentId: String(a.id), name: a.name, due }));

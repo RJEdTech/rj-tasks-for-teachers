@@ -26,6 +26,11 @@ const ENDPOINTS: RegExp[] = [
   new RegExp(`^/api/v1/courses/${ID}/modules$`),
   new RegExp(`^/api/v1/courses/${ID}/modules/${ID}/items$`),
   new RegExp(`^/api/v1/courses/${ID}/late_policy$`),
+  // 1.5: Grades tab (read-only): current grades and last activity, section
+  // names, and Canvas's own classic-quiz statistics
+  new RegExp(`^/api/v1/courses/${ID}/enrollments$`),
+  new RegExp(`^/api/v1/courses/${ID}/sections$`),
+  new RegExp(`^/api/v1/courses/${ID}/quizzes/${ID}/statistics$`),
 ];
 
 export class CanvasApiError extends Error {

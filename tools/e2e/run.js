@@ -177,6 +177,41 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     await page.keyboard.press('Escape');
     await sleep(300);
   }
+  {
+    // 1.5: Grades tab in the full view
+    await page.evaluate(() => document.querySelector('div[data-rjtt-card]').shadowRoot.querySelector('.open').click());
+    await sleep(500);
+    await page.evaluate(() => {
+      const r = document.querySelector('div[data-rjtt]').shadowRoot;
+      const sel = r.querySelector('select');
+      sel.value = 'all';
+      sel.dispatchEvent(new Event('change'));
+      r.querySelector('.tab[data-tab="grades"]').click();
+    });
+    let gt = '';
+    for (let i = 0; i < 100 && !/Recent results/.test(gt); i++) {
+      gt = await page.evaluate(() => document.querySelector('div[data-rjtt]').shadowRoot.querySelector('.body, .content, main')?.textContent || document.querySelector('div[data-rjtt]').shadowRoot.textContent);
+      await sleep(100);
+    }
+    gt = gt.replace(/\s+/g, ' ');
+    check('Grades tab: blank grades found', /1 blank grade on 1 past-due assignment/.test(gt), gt.slice(0, 300));
+    check('Grades tab: graded but not posted', /3 grades students can.t see yet/.test(gt));
+    check('Grades tab: under 60% as a count, names hidden', /1 student under 60% right now/.test(gt) && !/Casey Ellis/.test(gt));
+    check('Grades tab: class average and sections', /average \d+(\.\d)?% · 10 students/.test(gt) && /Block 1/.test(gt) && /Block 3/.test(gt));
+    check('Grades tab: not in Canvas 7+ days', /1 student not in Canvas for 7\+ days/.test(gt));
+    check('Grades tab: recent results with average and median', /HW 2.4 Factoring/.test(gt) && /Average \d+(\.\d)?% · median/.test(gt), gt.slice(gt.indexOf('Recent results'), gt.indexOf('Recent results') + 300));
+    check('Grades tab: PD how-to links', /Closing the books \(PD\)/.test(gt) && /Submitting grades in myRJ \(PD\)/.test(gt));
+    await page.screenshot({ path: path.join(OUT, '0-grades-tab.png') });
+    await page.evaluate(() => {
+      const r = document.querySelector('div[data-rjtt]').shadowRoot;
+      [...r.querySelectorAll('button')].find((b) => b.textContent === 'Show names')?.click();
+    });
+    await sleep(400);
+    const named = await page.evaluate(() => document.querySelector('div[data-rjtt]').shadowRoot.textContent);
+    check('Grades tab: Show names reveals the student under 60%', /Casey Ellis/.test(named));
+    await page.keyboard.press('Escape');
+    await sleep(300);
+  }
   check('Dashboard: no floating button while the card is showing', !(await $('.launcher').isVisible()));
   await page.waitForFunction(() => {
     const h = document.querySelector('div[data-rjtt]');
@@ -264,7 +299,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   );
   check('panel footer: "Questions?" links to the Canvas PD course', (await $('.foot a').getAttribute('href')) === `${BASE}/courses/5414`);
   check('Check-up: midnight wording names both nights', /12:00 AM on .*which is the end of/.test(t));
-  const editHref = await $('.body .row[data-rule="no_due_date"] a').getAttribute('href');
+  const editHref = await $('.body .row[data-rule="no_due_date"] a.primary').getAttribute('href');
   check('Check-up: links to the assignment edit page', editHref === `${BASE}/courses/101/assignments/1008/edit`, editHref);
   await page.screenshot({ path: path.join(OUT, '2-check-up.png') });
   await $('.body .row[data-rule="zero_points"] button').click();
@@ -401,7 +436,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   await doneTab.locator('#done').click();
   await doneTab.waitForEvent('close', { timeout: 3000 }).catch(() => undefined);
   check('settings: Done closes the tab', doneTab.isClosed());
-  check('settings: jump links to each section', (await opt.locator('nav.jump a').count()) === 8);
+  check('settings: jump links to each section', (await opt.locator('nav.jump a').count()) === 9);
   check('settings: Red and White days switch, on by default', await opt.locator('#showDayColor').isChecked());
   check('settings: every Check-up check has its own switch', (await opt.locator('#checks input[type=checkbox]').count()) === 19);
   await opt.locator('#classes label', { hasText: 'ADVISEMENT' }).locator('input').uncheck();
@@ -429,9 +464,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
   // ---------- 1.1: order, card sections, check switches, Hide ----------
   await opt.bringToFront();
-  await opt.locator('[data-move="week-up"]').click();
-  await opt.locator('[data-move="week-up"]').click();
-  await opt.locator('[data-move="week-up"]').click();
+  for (let i = 0; i < 4; i++) await opt.locator('[data-move="week-up"]').click(); // 1.5: five views
   const focusedMove = await opt.evaluate(() => document.activeElement && document.activeElement.getAttribute('data-move'));
   await opt.locator('#order input[data-sec="checkup"]').uncheck();
   await opt.locator('#checks input[data-rule="duplicate_name"]').uncheck();
@@ -443,10 +476,10 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   await page.locator(C).waitFor();
   ct = await waitCard();
   const secs = await $c('.sec').evaluateAll((els) => els.map((e) => e.getAttribute('data-sec')).join(','));
-  check('card: follows the chosen order, without the section turned off', secs === 'week,grade,students', secs);
+  check('card: follows the chosen order, without the section turned off', secs === 'week,grade,students,grades', secs);
   await $c('.open').click();
   const tabsNow = await $('.tab').evaluateAll((els) => els.map((e) => e.getAttribute('data-tab')).join(','));
-  check('panel: tabs follow the same order and keep every view', tabsNow === 'week,grade,checkup,students', tabsNow);
+  check('panel: tabs follow the same order and keep every view', tabsNow === 'week,grade,checkup,students,grades', tabsNow);
   await tab('checkup');
   await waitBody(/to fix|No setup/);
   check('a check turned off in Settings is left out', (await $('.body .row[data-rule="duplicate_name"]').count()) === 0);
@@ -471,7 +504,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   check('card Hide is remembered', (await $c('.sec').count()) === 0);
   await $c('.hide').click();
   await waitCard();
-  check('card Show brings it back', (await $c('.sec').count()) === 3);
+  check('card Show brings it back', (await $c('.sec').count()) === 4);
 
   await opt.bringToFront();
   await opt.locator('#reset-order').click();

@@ -15,9 +15,38 @@ export const REVIEW_COURSE_IDS = ['17272'];
 export const PD_COURSE_PATH = '/courses/5414';
 export const PD_URL = 'https://rjhs.instructure.com/courses/5414';
 /* How-to pages in that course, linked from matching Check-up items. */
+/* Every Check-up rule links to the matching how-to (pages read Dec 2, 2026).
+   If a page is renamed in the PD course, update its slug here. */
 export const PD_HELP: Record<string, string> = {
+  not_in_module: '/courses/5414/pages/module-setup',
   missing_policy: '/courses/5414/pages/setting-up-our-automatic-missing-slash-late-policy-in-canvas',
+  weekly_graded: '/courses/5414/pages/what-every-course-must-have-the-rj-baseline',
+  grading_waiting: '/courses/5414/pages/what-every-course-must-have-the-rj-baseline',
+  no_due_date: '/courses/5414/pages/fix-a-due-date-students-cant-use',
+  unpublished_due: '/courses/5414/pages/publishing-your-course-modules-and-items',
+  locks_before_due: '/courses/5414/pages/fix-a-due-date-students-cant-use',
+  opens_after_due: '/courses/5414/pages/fix-a-due-date-students-cant-use',
+  outside_term: '/courses/5414/pages/fix-a-due-date-students-cant-use',
+  midnight_due: '/courses/5414/pages/fix-a-due-date-students-cant-use',
+  weekend_due: '/courses/5414/pages/fix-a-due-date-students-cant-use',
+  rubric_points: '/courses/5414/pages/enhanced-rubrics-what-changed-for-teachers-who-used-the-old-ones',
+  weights_total: '/courses/5414/pages/set-up-your-gradebook',
+  weights_off: '/courses/5414/pages/set-up-your-gradebook',
+  zero_weight_group: '/courses/5414/pages/set-up-your-gradebook',
+  zero_points: '/courses/5414/pages/should-this-be-graded',
+  points_typo: '/courses/5414/pages/a-grade-total-looks-wrong-what-to-check',
+  omitted: '/courses/5414/pages/a-grade-total-looks-wrong-what-to-check',
+  duplicate_name: '/courses/5414/pages/everything-in-my-course-shows-up-twice',
 };
+
+/* How-tos for the 1.5 views (same PD course). */
+export const PD_PAGES = {
+  closingBooks: '/courses/5414/pages/end-of-quarter-closing-the-books',
+  submittingGrades: '/courses/5414/pages/submitting-grades-end-of-quarter',
+  notPosted: '/courses/5414/pages/students-cant-see-my-feedback',
+  quizData: '/courses/5414/pages/quiz-data-coach-reading-your-own-numbers',
+  fixQuestion: '/courses/5414/pages/fixing-a-question-after-students-have-taken-it',
+} as const;
 
 /* Bug reports and feature requests: the RJ Tasks for Teachers Microsoft Form
    (RJ sign-in required). Opened in a new tab from the popup and settings page
@@ -26,3 +55,6 @@ export const FEEDBACK_FORM_URL =
   'https://forms.cloud.microsoft/Pages/ResponsePage.aspx?id=4SwuQZc-CEClZjjFdYLisQzihhIB-7hPp9L3AOSeJONUMFQ0SlRPSTgwQkJCWDM4SkEzNzFPRFZDUi4u';
 
 export const HOMEPAGE_URL = 'https://rjedtech.github.io/rj-tasks-for-teachers/';
+
+/* Dark mode on/off (chrome.storage.sync, boolean). Here so modules can read it without starting dark mode. */
+export const DARK_KEY = 'dark_canvas';
