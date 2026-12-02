@@ -46,6 +46,10 @@ async function init(): Promise<void> {
   sem.checked = !settings.allClasses;
   sem.addEventListener('change', () => void save({ ...settings, allClasses: !sem.checked }));
 
+  const logo = document.getElementById('showSchoolLogo') as HTMLInputElement;
+  logo.checked = settings.showSchoolLogo;
+  logo.addEventListener('change', () => void save({ ...settings, showSchoolLogo: logo.checked }));
+
   const elsewhere = document.getElementById('buttonElsewhere') as HTMLInputElement;
   elsewhere.checked = settings.buttonElsewhere;
   elsewhere.addEventListener('change', () => void save({ ...settings, buttonElsewhere: elsewhere.checked }));
@@ -162,6 +166,7 @@ async function init(): Promise<void> {
     set('showDayColor', s.showDayColor);
     set('showGradesDue', s.showGradesDue);
     set('showCountdown', s.showCountdown);
+    set('showSchoolLogo', s.showSchoolLogo);
     set('cardCounts', s.cardCounts);
     (document.getElementById('cardSize') as HTMLSelectElement).value = s.cardSize;
     (document.getElementById('lookAhead') as HTMLSelectElement).value = String(s.lookAhead);

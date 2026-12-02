@@ -190,6 +190,8 @@ export class Panel {
   private build(): void {
     const close = h('button', { class: 'close', type: 'button', 'aria-label': 'Close' }, '✕');
     close.addEventListener('click', () => this.close());
+    const gear = h('button', { class: 'gearbtn', type: 'button', title: 'Settings', 'aria-label': 'RJ Tasks for Teachers settings' }, '⚙');
+    gear.addEventListener('click', () => this.opts.openSettings());
 
     const tabs = h('div', { class: 'tabs', role: 'tablist', 'aria-label': 'Views' });
     this.tabBar = tabs;
@@ -216,7 +218,8 @@ export class Panel {
         'div',
         { class: 'mast' },
         h('div', { class: 'mark', 'aria-hidden': 'true' }, 'RJ'),
-        h('div', {}, h('h2', { id: 'rjtt-title', tabindex: '-1' }, PRODUCT_NAME), h('p', { class: 'tag' }, 'Grading · Check-up · Students · Week')),
+        h('div', {}, h('h2', { id: 'rjtt-title', tabindex: '-1' }, PRODUCT_NAME), h('p', { class: 'tag' }, 'Grading · Check-up · Students · Grades · Week')),
+        gear,
         close
       ),
       h('div', { class: 'scope' }, h('label', { for: 'rjtt-scope' }, 'Show'), h('select', { id: 'rjtt-scope' })),

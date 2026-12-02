@@ -58,7 +58,9 @@ select { background: var(--bg); color: var(--fg); color-scheme: light dark; bord
 .mark { width: 34px; height: 40px; background: url(${RJ_MARK}) center / contain no-repeat; font-size: 0; color: transparent; }
 .mast h2 { margin: 0; font-size: 18px; font-weight: 700; line-height: 1.2; }
 .mast .tag { margin: 2px 0 0; color: #b8b8b8; font-size: 13px; text-transform: uppercase; letter-spacing: .12em; }
-.mast .close { margin-left: auto; background: transparent; border: 1px solid #555; color: #fff; border-radius: 6px; width: 36px; height: 36px; cursor: pointer; font-size: 18px; line-height: 1; }
+.mast .gearbtn { margin-left: auto; background: transparent; border: 1px solid #555; color: #fff; border-radius: 6px; width: 36px; height: 36px; cursor: pointer; font-size: 18px; line-height: 1; }
+.mast .gearbtn:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.mast .close { margin-left: 8px; background: transparent; border: 1px solid #555; color: #fff; border-radius: 6px; width: 36px; height: 36px; cursor: pointer; font-size: 18px; line-height: 1; }
 
 .scope { display: flex; align-items: center; gap: 8px; padding: 10px 16px; border-bottom: 1px solid var(--line); }
 .scope label { font-size: 14px; color: var(--muted); }
@@ -163,6 +165,8 @@ button { font: inherit; color: inherit; }
 .head { display: flex; align-items: baseline; gap: 10px; padding: 0 0 6px; border-bottom: 1px solid var(--rule); }
 .head h2 { margin: 0 auto 0 0; font-size: 16px; line-height: 24px; font-weight: 700; color: var(--ink); }
 .open, .hide { padding: 0; background: none; border: 0; color: var(--link); font-size: 12px; line-height: 18px; cursor: pointer; }
+.gear { padding: 0 2px; background: none; border: 0; color: var(--ink); font-size: 17px; line-height: 18px; cursor: pointer; align-self: center; }
+.gear:hover { color: var(--link); }
 .open:hover, .hide:hover { text-decoration: underline; }
 
 .sec { padding: 10px 0 2px; }

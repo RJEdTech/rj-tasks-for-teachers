@@ -176,6 +176,26 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
       return !!w && !!cards && !!(cards.compareDocumentPosition(w) & Node.DOCUMENT_POSITION_FOLLOWING);
     });
     check('Widgets: a row below the class cards', wPlace);
+    const wSpot = await page.evaluate(() => {
+      const w = document.getElementById('rjtt-widgets');
+      const unpub = [...document.querySelectorAll('.ic-DashboardCard__box__header')].find((x) => /Unpublished/.test(x.textContent));
+      return !!w && !!unpub && !!(w.compareDocumentPosition(unpub) & Node.DOCUMENT_POSITION_FOLLOWING);
+    });
+    check('Widgets: right after Published courses, above Unpublished', wSpot);
+    check('Card: a gear button for Settings', (await $c('.head .gear').count()) === 1);
+    await sw.evaluate(async () => {
+      const got = await chrome.storage.sync.get('settings');
+      await chrome.storage.sync.set({ settings: { ...(got.settings || {}), showSchoolLogo: false } });
+    });
+    await sleep(500);
+    const logoHidden = await page.evaluate(() => getComputedStyle(document.querySelector('#right-side .ic-sidebar-logo')).display === 'none');
+    await sw.evaluate(async () => {
+      const got = await chrome.storage.sync.get('settings');
+      await chrome.storage.sync.set({ settings: { ...(got.settings || {}), showSchoolLogo: true } });
+    });
+    await sleep(500);
+    const logoBack = await page.evaluate(() => getComputedStyle(document.querySelector('#right-side .ic-sidebar-logo')).display !== 'none');
+    check('Settings: school logo can be hidden and shown again', logoHidden && logoBack, JSON.stringify([logoHidden, logoBack]));
     check('Widgets: To grade, Before grades are due, Students, Grading coming in', /To grade\s*15/.test(wt) && /Before grades are due/.test(wt) && /Students to check on/.test(wt) && /Grading coming in/.test(wt), wt.slice(0, 300));
     check('Widgets: counts only, never names', !/Casey|Avery|Harper|Gray I/.test(wt));
     check('Class card: class average and under 60%', /Class average \d+(\.\d)?%/.test(await ccText('101')) && /1 under 60%/.test(await ccText('101')), await ccText('101'));

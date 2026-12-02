@@ -356,13 +356,17 @@ export class SidebarCard {
       (this.wrap.querySelector('.hide') as HTMLElement | null)?.focus();
       void saveSettings(next).catch(() => undefined); // every open Canvas tab follows
     });
+    // 1.5: a gear that opens Settings, like RJ Tasks for Students (Jason, Dec 2)
+    const gear = h('button', { class: 'gear', type: 'button', title: 'RJ Tasks settings', 'aria-label': 'RJ Tasks for Teachers settings' }, '⚙');
+    gear.addEventListener('click', () => this.opts.onSettings());
     this.wrap.append(
       h(
         'div',
         { class: 'head' },
         h('h2', { id: 'rjtt-card-title' }, scoped ? 'This class' : 'My Classes'),
         hide,
-        open
+        open,
+        gear
       )
     );
     const day = this.dayLine();

@@ -59,8 +59,18 @@ a:focus-visible, button:focus-visible { outline: 3px solid #2563eb; outline-offs
 .axis { display: flex; justify-content: space-between; color: #5b6870; font-size: 11px; margin-top: 2px; }
 `;
 
+/* Right after the class cards you teach. A teacher's Dashboard splits cards
+   into "Published Courses" and "Unpublished Courses" boxes; the row goes
+   between them, not under the unpublished ones (Jason, Dec 2). */
+export function widgetSpot(doc: Document = document): Element | null {
+  const container = doc.getElementById('DashboardCard_Container');
+  const boxes = container ? container.querySelectorAll('.ic-DashboardCard__box') : doc.querySelectorAll('.ic-DashboardCard__box');
+  if (boxes.length > 1) return boxes[0];
+  return container || boxes[0] || doc.querySelector('#dashboard-planner');
+}
+
 function place(host: HTMLElement): boolean {
-  const cards = document.getElementById('DashboardCard_Container') || document.querySelector('.ic-DashboardCard__box') || document.querySelector('#dashboard-planner');
+  const cards = widgetSpot();
   if (!cards || !cards.parentElement) return false;
   if (cards.nextElementSibling !== host) cards.parentElement.insertBefore(host, cards.nextSibling);
   return true;

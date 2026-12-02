@@ -298,8 +298,14 @@ class Handler(BaseHTTPRequestHandler):
             cards = "".join(f'<div class="card ic-DashboardCard"><div class="hero" style="background:{c}"></div><a class="ic-DashboardCard__link" href="/courses/{i}">{n}</a></div>'
                             for i, n, c in [("101", "Algebra 1", "#0B6E4F"), ("102", "Geometry", "#1D4ED8"), ("103", "Advisement", "#7A1F2B")])
             # Canvas's own wrappers: #DashboardCard_Container > .ic-DashboardCard__box > __box__container
-            cards = ('<div id="DashboardCard_Container"><div class="ic-DashboardCard__box">'
-                     '<div class="ic-DashboardCard__box__container">' + cards + '</div></div></div>')
+            # A teacher's Dashboard: a Published box, then an Unpublished box
+            unpub = ('<div class="card ic-DashboardCard"><div class="hero" style="background:#555"></div>'
+                     '<a class="ic-DashboardCard__link" href="/courses/150">Unpublished sandbox</a></div>')
+            cards = ('<div id="DashboardCard_Container"><div class="unpublished_courses_redesign">'
+                     '<div class="ic-DashboardCard__box"><h2 class="ic-DashboardCard__box__header">Published Courses (3)</h2>'
+                     '<div class="ic-DashboardCard__box__container">' + cards + '</div></div>'
+                     '<div class="ic-DashboardCard__box"><h2 class="ic-DashboardCard__box__header">Unpublished Courses (1)</h2>'
+                     '<div class="ic-DashboardCard__box__container">' + unpub + '</div></div></div></div>')
             return self.html("Dashboard", cards, dark, side=DASH_SIDE)
         if p.startswith("/courses/") and "/gradebook" in p:
             return self.html("SpeedGrader", '<div class="sg">SpeedGrader controls</div>', dark)

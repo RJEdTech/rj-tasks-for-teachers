@@ -107,6 +107,20 @@ function sendBadge(n: number | null): void {
   }
 }
 
+/* 1.5: Canvas's school logo at the top of the right sidebar can be hidden in
+   Settings, so My Classes sits at the top (Jason, Dec 2). Comes back at once
+   when the setting is turned on or RJ Tasks is switched off. */
+const LOGO_CLASS = 'rjtt-no-logo';
+export function applyLogo(show: boolean, off: boolean): void {
+  if (!document.getElementById('rjtt-logo-style')) {
+    const st = document.createElement('style');
+    st.id = 'rjtt-logo-style';
+    st.textContent = `html.${LOGO_CLASS} #right-side .ic-sidebar-logo { display: none !important; }`;
+    (document.head || document.documentElement).appendChild(st);
+  }
+  document.documentElement.classList.toggle(LOGO_CLASS, !show && !off);
+}
+
 export async function start(): Promise<{ panel: Panel; card: SidebarCard | null } | null> {
   if (!onAllowedOrigin() || window.top !== window) return null;
   // Student View isn't a teacher's view, and the button would cover Leave Student View.
@@ -121,6 +135,8 @@ export async function start(): Promise<{ panel: Panel; card: SidebarCard | null 
 
   const path = window.location.pathname;
   const courseId = courseIdFromPath(path);
+  let isOffNow = false;
+  applyLogo(settings.showSchoolLogo, false);
   const loader = new Loader();
   let card: SidebarCard | null = null;
   let dash: DashCards | null = null;
@@ -253,6 +269,7 @@ export async function start(): Promise<{ panel: Panel; card: SidebarCard | null 
     if (reload) clearCardCache();
     card?.updateSettings(s); // reloads only if something it shows changed
     dash?.updateSettings(s);
+    applyLogo(s.showSchoolLogo, isOffNow);
     look?.updateSettings(s);
     widgets?.updateSettings(s);
     if (reload) showCachedBadge();
@@ -278,6 +295,8 @@ export async function start(): Promise<{ panel: Panel; card: SidebarCard | null 
       else host.style.removeProperty('display');
     }
     dash?.setOff(off);
+    isOffNow = off;
+    applyLogo(settings.showSchoolLogo, off);
     look?.setOff(off);
     widgets?.setOff(off);
     if (!off) {
