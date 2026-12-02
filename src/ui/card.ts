@@ -22,7 +22,7 @@ import { Loader } from '../data/loader';
 import { GradingRow } from '../data/grading';
 import { WeekDay } from '../data/week';
 import { waitingFor } from '../lib/dates';
-import { DayColor, dayColor, dayColorLine } from '../lib/rjDays';
+import { DayColor, countdownByColor, dayColor, dayColorLine } from '../lib/rjDays';
 import { gradesDue, gradesDueText, seniorCheck } from '../lib/rjGrading';
 import { CARD_CSS } from './styles';
 import { append, clear, h, plural } from './dom';
@@ -88,7 +88,7 @@ export function summarizeGrade(rows: GradingRow[]): GradeSummary {
 export function summarizeWeek(days: WeekDay[]): WeekSummary {
   return {
     total: days.reduce((n, d) => n + d.items.length, 0),
-    days: days.map((d) => ({ at: d.date.getTime(), n: d.items.length, flagged: d.flags.length > 0 })),
+    days: days.map((d) => ({ at: d.date.getTime(), n: d.items.length, flagged: d.stars.length > 0 })),
   };
 }
 
@@ -207,7 +207,7 @@ export class SidebarCard {
 
   /* What the card's contents depend on. */
   private layoutKey(s: Settings): string {
-    return [this.cacheKeyFor(s), s.sectionOrder.join(','), s.cardCollapsed, s.showDayColor, s.showGradesDue].join('#');
+    return [this.cacheKeyFor(s), s.sectionOrder.join(','), s.cardCollapsed, s.showDayColor, s.showGradesDue, s.showCountdown].join('#');
   }
 
   /* Always keeps the latest settings (so Hide can't save a stale copy);
@@ -369,6 +369,8 @@ export class SidebarCard {
     if (day) this.wrap.append(day);
     const due = this.gradesLine();
     if (due) this.wrap.append(due);
+    const left = this.countdownLine();
+    if (left) this.wrap.append(left);
     if (had === 'hide') hide.focus();
     else if (had === 'open') open.focus();
     for (const tab of want) {
@@ -423,15 +425,32 @@ export class SidebarCard {
     );
   }
 
+  /* "8 class days before the break: 4 Red, 4 White · last day Mon, Dec 14".
+     Each class meets on Red or White days, so both counts are shown. */
+  private countdownLine(): HTMLElement | null {
+    if (!this.opts.settings.showCountdown) return null;
+    const c = countdownByColor(this.now());
+    if (!c) return null;
+    const last = c.lastDay.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+    return h(
+      'p',
+      { class: 'left' },
+      h('b', {}, `${plural(c.days, 'class day')} before the break`),
+      `: ${c.red} Red, ${c.white} White · last day ${last}`
+    );
+  }
+
   private message(msg: string): void {
     const head = this.wrap.querySelector('.head');
     const day = this.wrap.querySelector('.dayline');
     const due = this.wrap.querySelector('.gdue');
+    const left = this.wrap.querySelector('.left');
     clear(this.wrap);
     this.sections.clear();
     if (head) this.wrap.append(head);
     if (day) this.wrap.append(day);
     if (due) this.wrap.append(due);
+    if (left) this.wrap.append(left);
     this.wrap.append(h('p', { class: 'muted pad' }, msg));
   }
 
@@ -542,18 +561,19 @@ export class SidebarCard {
           'li',
           {
             class: d.flagged ? 'flag' : d.n ? 'some' : '',
-            title: `${name}${color ? `, ${color} Day` : ''}: ${plural(d.n, 'assignment')}${d.flagged ? ', 3+ graded assignments for one class' : ''}`,
+            title: `${name}${color ? `, ${color} Day` : ''}: ${plural(d.n, 'assignment')}${d.flagged ? ', a test or big project' : ''}`,
           },
           h('span', { class: 'd', 'aria-hidden': 'true' }, i === 0 ? 'Today' : DAY_LETTER.format(date)),
           color ? h('span', { class: `c${color === 'Red' ? ' red' : ''}`, 'aria-hidden': 'true' }, color) : null,
           h('span', { class: 'n', 'aria-hidden': 'true' }, String(d.n)),
-          h('span', { class: 'sr' }, `${name}${color ? `, ${color} Day` : ''}, ${plural(d.n, 'assignment')}${d.flagged ? ', heavy day' : ''}`)
+          d.flagged ? h('span', { class: 'star', 'aria-hidden': 'true' }, '★') : null,
+          h('span', { class: 'sr' }, `${name}${color ? `, ${color} Day` : ''}, ${plural(d.n, 'assignment')}${d.flagged ? ', test or big project' : ''}`)
         )
       );
     });
     box.append(strip);
     const heavy = w.days.filter((d) => d.flagged).length;
-    box.append(h('p', { class: 'small' }, `${plural(w.total, 'assignment')} due in the next 7 days${heavy ? ` · ${plural(heavy, 'heavy day')}` : ''}`));
+    box.append(h('p', { class: 'small' }, `${plural(w.total, 'assignment')} due in the next 7 days${heavy ? ` · ★ ${plural(heavy, 'day')} with a test or big project` : ''}`));
     return box;
   }
 }

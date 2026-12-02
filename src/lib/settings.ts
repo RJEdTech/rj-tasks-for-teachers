@@ -37,6 +37,7 @@ export interface Settings {
   lookAhead: 7 | 14 | 30; // 1.5: days ahead for the Week tab, Grading coming in (at least 14) and Due next on class cards
   widgetsOn: boolean; // 1.5: the widget row below the class cards
   widgetsOff: string[]; // 1.5: widgets turned off one by one
+  showCountdown: boolean; // 1.5: class days left before the next break, by Red and White
 }
 
 export const DEFAULTS: Settings = {
@@ -59,6 +60,7 @@ export const DEFAULTS: Settings = {
   lookAhead: 7,
   widgetsOn: true,
   widgetsOff: [],
+  showCountdown: true,
 };
 
 const THRESHOLDS = [1, 2, 3, 4, 5];
@@ -94,6 +96,7 @@ export function clean(raw: unknown): Settings {
     cardTheme: asThemeId(r.cardTheme),
     lookAhead: r.lookAhead === 14 || r.lookAhead === 30 ? r.lookAhead : 7,
     widgetsOn: typeof r.widgetsOn === 'boolean' ? r.widgetsOn : true,
+    showCountdown: typeof r.showCountdown === 'boolean' ? r.showCountdown : true,
     widgetsOff: Array.isArray(r.widgetsOff) ? ['grade', 'ready', 'students', 'forecast'].filter((x) => (r.widgetsOff as unknown[]).includes(x)) : [],
   };
 }

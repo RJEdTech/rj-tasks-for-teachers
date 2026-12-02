@@ -106,6 +106,7 @@ details.row ul { margin: 8px 0 0; padding-left: 20px; font-size: 15px; }
 .item a { color: var(--link); text-decoration: none; overflow-wrap: anywhere; }
 .item .code { display: block; }
 .item .pts { margin-left: auto; flex: none; color: var(--muted); font-size: 14px; }
+.item .pts.star { color: var(--red); font-weight: 700; }
 
 /* grading coming in */
 .fc { margin: 0 0 18px; padding: 10px 12px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); }
@@ -195,12 +196,14 @@ button { font: inherit; color: inherit; }
 .strip .n { font-size: 15px; font-weight: 700; line-height: 20px; color: var(--ink); }
 .strip .c { font-size: 10px; line-height: 12px; font-weight: 700; color: #5b6870; }
 .strip .c.red { color: #9b0d26; }
+.strip .star { font-size: 11px; line-height: 12px; color: #9b0d26; }
 
 /* Red/White day: the color's name is always written in the pill */
 .dayline { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; margin: 8px 0 0; font-size: 13px; line-height: 20px; color: var(--ink); }
 .day-pill { display: inline-block; padding: 0 7px; border-radius: 999px; font-size: 12px; line-height: 18px; font-weight: 700; white-space: nowrap; }
 .day-pill.red { color: #9b0d26; background: #fdecef; border: 1px solid #e8a3b0; }
 .day-pill.white { color: var(--ink); background: #fff; border: 1px solid #c7cdd1; }
+.left { margin: 6px 0 0; font-size: 13px; line-height: 17px; color: var(--ink); }
 /* grading period and grades due: red only in the last week before grades are due */
 .gdue { display: flex; flex-direction: column; gap: 1px; margin: 8px 0 0; padding: 6px 8px; border-radius: 4px; background: #f3f4f5; font-size: 13px; line-height: 17px; color: var(--ink); }
 .gdue .gmain { font-weight: 700; }

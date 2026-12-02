@@ -54,6 +54,10 @@ async function init(): Promise<void> {
   days.checked = settings.showDayColor;
   days.addEventListener('change', () => void save({ ...settings, showDayColor: days.checked }));
 
+  const left = document.getElementById('showCountdown') as HTMLInputElement;
+  left.checked = settings.showCountdown;
+  left.addEventListener('change', () => void save({ ...settings, showCountdown: left.checked }));
+
   const due = document.getElementById('showGradesDue') as HTMLInputElement;
   due.checked = settings.showGradesDue;
   due.addEventListener('change', () => void save({ ...settings, showGradesDue: due.checked }));
@@ -157,6 +161,7 @@ async function init(): Promise<void> {
     set('cardCollapsed', s.cardCollapsed);
     set('showDayColor', s.showDayColor);
     set('showGradesDue', s.showGradesDue);
+    set('showCountdown', s.showCountdown);
     set('cardCounts', s.cardCounts);
     (document.getElementById('cardSize') as HTMLSelectElement).value = s.cardSize;
     (document.getElementById('lookAhead') as HTMLSelectElement).value = String(s.lookAhead);

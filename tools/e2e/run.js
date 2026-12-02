@@ -133,6 +133,8 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   {
     // 1.5: grading period / grades due line, from src/lib/rjGrading.ts for the laptop's date
     const line = ((await $c('.gdue').textContent().catch(() => '')) || '').replace(/\s+/g, ' ');
+    const left = ((await $c('.left').textContent().catch(() => '')) || '').replace(/\s+/g, ' ');
+    check('Dashboard card: class days before the break, by Red and White', left === '' || /^\d+ class days? before the break: \d+ Red, \d+ White · last day /.test(left), left);
     check('Dashboard card: grading period and grades due line', /grading period( \(end of (1st|2nd) semester\))? (ends|grades due|has ended)|Any senior failing/.test(line) || line === '', line);
 
     // 1.5: counts and due next on each class card (Card View)

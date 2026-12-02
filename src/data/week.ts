@@ -1,14 +1,15 @@
 /*
-  Your week: what's due from your classes each of the next 7 days, and a flag
-  when one class (or one section, if dates are set per section) has HEAVY_DAY
-  or more graded items due the same day. Two in a day is ordinary homework at
-  RJ: every teacher we checked had two "heavy" days a week at that bar.
+  Your week: what's due from your classes each day ahead. Since 1.5 the days
+  that stand out are the ones with a test or big project (stars.ts: 5%+ of the
+  grade, the same rule students see), not a count of items: the old 3-items
+  flag (flagsFor, still computed) went off for almost everyone.
 
   Teachers can only see the courses they teach, so this can't show what
   students have due in other classes.
 */
-import { AssignmentDate, CanvasAssignment, TeacherCourse } from '../lib/types';
+import { AssignmentDate, CanvasAssignment, TeacherCourse, CanvasAssignmentGroup } from '../lib/types';
 import { addDays, dayKey, parse, startOfDay } from '../lib/dates';
+import { BIG_SHARE, shares } from './stars';
 import { datesOf, isGraded } from './assignments';
 
 export interface WeekItem {
@@ -22,6 +23,8 @@ export interface WeekItem {
      or e.g. "1 student" for an individual extension */
   forWhom: string | null;
   scope: 'all' | 'section' | 'some';
+  /* 1.5: share of the class grade (see stars.ts); a star at 5% or more */
+  share?: number;
 }
 
 export interface WeekFlag {
@@ -35,23 +38,26 @@ export interface WeekDay {
   key: string;
   items: WeekItem[];
   flags: WeekFlag[];
+  /* 1.5: tests and big projects (5%+ of the grade), biggest first */
+  stars: WeekItem[];
 }
 
 export const HEAVY_DAY = 3;
 
 export function buildWeek(
-  data: Array<{ course: TeacherCourse; assignments: CanvasAssignment[] }>,
+  data: Array<{ course: TeacherCourse; assignments: CanvasAssignment[]; groups?: CanvasAssignmentGroup[] }>,
   now: Date,
   days = 7
 ): WeekDay[] {
   const first = startOfDay(now);
   const out: WeekDay[] = Array.from({ length: days }, (_, i) => {
     const date = addDays(first, i);
-    return { date, key: dayKey(date), items: [], flags: [] };
+    return { date, key: dayKey(date), items: [], flags: [], stars: [] };
   });
   const index = new Map(out.map((d) => [d.key, d]));
 
-  for (const { course, assignments } of data) {
+  for (const { course, assignments, groups } of data) {
+    const share = groups ? shares(assignments, groups, course.weighted) : new Map<string, number>();
     for (const a of assignments) {
       if (!a.published) continue;
       const seenHere = new Set<string>();
@@ -73,6 +79,7 @@ export function buildWeek(
           graded: isGraded(a) && (a.points_possible ?? 0) > 0,
           forWhom,
           scope,
+          share: share.get(String(a.id)),
         });
       }
     }
@@ -86,6 +93,7 @@ export function buildWeek(
         x.name.localeCompare(y.name)
     );
     day.flags = flagsFor(day.items);
+    day.stars = day.items.filter((i) => i.scope !== 'some' && (i.share ?? 0) >= BIG_SHARE).sort((x, y) => (y.share ?? 0) - (x.share ?? 0));
   }
   return out;
 }

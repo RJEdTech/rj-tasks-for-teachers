@@ -87,6 +87,10 @@ describe('Loader', () => {
     const n = seen.length;
     await l.students([C], 3);
     await l.week([C]);
-    expect(seen.length).toBe(n);
+    // 1.5: Week also reads the assignment groups once (for the 5%-of-grade stars); nothing is downloaded twice
+    expect(seen.slice(n).every((u) => String(u).includes('/assignment_groups'))).toBe(true);
+    await l.week([C]);
+    await l.students([C], 2);
+    expect(seen.length).toBeLessThanOrEqual(n + 1);
   });
 });

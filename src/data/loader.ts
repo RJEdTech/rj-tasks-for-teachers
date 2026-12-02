@@ -445,7 +445,8 @@ export class Loader {
     const failed: TeacherCourse[] = [];
     const data = await mapLimit(courses, PARALLEL, async (c) => {
       try {
-        return { course: c, assignments: await this.assignments(c.id) };
+        const [assignments, groups] = await Promise.all([this.assignments(c.id), this.groups(c.id).catch(() => undefined)]);
+        return { course: c, assignments, groups };
       } catch {
         failed.push(c);
         return { course: c, assignments: [] };

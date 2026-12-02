@@ -92,19 +92,21 @@ describe('views', () => {
     expect(shown.querySelector('a')!.getAttribute('href')).toBe('https://rjhs.instructure.com/courses/7/grades/900');
   });
 
-  it('Week shows the 7 days, flags and the teachers-only note', () => {
+  it('Week shows the 7 days, stars and the teachers-only note', () => {
     const days = buildWeek(
-      [{ course: C, assignments: [
-        { id: '1', name: 'Quiz', published: true, due_at: new Date(2026, 9, 23, 8).toISOString(), points_possible: 20, grading_type: 'points', assignment_group_id: null },
-        { id: '2', name: 'HW', published: true, due_at: new Date(2026, 9, 23, 23, 59).toISOString(), points_possible: 10, grading_type: 'points', assignment_group_id: null },
-        { id: '3', name: 'Reading', published: true, due_at: new Date(2026, 9, 23, 23, 59).toISOString(), points_possible: 10, grading_type: 'points', assignment_group_id: null },
+      [{ course: C, groups: [{ id: 'g', name: 'All', group_weight: 100 }], assignments: [
+        { id: '1', name: 'Quiz', published: true, due_at: new Date(2026, 9, 23, 8).toISOString(), points_possible: 20, grading_type: 'points', assignment_group_id: 'g' },
+        { id: '2', name: 'HW', published: true, due_at: new Date(2026, 9, 23, 23, 59).toISOString(), points_possible: 10, grading_type: 'points', assignment_group_id: 'g' },
+        { id: '3', name: 'Reading', published: true, due_at: new Date(2026, 9, 23, 23, 59).toISOString(), points_possible: 10, grading_type: 'points', assignment_group_id: 'g' },
       ] }],
       NOW
     );
     const el = weekView(days, true, NOW);
     expect(el.querySelectorAll('.day')).toHaveLength(7);
     expect(el.textContent).toContain('Tomorrow');
-    expect(el.textContent).toContain('ALGEBRA 1: 3 graded assignments due this day');
+    expect(el.textContent).not.toContain('graded assignments due this day'); // 1.4's heavy-day flag is gone
+    expect(el.textContent).toContain('★');
+    expect(el.textContent).toContain('a test or big project');
     expect(el.textContent).toContain("Canvas doesn't let teachers see");
   });
 });

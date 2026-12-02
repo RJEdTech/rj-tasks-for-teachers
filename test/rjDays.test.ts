@@ -110,3 +110,14 @@ describe('teacher views', () => {
     expect(clean({ showDayColor: 'no' }).showDayColor).toBe(true);
   });
 });
+
+import { countdownByColor } from '../src/lib/rjDays';
+describe('class days left before the break, by color (1.5)', () => {
+  test('Dec 2, 2026: Dec 3 to Dec 14, then exams and Christmas', () => {
+    const c = countdownByColor(new Date(2026, 11, 2, 9))!;
+    expect(c.days).toBe(c.red + c.white);
+    expect(c.lastDay.getMonth()).toBe(11);
+    expect(c.lastDay.getDate()).toBe(14);
+    expect(c.days).toBe(8);
+  });
+});

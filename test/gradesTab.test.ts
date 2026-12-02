@@ -95,3 +95,19 @@ describe('recent results', () => {
     expect(plainText('<img src=x onerror=alert(1)>Hi')).toBe('Hi');
   });
 });
+
+import { shares } from '../src/data/stars';
+describe('stars: tests and big projects (5%+ of the grade), as students see them', () => {
+  const a = (id: string, pts: number, g: string, due: string) => ({ id, name: id, published: true, due_at: due, points_possible: pts, grading_type: 'points', assignment_group_id: g } as CanvasAssignment);
+  test('weighted: share uses the group weight and points due so far', () => {
+    const list = [a('hw1', 10, 'hw', '2026-11-02T06:00:00Z'), a('hw2', 10, 'hw', '2026-11-09T06:00:00Z'), a('test', 100, 'tests', '2026-11-10T06:00:00Z')];
+    const m = shares(list, [{ id: 'hw', name: 'HW', group_weight: 30 }, { id: 'tests', name: 'Tests', group_weight: 70 }], true);
+    expect(m.get('test')).toBeCloseTo(0.7);
+    expect(m.get('hw2')).toBeCloseTo(0.5); // before any test, homework is the whole grade so far
+    expect(m.get('hw1')).toBeCloseTo(1); // first graded item is the whole grade so far
+  });
+  test('unweighted: points over points due so far', () => {
+    const list = [a('a1', 10, 'g', '2026-11-02T06:00:00Z'), a('a2', 90, 'g', '2026-11-09T06:00:00Z')];
+    expect(shares(list, [], false).get('a2')).toBeCloseTo(0.9);
+  });
+});

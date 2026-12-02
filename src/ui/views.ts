@@ -5,7 +5,7 @@ import { formatDay, formatDayTime, waitingFor, daysBetween } from '../lib/dates'
 import { GradingRow } from '../data/grading';
 import { Issue } from '../data/checkup';
 import { StudentRow } from '../data/students';
-import { ForecastDay, HEAVY_DAY, WeekDay } from '../data/week';
+import { ForecastDay, WeekDay } from '../data/week';
 import { dayColor } from '../lib/rjDays';
 import { TeacherCourse } from '../lib/types';
 import { h, plural } from './dom';
@@ -221,13 +221,13 @@ const timeFmt = new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-d
 export function weekView(days: WeekDay[], showCourse: boolean, now: Date, showDayColor = true): HTMLElement {
   const box = h('div');
   const total = days.reduce((s, d) => s + d.items.length, 0);
-  const flagged = days.filter((d) => d.flags.length).length;
+  const flagged = days.filter((d) => d.stars.length).length;
   box.append(
     h(
       'p',
       { class: 'summary' },
       `${plural(total, 'assignment')} due from your classes in the next ${days.length} days.` +
-        (flagged ? ` ${plural(flagged, 'day')} with ${HEAVY_DAY} or more graded assignments for the same class.` : '')
+        (flagged ? ` ${plural(flagged, 'day')} with a test or big project (★, 5% or more of the class grade, the same days students see starred).` : '')
     )
   );
   days.forEach((d, idx) => {
@@ -248,14 +248,6 @@ export function weekView(days: WeekDay[], showCourse: boolean, now: Date, showDa
         )
       )
     );
-    for (const f of d.flags)
-      day.append(
-        h(
-          'div',
-          { class: 'flag' },
-          `${f.forWhom ?? f.course.code}: ${f.count} graded assignments due this day`
-        )
-      );
     for (const it of d.items)
       day.append(
         h(
@@ -269,7 +261,11 @@ export function weekView(days: WeekDay[], showCourse: boolean, now: Date, showDa
             h('a', { href: canvasLink('/courses/:c/assignments/:a', { c: it.course.id, a: it.assignmentId }) }, it.name),
             it.forWhom ? h('span', { class: 'meta' }, it.forWhom) : null
           ),
-          it.points != null && it.points > 0 ? h('span', { class: 'pts' }, `${it.points} pts`) : null
+          (it.share ?? 0) >= 0.05 && it.scope !== 'some'
+            ? h('span', { class: 'pts star', title: 'A test or big project: 5% or more of the class grade. Students see this day starred.' }, `★ ${Math.round((it.share ?? 0) * 100)}% of grade`)
+            : it.points != null && it.points > 0
+            ? h('span', { class: 'pts' }, `${it.points} pts`)
+            : null
         )
       );
     box.append(day);
