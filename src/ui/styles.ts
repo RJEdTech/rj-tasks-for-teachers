@@ -171,8 +171,10 @@ button { font: inherit; color: inherit; }
 
 /* icon tabs (like RJ Tasks for Students 2.0): equal tiles, three across */
 .ctabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px 4px; margin: 10px 0 2px; }
-.ctab { position: relative; display: flex; align-items: center; justify-content: center; gap: 4px; min-width: 0; padding: 5px 4px;
-  border: 1px solid #c7cdd1; border-radius: 7px; background: transparent; color: #2d3b45; font-size: 12px; line-height: 1.15; cursor: pointer; }
+/* icon above the name, so the names fit in Canvas's narrow sidebar */
+.ctab { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-width: 0; padding: 5px 2px 4px;
+  border: 1px solid #c7cdd1; border-radius: 7px; background: transparent; color: #2d3b45; font-size: 11.5px; line-height: 1.15; cursor: pointer; }
+.ctab .label { max-width: 100%; }
 .ctab .icon { flex: none; }
 .ctab .label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ctab:hover { border-color: #2d3b45; }
