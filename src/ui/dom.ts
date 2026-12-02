@@ -51,3 +51,26 @@ export function safeLink(href: string): string {
 export function plural(n: number, one: string, many = one + 's'): string {
   return `${n} ${n === 1 ? one : many}`;
 }
+
+/* Small line icons, drawn from fixed shapes in this extension (never from
+   Canvas data). Decorative: whatever they sit next to carries the name. */
+export type Shape = ['path' | 'circle' | 'rect', Record<string, string | number>];
+const SVG_NS = 'http://www.w3.org/2000/svg';
+const SVG_ATTR = /^(d|cx|cy|r|x|y|width|height|rx)$/;
+export function icon(shapes: Shape[], size = 15): SVGSVGElement {
+  const svg = document.createElementNS(SVG_NS, 'svg');
+  const base: Record<string, string> = {
+    class: 'icon', 'aria-hidden': 'true', focusable: 'false', viewBox: '0 0 24 24', width: String(size), height: String(size),
+    fill: 'none', stroke: 'currentColor', 'stroke-width': '2.2', 'stroke-linecap': 'round', 'stroke-linejoin': 'round',
+  };
+  for (const [k, v] of Object.entries(base)) svg.setAttribute(k, v);
+  for (const [tag, attrs] of shapes) {
+    const el = document.createElementNS(SVG_NS, tag);
+    for (const [k, v] of Object.entries(attrs)) {
+      if (!SVG_ATTR.test(k)) throw new Error('Refused attribute ' + k);
+      el.setAttribute(k, String(v));
+    }
+    svg.appendChild(el);
+  }
+  return svg;
+}

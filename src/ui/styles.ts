@@ -169,6 +169,17 @@ button { font: inherit; color: inherit; }
 .gear:hover { color: var(--link); }
 .open:hover, .hide:hover { text-decoration: underline; }
 
+/* icon tabs (like RJ Tasks for Students 2.0): equal tiles, three across */
+.ctabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px 4px; margin: 10px 0 2px; }
+.ctab { position: relative; display: flex; align-items: center; justify-content: center; gap: 4px; min-width: 0; padding: 5px 4px;
+  border: 1px solid #c7cdd1; border-radius: 7px; background: transparent; color: #2d3b45; font-size: 12px; line-height: 1.15; cursor: pointer; }
+.ctab .icon { flex: none; }
+.ctab .label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ctab:hover { border-color: #2d3b45; }
+.ctab[aria-selected="true"] { background: #2d3b45; border-color: #2d3b45; color: #fff; font-weight: 700; }
+.ctab .count { position: absolute; top: -7px; right: -3px; z-index: 1; min-width: 16px; padding: 0 4px; border-radius: 999px;
+  background: #1e3a8a; color: #fff; font-size: 10px; font-weight: 700; line-height: 16px; text-align: center; box-shadow: 0 0 0 2px #fff; }
+.ctab .count.alert { background: #9b0d26; }
 .sec { padding: 10px 0 2px; }
 .sec-head { display: flex; align-items: center; gap: 6px; width: 100%; padding: 0; background: none; border: 0; cursor: pointer; text-align: left; }
 .sec-head .label { font-size: 14px; line-height: 18px; font-weight: 700; color: var(--ink); }

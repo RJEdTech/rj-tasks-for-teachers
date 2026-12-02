@@ -208,5 +208,24 @@ export class CardLook {
       card.style.setProperty('--rjtt-icon', look.icon);
       card.style.setProperty('--rjtt-ink', wash ? inkOn(look.ink, wash) : look.ink);
     });
+    this.paintWidgets(theme, base, darkShown);
+  }
+
+  /* The widget row gets the same wash and color band as the first four cards would. */
+  private paintWidgets(theme: Settings['cardTheme'], base: string | null, darkShown: boolean): void {
+    const root = document.documentElement.style;
+    let banded = false;
+    for (let i = 0; i < 4; i++) {
+      const look = cardLook(theme, i, this.dark);
+      const wash = !this.off && !darkShown && (look || base) ? (look ? washFor(base ?? '#ffffff', look.fill) : base) : null;
+      if (wash) root.setProperty(`--rjtt-w${i}-card`, wash);
+      else root.removeProperty(`--rjtt-w${i}-card`);
+      if (look && !this.off) {
+        root.setProperty(`--rjtt-w${i}-fill`, look.fill);
+        banded = true;
+      } else root.removeProperty(`--rjtt-w${i}-fill`);
+    }
+    if (banded) root.setProperty('--rjtt-w-band', '5px');
+    else root.removeProperty('--rjtt-w-band');
   }
 }

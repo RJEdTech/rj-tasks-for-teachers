@@ -184,6 +184,27 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
       return !!w && !!unpub && !!(w.compareDocumentPosition(unpub) & Node.DOCUMENT_POSITION_FOLLOWING);
     });
     check('Widgets: right after Published courses, above Unpublished', wSpot);
+    // 1.5: widgets wear the same look as the class cards
+    const wLook = async () => page.evaluate(() => {
+      const w = document.getElementById('rjtt-widgets')?.shadowRoot?.querySelector('.w');
+      if (!w) return null;
+      const st = getComputedStyle(w);
+      return { radius: st.borderTopLeftRadius, band: st.borderTopWidth, bg: st.backgroundColor };
+    });
+    await sw.evaluate(async () => {
+      const got = await chrome.storage.sync.get('settings');
+      await chrome.storage.sync.set({ settings: { ...(got.settings || {}), cardDepth: '3d', cardTheme: 'classic_rj' } });
+    });
+    await sleep(700);
+    const look3d = await wLook();
+    check('Widgets: 3D cards make 3D widgets with the theme band and wash', !!look3d && look3d.radius === '16px' && look3d.band === '5px' && look3d.bg !== 'rgb(255, 255, 255)', JSON.stringify(look3d));
+    await sw.evaluate(async () => {
+      const got = await chrome.storage.sync.get('settings');
+      await chrome.storage.sync.set({ settings: { ...(got.settings || {}), cardDepth: 'flat', cardTheme: 'canvas' } });
+    });
+    await sleep(700);
+    const lookFlat = await wLook();
+    check('Widgets: flat Canvas cards make flat widgets with no band', !!lookFlat && lookFlat.radius === '4px' && lookFlat.band === '0px', JSON.stringify(lookFlat));
     check('Card: a gear button for Settings', (await $c('.head .gear').count()) === 1);
     await sw.evaluate(async () => {
       const got = await chrome.storage.sync.get('settings');
@@ -287,6 +308,27 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   ct = await waitCard();
   check('Dashboard again within 5 minutes: card comes from this tab\'s cache, no class data re-downloaded', (await apiCount()) === before && /To grade\s*15/.test(ct), `${before} -> ${await apiCount()}`);
   await sleep(900);
+
+  // 1.5: icon tabs pick one section at a time, like the student panel
+  const ctabs = await $c('.ctab').evaluateAll((els) => els.map((e) => e.getAttribute('data-tab')).join(','));
+  check('card: icon tabs for each section, plus All', ctabs === 'grade,checkup,students,grades,week,all', ctabs);
+  check('card: every tab has an icon', (await $c('.ctab svg.icon').count()) === 6);
+  const shownSecs = async () => $c('.sec').evaluateAll((els) => els.filter((e) => !e.hidden).map((e) => e.getAttribute('data-sec')).join(','));
+  check('card: opens on one section (To grade)', (await shownSecs()) === 'grade', await shownSecs());
+  check('card: tab count matches the section', /15/.test((await $c('.ctab[data-tab="grade"] .count').textContent()) || ''));
+  await $c('.ctab[data-tab="week"]').click();
+  check('card: clicking the Week icon shows only Week', (await shownSecs()) === 'week' && (await $c('.ctab[data-tab="week"]').getAttribute('aria-selected')) === 'true', await shownSecs());
+  await page.keyboard.press('ArrowRight');
+  check('card: arrow keys move between tabs', (await shownSecs()) === 'grade,checkup,students,grades,week', await shownSecs());
+  await page.keyboard.press('ArrowLeft');
+  await sleep(300);
+  await page.goto(BASE + '/', { waitUntil: 'domcontentloaded' });
+  await page.locator(C).waitFor();
+  await waitCard();
+  await page.waitForFunction(() => !!document.querySelector('div[data-rjtt-card]')?.shadowRoot?.querySelector('.ctab'), null, { timeout: 5000 });
+  check('card: the picked tab is remembered', (await shownSecs()) === 'week', await shownSecs());
+  await page.locator(C).screenshot({ path: path.join(OUT, '0c-card-tabs.png') });
+  await $c('.ctab[data-tab="all"]').click();
 
   await $c('.sec[data-sec="week"] .sec-head').click();
   await $('.panel').waitFor();
@@ -431,6 +473,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   check('course home: order is card, To Do, then the teacher buttons', cplace === 'card|todo-list-header|right-side-list|course_show_secondary', cplace);
   ct = await waitCard();
   check('course home: card is for that class only', /This class/.test(ct) && /To grade\s*4/.test(ct) && !/ALGEBRA/.test(ct), ct.slice(0, 120));
+  if (await $c('.ctab[data-tab="all"]').count()) await $c('.ctab[data-tab="all"]').click();
   await $c('.sec[data-sec="grade"] .sec-head').click();
   t = await waitBody(/to grade|Nothing/);
   const scopeVal = await $('select#rjtt-scope').inputValue();
