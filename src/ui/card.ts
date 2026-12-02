@@ -377,17 +377,17 @@ export class SidebarCard {
       );
   }
 
-  /* "Today is a Red Day · Tomorrow is a White Day", from the table inside
-     the extension (lib/rjDays.ts). Shown even when the card is hidden. */
+  /* "Today is a Red Day", from the table inside the extension
+     (lib/rjDays.ts). Today only, and only on school days: the days alternate,
+     so tomorrow's color goes without saying (Jason, Dec 2, 2026; same as RJ
+     Tasks for Students). Each day in the Week strip is still labeled.
+     Shown even when the card is hidden. */
   private dayLine(): HTMLElement | null {
     if (!this.opts.settings.showDayColor) return null;
-    const line = dayColorLine(this.now());
-    if (!line) return null;
+    const today = dayColorLine(this.now())?.today;
+    if (!today) return null;
     const pill = (c: DayColor) => h('span', { class: `day-pill ${c === 'Red' ? 'red' : 'white'}` }, `${c} Day`);
-    const p = h('p', { class: 'dayline' });
-    if (line.today) p.append(h('span', {}, 'Today is a ', pill(line.today)));
-    if (line.next) p.append(h('span', {}, `${line.next.label} is a `, pill(line.next.color)));
-    return p;
+    return h('p', { class: 'dayline' }, h('span', {}, 'Today is a ', pill(today)));
   }
 
   /* "3rd grading period ends Fri, Dec 18 (in 16 days) · Grades due Wed,

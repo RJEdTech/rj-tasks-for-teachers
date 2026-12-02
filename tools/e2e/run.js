@@ -122,8 +122,8 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     const today = list('RED_DAYS').includes(k(new Date())) ? 'Red' : list('WHITE_DAYS').includes(k(new Date())) ? 'White' : null;
     const line = ((await $c('.dayline').textContent().catch(() => '')) || '').replace(/\s+/g, ' ');
     check(
-      'Dashboard card: Red/White day line under the heading',
-      (today ? line.includes(`Today is a ${today} Day`) : !line.includes('Today is')) && / is a (Red|White) Day/.test(line.replace(/^Today is a \w+ Day/, '')),
+      'Dashboard card: Red/White line shows today only, on school days',
+      (today ? line === `Today is a ${today} Day` : line === '') && !/Tomorrow|Monday|Tuesday|Wednesday|Thursday|Friday/.test(line),
       line
     );
     const strip = await $c('.strip li').evaluateAll((ls) => ls.map((l) => (l.querySelector('.c') || {}).textContent || ''));
