@@ -60,3 +60,19 @@ describe('page background tints', () => {
     expect(css).not.toMatch(/user_content|img|iframe|video|table|\*/);
   });
 });
+
+import { washFor as wash15, inkOn, CANVAS_TEXT } from '../src/lib/pageTint';
+import { THEMES, THEME_IDS, inkFor } from '../src/lib/themes';
+describe('1.5: card washes keep every label readable', () => {
+  test('every theme color, over every background: course name 4.5:1+, Canvas text 7:1+', () => {
+    for (const t of TINTS) for (const id of THEME_IDS) for (const sw of THEMES[id].swatches) {
+      const w = wash15(t.color, sw);
+      expect(contrast(inkOn(inkFor(sw), w), w)).toBeGreaterThanOrEqual(4.5);
+      expect(contrast(CANVAS_TEXT, w)).toBeGreaterThanOrEqual(7);
+    }
+  });
+  test('a wash is visible for an ordinary color', () => {
+    expect(wash15('#ffffff', '#9b1b30')).not.toBe('#ffffff');
+    expect(wash15('#fbf7ef', '#1f3a5f')).not.toBe('#fbf7ef');
+  });
+});

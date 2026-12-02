@@ -22,6 +22,7 @@
 import { Settings } from '../lib/settings';
 import { cardLook } from '../lib/themes';
 import { DARK_KEY } from '../lib/constants';
+import { PAGE_BG_KEY, inkOn, tintFor, washFor } from '../lib/pageTint';
 
 const STYLE_ID = 'rjtt-card-look';
 const DARK = 'rj-dark-canvas'; // set by dark.ts
@@ -33,6 +34,7 @@ export const ROOT = {
   even: 'rjtt-cards-even',
 } as const;
 const THEMED = 'rjtt-themed';
+const WASHED = 'rjtt-washed';
 
 const C = '.ic-DashboardCard';
 export const LOOK_CSS = `
@@ -45,6 +47,9 @@ ${C}.${THEMED} ${C}__header-button { color: var(--rjtt-icon) !important; }
 ${C}.${THEMED} ${C}__header-title, ${C}.${THEMED} ${C}__header-title * { color: var(--rjtt-ink) !important; }
 /* a band of the theme color under the card top, so it shows on cards with a course picture too (the picture itself is never covered) */
 ${C}.${THEMED} ${C}__header_content { border-top: 5px solid var(--rjtt-fill) !important; }
+
+/* card bodies follow the page background, with a wash of the card's theme color */
+${C}.${WASHED}, ${C}.${WASHED} ${C}__header_content { background-color: var(--rjtt-card) !important; }
 
 /* sizes */
 html.${ROOT.large} ${C} { width: 312px !important; }
@@ -132,6 +137,7 @@ export class CardLook {
   }
 
   private dark = false;
+  private tint: string | null = null;
   private timer: number | undefined;
 
   updateSettings(s: Settings): void {
@@ -147,15 +153,16 @@ export class CardLook {
   /* Dark mode changes which icon color reads best on each theme color. */
   watchDark(): void {
     try {
-      chrome.storage.sync.get(DARK_KEY, (r) => {
+      chrome.storage.sync.get([DARK_KEY, PAGE_BG_KEY], (r) => {
         this.dark = r[DARK_KEY] === true;
+        this.tint = tintFor(r[PAGE_BG_KEY])?.color ?? null;
         this.paint();
       });
       chrome.storage.onChanged.addListener((c, area) => {
-        if (area === 'sync' && DARK_KEY in c) {
-          this.dark = c[DARK_KEY].newValue === true;
-          this.paint();
-        }
+        if (area !== 'sync') return;
+        if (DARK_KEY in c) this.dark = c[DARK_KEY].newValue === true;
+        if (PAGE_BG_KEY in c) this.tint = tintFor(c[PAGE_BG_KEY].newValue)?.color ?? null;
+        if (DARK_KEY in c || PAGE_BG_KEY in c) this.paint();
       });
     } catch {
       /* tests */
@@ -177,8 +184,19 @@ export class CardLook {
 
   private paint(): void {
     const theme = this.off ? 'canvas' : this.settings.cardTheme;
+    // Light mode only: dark mode flips the page and wins over backgrounds.
+    const darkShown = document.documentElement.classList.contains(DARK);
+    const base = !this.off && !darkShown ? this.tint : null;
     document.querySelectorAll<HTMLElement>('.ic-DashboardCard').forEach((card, i) => {
       const look = cardLook(theme, i, this.dark);
+      const wash = !this.off && !darkShown && (look || base) ? (look ? washFor(base ?? '#ffffff', look.fill) : base) : null;
+      if (wash) {
+        card.classList.add(WASHED);
+        card.style.setProperty('--rjtt-card', wash);
+      } else if (card.classList.contains(WASHED)) {
+        card.classList.remove(WASHED);
+        card.style.removeProperty('--rjtt-card');
+      }
       if (!look) {
         if (!card.classList.contains(THEMED)) return;
         card.classList.remove(THEMED);
@@ -188,7 +206,7 @@ export class CardLook {
       card.classList.add(THEMED);
       card.style.setProperty('--rjtt-fill', look.fill);
       card.style.setProperty('--rjtt-icon', look.icon);
-      card.style.setProperty('--rjtt-ink', look.ink);
+      card.style.setProperty('--rjtt-ink', wash ? inkOn(look.ink, wash) : look.ink);
     });
   }
 }

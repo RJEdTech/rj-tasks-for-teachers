@@ -35,7 +35,7 @@ export const WIDGET_CSS = `
 * { box-sizing: border-box; }
 .row { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 16px;
   font: 14px/1.35 "Lato Extended", Lato, "Helvetica Neue", Helvetica, Arial, sans-serif; color: #273540; }
-.w { position: relative; padding: 12px 14px; border: 1px solid #e2e5e8; border-radius: 12px; background: #fff;
+.w { position: relative; padding: 12px 14px; border: 1px solid #e2e5e8; border-radius: 12px; background: var(--rjtt-tint, #fff);
   box-shadow: 0 1px 2px rgba(0,0,0,.08), 0 4px 12px rgba(0,0,0,.08); transition: transform .15s ease, box-shadow .15s ease; }
 .w:hover, .w:focus-within { transform: translateY(-2px); box-shadow: 0 2px 4px rgba(0,0,0,.10), 0 10px 22px rgba(0,0,0,.14); }
 @media (prefers-reduced-motion: reduce) { .w, .w:hover, .w:focus-within { transition: none; transform: none; } }
