@@ -428,12 +428,15 @@ export class Loader {
 
   /* 1.5 widget: the latest Canvas (classic) quiz graded in the last 14 days,
      with every question's share of students who got it right, in question
-     order. When there's no classic quiz, the latest graded work (a New Quiz's
-     question data lives in its Reports, which Canvas doesn't share). */
+     order. When there's no classic quiz, the latest New Quiz (its question
+     data lives in its Reports, which Canvas doesn't share), else null. */
   async quizCheck(courses: TeacherCourse[]): Promise<Loaded<{ result: Result; questions: Array<{ position: number; text: string; correct: number }> } | null>> {
     const r = await this.results(courses);
     const quiz = r.value.find((x) => x.quizId);
-    if (!quiz) return { value: r.value[0] ? { result: r.value[0], questions: [] } : null, failed: r.failed, partial: false };
+    if (!quiz) {
+      const nq = r.value.find((x) => x.newQuiz);
+      return { value: nq ? { result: nq, questions: [] } : null, failed: r.failed, partial: false };
+    }
     const stats = await this.quizStats(quiz.course.id, quiz.quizId!);
     const questions = hardest(stats, 500).sort((a, b) => a.position - b.position);
     return { value: { result: quiz, questions }, failed: r.failed, partial: false };

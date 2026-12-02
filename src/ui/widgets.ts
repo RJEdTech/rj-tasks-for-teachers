@@ -12,6 +12,10 @@
   - Missing work by class: a bar per class.
   - Grades students can't see: graded work not posted yet, by assignment.
 
+  A widget with nothing to show (no quiz lately, nothing missing, everything
+  posted) hides itself. The row is off until a teacher turns it on in
+  Settings (Jason, Dec 2, 2026).
+
   Numbers and titles only, never student names. Each widget has its own
   switch in Settings, plus one for the whole row (widgetsOn / widgetsOff).
   Read-only, from the same in-memory Loader as everything else, in a shadow
@@ -35,6 +39,7 @@ const HOST_ID = 'rjtt-widgets';
 export const WIDGET_CSS = `
 :host { display: block; margin: 8px 0 24px; }
 * { box-sizing: border-box; }
+[hidden] { display: none !important; }
 .row { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px;
   font: 14px/1.35 "Lato Extended", Lato, "Helvetica Neue", Helvetica, Arial, sans-serif; color: #273540; }
 /* Widgets wear the same look as the class cards: the theme's wash and color band, and the card depth. */
@@ -273,11 +278,16 @@ export class Widgets {
       box.append(head);
       for (const b of body) if (b) box.append(b);
     };
+    box.hidden = false;
+    // A widget with nothing to act on stays out of the way (Jason, Dec 2, 2026).
+    const empty = () => {
+      box.hidden = true;
+    };
     if (data[id] === null) return fill(null, true, null, h('p', { class: 'quiet' }, "Couldn't load. Refresh the page to try again."));
-    if (id === 'quiz' && data.quiz) return this.drawQuiz(fill, data.quiz);
+    if (id === 'quiz' && data.quiz) return data.quiz.qs.length || data.quiz.nq ? this.drawQuiz(fill, data.quiz) : empty();
     if (id === 'averages' && data.averages) {
       const list = data.averages;
-      if (!list.length) return fill(null, true, 'grades', h('p', { class: 'quiet' }, 'No grades in Canvas yet.'));
+      if (!list.length) return empty();
       const ul = h('ul', { class: 'avgs' });
       for (const x of list) {
         const strip = h('span', { class: 'letters', role: 'img', 'aria-label': `${x.code}: ${['A', 'B', 'C', 'D', 'F'].map((l, i) => `${x.letters[i]} ${l}`).join(', ')}` });
@@ -293,7 +303,7 @@ export class Widgets {
     }
     if (id === 'missing' && data.missing) {
       const list = data.missing.filter((x) => x[1] > 0);
-      if (!list.length) return fill(null, true, 'students', h('p', { class: 'quiet' }, 'No missing work in this grading period. Nice.'));
+      if (!list.length) return empty();
       const max = Math.max(...list.map((x) => x[1]));
       const ul = h('ul', { class: 'hbars' });
       for (const [code, n, st] of list.sort((a, b) => b[1] - a[1])) {
@@ -305,7 +315,7 @@ export class Widgets {
     }
     if (id === 'unposted' && data.unposted) {
       const list = data.unposted;
-      if (!list.length) return fill(null, true, 'grades', h('p', { class: 'quiet' }, 'Everything you graded is posted.'));
+      if (!list.length) return empty();
       const ul = h('ul');
       for (const x of list.slice(0, 4))
         ul.append(h('li', {}, h('a', { href: canvasLink('/courses/:c/gradebook', { c: x.cid }) }, x.name), h('span', { class: 'small' }, `${x.code} · ${plural(x.n, 'grade')} hidden`)));

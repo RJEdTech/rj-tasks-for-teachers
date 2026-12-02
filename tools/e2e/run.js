@@ -65,6 +65,11 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     });
   };
 
+  // 1.5: widgets are off until a teacher turns them on
+  const wDefault = await sw.evaluate(async () => (await chrome.storage.sync.get('settings')).settings?.widgetsOn);
+  check('Widgets: nothing saved yet, so the default (off) applies', wDefault === undefined);
+  await sw.evaluate(async () => chrome.storage.sync.set({ settings: { widgetsOn: true } }));
+
   const page = await ctx.newPage();
   watch(page);
   await page.goto(BASE + '/__as_teacher');

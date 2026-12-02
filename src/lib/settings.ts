@@ -60,7 +60,7 @@ export const DEFAULTS: Settings = {
   cardDepth: 'flat',
   cardTheme: 'canvas',
   lookAhead: 7,
-  widgetsOn: true,
+  widgetsOn: false, // off until a teacher turns them on (Jason, Dec 2, 2026)
   widgetsOff: [],
   showCountdown: true,
   showSchoolLogo: true,
@@ -98,7 +98,7 @@ export function clean(raw: unknown): Settings {
     cardDepth: r.cardDepth === 'raised' || r.cardDepth === '3d' ? r.cardDepth : 'flat',
     cardTheme: asThemeId(r.cardTheme),
     lookAhead: r.lookAhead === 14 || r.lookAhead === 30 ? r.lookAhead : 7,
-    widgetsOn: typeof r.widgetsOn === 'boolean' ? r.widgetsOn : true,
+    widgetsOn: typeof r.widgetsOn === 'boolean' ? r.widgetsOn : false,
     showCountdown: typeof r.showCountdown === 'boolean' ? r.showCountdown : true,
     showSchoolLogo: typeof r.showSchoolLogo === 'boolean' ? r.showSchoolLogo : true,
     widgetsOff: Array.isArray(r.widgetsOff) ? WIDGETS.map((w) => w.id as string).filter((x) => (r.widgetsOff as unknown[]).includes(x)) : [],

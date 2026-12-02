@@ -120,6 +120,11 @@ describe('settings', () => {
     });
     expect(clean({ missingThreshold: 2, hideNames: false })).toMatchObject({ missingThreshold: 2, hideNames: false });
   });
+  it('keeps the Dashboard widgets off until a teacher turns them on', () => {
+    expect(DEFAULTS.widgetsOn).toBe(false);
+    expect(clean({}).widgetsOn).toBe(false);
+    expect(clean({ widgetsOn: true }).widgetsOn).toBe(true);
+  });
 });
 
 describe('page detection', () => {
