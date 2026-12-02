@@ -9,7 +9,7 @@
 <header class="mast"><div class="mark" aria-hidden="true">RJ</div><div><h1>RJ Tasks for Teachers</h1><p>Settings</p></div><button type="button" class="done" id="done">Done</button></header>
 <main>
 <p class="help">Changes save automatically, and open Canvas tabs update on their own. There’s no Save button. When you’re finished, click Done or close this tab.</p>
-<nav class="jump" aria-label="Settings sections"><a href="#s-card">My Classes card</a><a href="#s-checkup">Check-up</a><a href="#s-students">Students</a><a href="#s-classes">Classes</a><a href="#s-days">Red and White days</a><a href="#s-dark">Dark mode</a><a href="#s-where">Where it shows up</a><a href="#s-help">Help</a></nav>
+<nav class="jump" aria-label="Settings sections"><a href="#s-card">My Classes card</a><a href="#s-checkup">Check-up</a><a href="#s-students">Students</a><a href="#s-classes">Classes</a><a href="#s-days">Red and White days, grading periods</a><a href="#s-dark">Dark mode</a><a href="#s-where">Where it shows up</a><a href="#s-help">Help</a></nav>
 <p class="saved" id="saved" role="status" aria-live="polite"></p>
 
 <fieldset id="s-card">
@@ -43,8 +43,9 @@
 </fieldset>
 
 <fieldset id="s-days">
-<legend>Red and White days</legend>
+<legend>Red and White days, grading periods</legend>
 <label><input type="checkbox" id="showDayColor"> <span>Show Red and White days<span class="help block">The My Classes card says whether today and the next school day are Red or White, and each day in the week is labeled. The days come from the RJ calendar in myRJ.</span></span></label>
+<label><input type="checkbox" id="showGradesDue"> <span>Show when grades are due<span class="help block">The My Classes card shows when this grading period ends and when its grades are due in myRJ. After it ends, it counts down to the due date, in red the last week. The dates come from the RJ calendar in myRJ.</span></span></label>
 </fieldset>
 
 <fieldset id="s-dark">
@@ -55,6 +56,7 @@
 <fieldset id="s-where">
 <legend>Where it shows up</legend>
 <p class="help">The My Classes card sits in Canvas’s right sidebar on your Dashboard (all your classes) and on each class’s home page (that class).</p>
+<label><input type="checkbox" id="cardCounts"> <span>Counts on each class card on the Dashboard<span class="help block">Under each class card: how many submissions are waiting to be graded, how many students have the missing work set above, and the next two assignments due. Click a count to open that class in the full view. Counts only, never names. Shows in Card View.</span></span></label>
 <label><input type="checkbox" id="buttonElsewhere"> <span>Show the floating My Classes button on other Canvas pages<span class="help block">It also appears whenever your window is too narrow for Canvas to show its sidebar.</span></span></label>
 <label><input type="checkbox" id="buttonOnGradingPages"> <span>Also show it in SpeedGrader and the Gradebook<span class="help block">Off by default so it doesn’t cover grading controls.</span></span></label>
 </fieldset>

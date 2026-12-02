@@ -15,6 +15,7 @@ import { Panel } from './ui/panel';
 import { isStudentView, loadOwner, ownedKey } from './lib/acting';
 import { SidebarCard, cardSlot, inSlot, isShown, clearCardCache, moveTodoUp } from './ui/card';
 import { isOff, onOffChanged } from './lib/onOff';
+import { DashCards } from './ui/dashCards';
 
 const ROLE_KEY = 'rjtt-teaches-v2'; // sessionStorage: {v: 0|1, t} per filter, this tab only
 const ROLE_TTL_MS = 60 * 60 * 1000; // re-check hourly, so a new semester shows up without closing the tab
@@ -120,6 +121,7 @@ export async function start(): Promise<{ panel: Panel; card: SidebarCard | null 
   const courseId = courseIdFromPath(path);
   const loader = new Loader();
   let card: SidebarCard | null = null;
+  let dash: DashCards | null = null;
 
   const setBadge = (n: number | null) => {
     panel.setBadge(n);
@@ -140,12 +142,25 @@ export async function start(): Promise<{ panel: Panel; card: SidebarCard | null 
       }
     },
     onClosed: () => card?.focusLast(),
-    onDataChanged: () => card?.refresh(),
+    onDataChanged: () => {
+      card?.refresh();
+      dash?.refresh();
+    },
   });
   document.documentElement.appendChild(panel.host);
 
   // The sidebar card, on the Dashboard and on home pages of this semester's classes.
   const kind = cardKind(path);
+
+  // 1.5: counts and due next on each class card on the Dashboard.
+  if (kind === 'dashboard') {
+    dash = new DashCards({
+      loader,
+      settings,
+      onOpen: (tab, id) => void panel.openAt(tab, id),
+    });
+    dash.start();
+  }
   if (kind) {
     let wanted = kind === 'dashboard';
     if (kind === 'course') {
@@ -228,6 +243,7 @@ export async function start(): Promise<{ panel: Panel; card: SidebarCard | null 
     panel.updateSettings(s);
     if (reload) clearCardCache();
     card?.updateSettings(s); // reloads only if something it shows changed
+    dash?.updateSettings(s);
     if (reload) showCachedBadge();
     placeButton();
   });
@@ -250,6 +266,7 @@ export async function start(): Promise<{ panel: Panel; card: SidebarCard | null 
       if (off) host.style.setProperty('display', 'none', 'important');
       else host.style.removeProperty('display');
     }
+    dash?.setOff(off);
     if (!off) {
       placeButton();
       showCachedBadge();

@@ -204,7 +204,7 @@ PAGE = """<!doctype html><html><head><meta charset="utf-8"><title>{title}</title
 #main{{margin-left:84px;margin-right:{mr}px;padding:24px 32px}}
 #right-side-wrapper{{position:absolute;top:0;right:0;width:300px;padding:24px 16px}}
 @media (max-width:1000px){{#right-side-wrapper{{display:none}} #main{{margin-right:0}}}}
-.todo-list-header{{font-size:16px;margin:0 0 8px}} .ic-sidebar-logo{{height:40px;background:#eee;margin-bottom:16px}} .card{{display:inline-block;width:240px;height:150px;margin:0 16px 16px 0;border-radius:6px;background:{card};box-shadow:0 1px 3px rgba(0,0,0,.2);vertical-align:top}}
+.todo-list-header{{font-size:16px;margin:0 0 8px}} .ic-sidebar-logo{{height:40px;background:#eee;margin-bottom:16px}} .card{{display:inline-block;width:240px;min-height:150px;margin:0 16px 16px 0;border-radius:6px;background:{card};box-shadow:0 1px 3px rgba(0,0,0,.2);vertical-align:top}}
 .hero{{height:90px;border-radius:6px 6px 0 0}} .card a{{display:block;padding:8px 12px;color:inherit;font-weight:bold}}
 .sg{{position:fixed;right:0;bottom:0;left:84px;height:60px;background:#e4e7ea;border-top:1px solid #ccc;padding:16px}}
 .user_content{{border:1px dashed #aaa;padding:12px;margin-top:20px}}</style></head>
@@ -268,7 +268,8 @@ class Handler(BaseHTTPRequestHandler):
         if p == "/__writes":
             return self.json(WRITES)
         if p == "/":
-            cards = "".join(f'<div class="card"><div class="hero" style="background:{c}"></div><a href="/courses/{i}">{n}</a></div>'
+            # like Canvas's Card View: .ic-DashboardCard with its own link to the class
+            cards = "".join(f'<div class="card ic-DashboardCard"><div class="hero" style="background:{c}"></div><a class="ic-DashboardCard__link" href="/courses/{i}">{n}</a></div>'
                             for i, n, c in [("101", "Algebra 1", "#0B6E4F"), ("102", "Geometry", "#1D4ED8"), ("103", "Advisement", "#7A1F2B")])
             return self.html("Dashboard", cards, dark, side=DASH_SIDE)
         if p.startswith("/courses/") and "/gradebook" in p:

@@ -51,6 +51,14 @@ async function init(): Promise<void> {
   days.checked = settings.showDayColor;
   days.addEventListener('change', () => void save({ ...settings, showDayColor: days.checked }));
 
+  const due = document.getElementById('showGradesDue') as HTMLInputElement;
+  due.checked = settings.showGradesDue;
+  due.addEventListener('change', () => void save({ ...settings, showGradesDue: due.checked }));
+
+  const counts = document.getElementById('cardCounts') as HTMLInputElement;
+  counts.checked = settings.cardCounts;
+  counts.addEventListener('change', () => void save({ ...settings, cardCounts: counts.checked }));
+
   const dark = document.getElementById('darkCanvas') as HTMLInputElement;
   chrome.storage.sync.get(DARK_KEY, (r) => (dark.checked = r[DARK_KEY] === true));
   dark.addEventListener('change', () => {
@@ -113,6 +121,8 @@ async function init(): Promise<void> {
     set('semesterOnly', !s.allClasses);
     set('cardCollapsed', s.cardCollapsed);
     set('showDayColor', s.showDayColor);
+    set('showGradesDue', s.showGradesDue);
+    set('cardCounts', s.cardCounts);
     document.querySelectorAll<HTMLInputElement>('#threshold input').forEach((r) => (r.checked = Number(r.value) === s.missingThreshold));
     document.querySelectorAll<HTMLInputElement>('#classes input[data-course]').forEach((c) => (c.checked = !s.excludedCourses.includes(c.dataset.course!)));
     const active = document.activeElement as HTMLElement | null;

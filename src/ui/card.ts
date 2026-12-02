@@ -23,6 +23,7 @@ import { GradingRow } from '../data/grading';
 import { WeekDay } from '../data/week';
 import { waitingFor } from '../lib/dates';
 import { DayColor, dayColor, dayColorLine } from '../lib/rjDays';
+import { gradesDue, gradesDueText, seniorCheck } from '../lib/rjGrading';
 import { CARD_CSS } from './styles';
 import { append, clear, h, plural } from './dom';
 import type { Tab } from './panel';
@@ -200,7 +201,7 @@ export class SidebarCard {
 
   /* What the card's contents depend on. */
   private layoutKey(s: Settings): string {
-    return [this.cacheKeyFor(s), s.sectionOrder.join(','), s.cardCollapsed, s.showDayColor].join('#');
+    return [this.cacheKeyFor(s), s.sectionOrder.join(','), s.cardCollapsed, s.showDayColor, s.showGradesDue].join('#');
   }
 
   /* Always keeps the latest settings (so Hide can't save a stale copy);
@@ -352,6 +353,8 @@ export class SidebarCard {
     );
     const day = this.dayLine();
     if (day) this.wrap.append(day);
+    const due = this.gradesLine();
+    if (due) this.wrap.append(due);
     if (had === 'hide') hide.focus();
     else if (had === 'open') open.focus();
     for (const tab of want) {
@@ -387,13 +390,34 @@ export class SidebarCard {
     return p;
   }
 
+  /* "3rd grading period ends Fri, Dec 18 (in 16 days) · Grades due Wed,
+     Jan 6", from the table inside the extension (lib/rjGrading.ts). Once
+     the grading period ends it counts down to the grades due date, in red
+     the last week. Shown even when the card is hidden. */
+  private gradesLine(): HTMLElement | null {
+    if (!this.opts.settings.showGradesDue) return null;
+    const g = gradesDue(this.now());
+    const senior = seniorCheck(this.now());
+    if (!g && !senior) return null;
+    const t = g ? gradesDueText(g) : null;
+    return h(
+      'p',
+      { class: t?.soon || senior ? 'gdue soon' : 'gdue' },
+      t ? h('span', { class: 'gmain' }, t.main) : null,
+      t?.sub ? h('span', { class: 'gsub' }, t.sub) : null,
+      senior ? h('span', { class: 'gmain' }, senior) : null
+    );
+  }
+
   private message(msg: string): void {
     const head = this.wrap.querySelector('.head');
     const day = this.wrap.querySelector('.dayline');
+    const due = this.wrap.querySelector('.gdue');
     clear(this.wrap);
     this.sections.clear();
     if (head) this.wrap.append(head);
     if (day) this.wrap.append(day);
+    if (due) this.wrap.append(due);
     this.wrap.append(h('p', { class: 'muted pad' }, msg));
   }
 

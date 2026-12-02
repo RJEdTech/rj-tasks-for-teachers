@@ -130,6 +130,53 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     check('Dashboard card: Week strip labels today with its color', strip[0] === (today || ''), strip.join(','));
   }
   check('Dashboard card: only this semester\'s classes', !/EDTECH|RAIDERQUEST|DEMO|THEOLOGY 1 S2/.test(ct));
+  {
+    // 1.5: grading period / grades due line, from src/lib/rjGrading.ts for the laptop's date
+    const line = ((await $c('.gdue').textContent().catch(() => '')) || '').replace(/\s+/g, ' ');
+    check('Dashboard card: grading period and grades due line', /grading period (ends|grades due|has ended)|Any senior failing/.test(line) || line === '', line);
+
+    // 1.5: counts and due next on each class card (Card View)
+    const ccText = (id) =>
+      page.evaluate((id) => {
+        const h = document.querySelector(`.ic-DashboardCard [data-rjtt-cc="${id}"]`);
+        return h && h.shadowRoot ? h.shadowRoot.textContent.replace(/\s+/g, ' ') : '';
+      }, id);
+    let alg = '';
+    for (let i = 0; i < 80 && !/to grade/.test(alg); i++) {
+      alg = await ccText('101');
+      await sleep(100);
+    }
+    check('Class card: to grade count on the class card', /\d+ to grade/.test(alg), alg);
+    let algS = alg;
+    for (let i = 0; i < 80 && !/missing/.test(algS); i++) {
+      algS = await ccText('101');
+      await sleep(100);
+    }
+    check('Class card: students missing work as a count, never names', /\d+ students? 3\+ missing/.test(algS) && !/Casey|Avery|Harper|Gray/.test(algS), algS);
+    check('Class card: Due next', /Due next/.test(algS), algS);
+    const ccCount = await page.locator('.ic-DashboardCard [data-rjtt-cc]').count();
+    check('Class card: only this semester\'s classes get counts (not Advisement if left out)', ccCount >= 1 && ccCount <= 3, String(ccCount));
+    const dueHref = await page.evaluate(() => {
+      const a = document.querySelector('.ic-DashboardCard [data-rjtt-cc="101"]')?.shadowRoot?.querySelector('a');
+      return a ? a.getAttribute('href') : null;
+    });
+    check('Class card: Due next links to the assignment in this class', !dueHref || dueHref.startsWith(`${BASE}/courses/101/assignments/`), dueHref || '');
+    await page.screenshot({ path: path.join(OUT, '0-class-cards.png') });
+    // clicking the to-grade count opens the panel at To grade for that class, and doesn't follow the card's link
+    const urlBefore = page.url();
+    await page.evaluate(() => document.querySelector('.ic-DashboardCard [data-rjtt-cc="101"]').shadowRoot.querySelector('button.chip.grade').click());
+    await sleep(800);
+    const opened = await page.evaluate(() => {
+      const h = document.querySelector('div[data-rjtt]');
+      const r = h && h.shadowRoot;
+      const sel = r && r.querySelector('.tab[aria-selected="true"]');
+      const scope = r && r.querySelector('select');
+      return [sel ? sel.getAttribute('data-tab') : null, scope ? scope.value : null];
+    });
+    check('Class card: clicking to grade opens To grade for that class', opened[0] === 'grade' && opened[1] === '101' && page.url() === urlBefore, JSON.stringify(opened));
+    await page.keyboard.press('Escape');
+    await sleep(300);
+  }
   check('Dashboard: no floating button while the card is showing', !(await $('.launcher').isVisible()));
   await page.waitForFunction(() => {
     const h = document.querySelector('div[data-rjtt]');

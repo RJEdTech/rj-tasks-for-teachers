@@ -28,6 +28,8 @@ export interface Settings {
   cardCollapsed: boolean; // the card's Hide button: just its header shows
   checksOff: string[]; // Check-up rules the teacher turned off
   showDayColor: boolean; // Red/White day line on the card, and on each day of the week
+  showGradesDue: boolean; // 1.5: when the grading period ends and grades are due, on the card
+  cardCounts: boolean; // 1.5: to grade, students missing work and due next on each Dashboard class card
 }
 
 export const DEFAULTS: Settings = {
@@ -42,6 +44,8 @@ export const DEFAULTS: Settings = {
   cardCollapsed: false,
   checksOff: [],
   showDayColor: true,
+  showGradesDue: true,
+  cardCounts: true,
 };
 
 const THRESHOLDS = [1, 2, 3, 4, 5];
@@ -70,6 +74,8 @@ export function clean(raw: unknown): Settings {
       ? r.checksOff.filter((x): x is string => typeof x === 'string' && /^[a-z_]{1,30}$/.test(x)).slice(0, 50)
       : [],
     showDayColor: typeof r.showDayColor === 'boolean' ? r.showDayColor : DEFAULTS.showDayColor,
+    showGradesDue: typeof r.showGradesDue === 'boolean' ? r.showGradesDue : DEFAULTS.showGradesDue,
+    cardCounts: typeof r.cardCounts === 'boolean' ? r.cardCounts : DEFAULTS.cardCounts,
   };
 }
 

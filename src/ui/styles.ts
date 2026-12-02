@@ -201,6 +201,12 @@ button { font: inherit; color: inherit; }
 .day-pill { display: inline-block; padding: 0 7px; border-radius: 999px; font-size: 12px; line-height: 18px; font-weight: 700; white-space: nowrap; }
 .day-pill.red { color: #9b0d26; background: #fdecef; border: 1px solid #e8a3b0; }
 .day-pill.white { color: var(--ink); background: #fff; border: 1px solid #c7cdd1; }
+/* grading period and grades due: red only in the last week before grades are due */
+.gdue { display: flex; flex-direction: column; gap: 1px; margin: 8px 0 0; padding: 6px 8px; border-radius: 4px; background: #f3f4f5; font-size: 13px; line-height: 17px; color: var(--ink); }
+.gdue .gmain { font-weight: 700; }
+.gdue .gsub { color: #5b6870; font-size: 12px; }
+.gdue.soon { background: #fdecef; box-shadow: inset 3px 0 0 var(--red); }
+.gdue.soon .gmain { color: #9b0d26; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .foot { margin: 12px 0 0; color: var(--quiet); font-size: 12px; line-height: 15.6px; }
 .foot a { color: var(--link); text-decoration: none; }
