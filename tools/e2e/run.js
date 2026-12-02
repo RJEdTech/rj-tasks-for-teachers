@@ -176,6 +176,8 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
       return !!w && !!cards && !!(cards.compareDocumentPosition(w) & Node.DOCUMENT_POSITION_FOLLOWING);
     });
     check('Widgets: a row below the class cards', wPlace);
+    await page.waitForFunction(() => [...document.querySelectorAll('.ic-DashboardCard__box__header')].some((x) => /Unpublished/.test(x.textContent)), null, { timeout: 5000 });
+    await sleep(300);
     const wSpot = await page.evaluate(() => {
       const w = document.getElementById('rjtt-widgets');
       const unpub = [...document.querySelectorAll('.ic-DashboardCard__box__header')].find((x) => /Unpublished/.test(x.textContent));

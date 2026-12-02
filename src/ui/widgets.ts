@@ -111,8 +111,14 @@ export class Widgets {
       if (place(this.host) && first) void this.load();
     };
     tryPlace();
+    // Canvas draws the Published box first and the Unpublished box a moment
+    // later; move the row whenever the right spot changes (Jason, Dec 2: it
+    // ended up under Unpublished on real Canvas).
     new MutationObserver(() => {
-      if (!this.host?.isConnected) tryPlace();
+      if (!this.host?.isConnected) return tryPlace();
+      if (this.off || !this.shown().length) return;
+      const spot = widgetSpot();
+      if (spot && spot.nextElementSibling !== this.host) place(this.host);
     }).observe(document.body, { childList: true, subtree: true });
   }
 

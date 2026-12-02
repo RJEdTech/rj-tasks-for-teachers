@@ -304,8 +304,11 @@ class Handler(BaseHTTPRequestHandler):
             cards = ('<div id="DashboardCard_Container"><div class="unpublished_courses_redesign">'
                      '<div class="ic-DashboardCard__box"><h2 class="ic-DashboardCard__box__header">Published Courses (3)</h2>'
                      '<div class="ic-DashboardCard__box__container">' + cards + '</div></div>'
-                     '<div class="ic-DashboardCard__box"><h2 class="ic-DashboardCard__box__header">Unpublished Courses (1)</h2>'
-                     '<div class="ic-DashboardCard__box__container">' + unpub + '</div></div></div></div>')
+                     '</div></div>'
+                     # like Canvas: the Unpublished box is drawn a moment after the page loads
+                     '<script>setTimeout(function(){var b=document.createElement("div");b.className="ic-DashboardCard__box";'
+                     'b.innerHTML=\'<h2 class="ic-DashboardCard__box__header">Unpublished Courses (1)</h2><div class="ic-DashboardCard__box__container">' + unpub.replace("'", "\\'") + '</div>\';'
+                     'document.querySelector(".unpublished_courses_redesign").appendChild(b);},1500)</script>')
             return self.html("Dashboard", cards, dark, side=DASH_SIDE)
         if p.startswith("/courses/") and "/gradebook" in p:
             return self.html("SpeedGrader", '<div class="sg">SpeedGrader controls</div>', dark)
