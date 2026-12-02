@@ -43,6 +43,8 @@ html.${DARK} { --rjtt-sh: 255, 255, 255; --rjtt-hi: 0, 0, 0; }
 ${C}.${THEMED} ${C}__header_hero, ${C}.${THEMED} ${C}__header-button-bg { background-color: var(--rjtt-fill) !important; }
 ${C}.${THEMED} ${C}__header-button { color: var(--rjtt-icon) !important; }
 ${C}.${THEMED} ${C}__header-title, ${C}.${THEMED} ${C}__header-title * { color: var(--rjtt-ink) !important; }
+/* a band of the theme color under the card top, so it shows on cards with a course picture too (the picture itself is never covered) */
+${C}.${THEMED} ${C}__header_content { border-top: 5px solid var(--rjtt-fill) !important; }
 
 /* sizes */
 html.${ROOT.large} ${C} { width: 312px !important; }
