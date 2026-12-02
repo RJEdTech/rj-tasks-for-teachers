@@ -33,15 +33,16 @@ export interface GradingPeriod {
   end: string; // last day, YYYY-MM-DD (from myRJ)
   due: string | null; // grades due, YYYY-MM-DD
   time?: string; // time of day grades are due
+  semester?: 1 | 2; // this grading period ends the semester: its grades are semester grades
 }
 
 export const GRADING_PERIODS: GradingPeriod[] = [
   { n: 1, end: '2026-09-25', due: '2026-09-30', time: '10 a.m.' },
   { n: 2, end: '2026-11-06', due: '2026-11-11', time: '10 a.m.' },
-  { n: 3, end: '2026-12-18', due: '2027-01-06', time: '10 a.m.' },
+  { n: 3, end: '2026-12-18', due: '2027-01-06', time: '10 a.m.', semester: 1 },
   { n: 4, end: '2027-02-12', due: '2027-02-17', time: '10 a.m.' },
   { n: 5, end: '2027-04-09', due: '2027-04-14', time: '10 a.m.' },
-  { n: 6, end: '2027-05-27', due: null },
+  { n: 6, end: '2027-05-27', due: null, semester: 2 },
 ];
 
 /* From the seniors' last day through graduation (myRJ School Events). */
@@ -99,7 +100,7 @@ export function gradesDue(now: Date = new Date(), periods: GradingPeriod[] = GRA
     const due = p.due ? fromKey(p.due) : null;
     return {
       n: p.n,
-      label: `${ordinal(p.n)} grading period`,
+      label: `${ordinal(p.n)} grading period${p.semester ? ` (end of ${ordinal(p.semester)} semester)` : ''}`,
       end,
       due,
       time: p.time ?? null,

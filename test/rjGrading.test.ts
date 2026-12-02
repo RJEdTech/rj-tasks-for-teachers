@@ -35,14 +35,19 @@ describe('grading periods (myRJ School Days calendar, 2026-27)', () => {
     expect(g.n).toBe(3);
     expect(g.ended).toBe(true);
     expect(g.daysToDue).toBe(2);
-    expect(gradesDueText(g)).toEqual({ main: '3rd grading period grades due Wed, Jan 6, 10 a.m. (in 2 days)', sub: null, soon: true });
+    expect(gradesDueText(g)).toEqual({ main: '3rd grading period (end of 1st semester) grades due Wed, Jan 6, 10 a.m. (in 2 days)', sub: null, soon: true });
     expect(gradesDue(at(2027, 1, 6, 23))!.n).toBe(3); // due day itself
     expect(gradesDue(at(2027, 1, 7))!.n).toBe(4);
   });
 
+  test('only the semester-ending grading periods say so', () => {
+    expect(gradesDue(at(2026, 10, 1))!.label).toBe('2nd grading period');
+    expect(gradesDue(at(2027, 2, 1))!.label).toBe('4th grading period');
+  });
+
   test('wording before the end', () => {
     expect(gradesDueText(gradesDue(at(2026, 12, 2))!)).toEqual({
-      main: '3rd grading period ends Fri, Dec 18 (in 16 days)',
+      main: '3rd grading period (end of 1st semester) ends Fri, Dec 18 (in 16 days)',
       sub: 'Grades due Wed, Jan 6, 10 a.m.',
       soon: false,
     });
@@ -53,6 +58,7 @@ describe('grading periods (myRJ School Days calendar, 2026-27)', () => {
     expect(g.n).toBe(6);
     expect(g.due).toBeNull();
     expect(gradesDueText(g).sub).toBeNull();
+    expect(gradesDueText(g).main).toMatch(/^6th grading period \(end of 2nd semester\) ends Thu, May 27/);
     expect(gradesDue(at(2027, 5, 28))).toBeNull();
   });
 
