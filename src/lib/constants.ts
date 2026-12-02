@@ -42,6 +42,7 @@ export const PD_HELP: Record<string, string> = {
 /* How-tos for the 1.5 views (same PD course). */
 export const PD_PAGES = {
   closingBooks: '/courses/5414/pages/end-of-quarter-closing-the-books',
+  absent: '/courses/5414/pages/absent-students-and-the-missing-0-without-extra-work',
   submittingGrades: '/courses/5414/pages/submitting-grades-end-of-quarter',
   notPosted: '/courses/5414/pages/students-cant-see-my-feedback',
   quizData: '/courses/5414/pages/quiz-data-coach-reading-your-own-numbers',

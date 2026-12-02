@@ -72,12 +72,17 @@ export function gradesView(d: GradesData, showCourse: boolean, now: Date, namesS
   if (d.blank && d.hidden && !blank.length && !hidden.length && !failing.length) box.append(h('p', { class: 'empty' }, 'No blank grades, everything graded is posted, and no one is under 60%.'));
   if (blank.length) {
     const n = blank.reduce((s, x) => s + x.n, 0);
-    const row = h('div', { class: 'row fix' }, h('span', { class: 'title plain' }, `${plural(n, 'blank grade')} on ${plural(blank.length, 'past-due assignment')}`), h('span', { class: 'meta' }, 'No score and nothing turned in. Usually paper work not entered yet, or a student who needs a 0 or an excuse.'));
+    const row = h(
+      'div',
+      { class: 'row fix' },
+      h('span', { class: 'title plain' }, `${plural(n, 'blank grade')} on ${plural(blank.length, 'past-due assignment')}`),
+      h('span', { class: 'meta' }, 'Past due, with no score and nothing turned in. Click the assignment to open SpeedGrader, then enter the score, a 0, or Excused.')
+    );
     const ul = h('ul', { class: 'mini' });
     for (const b of blank.slice(0, 12))
       ul.append(h('li', {}, code(b.course, showCourse), h('a', { href: canvasLink('/courses/:c/gradebook/speed_grader?assignment_id=:a', { c: b.course.id, a: b.assignmentId }) }, b.name), h('span', { class: 'meta inline' }, ` · ${b.n} blank${b.dueAt ? ` · due ${formatDay(b.dueAt)}` : ''}`)));
     if (blank.length > 12) ul.append(h('li', { class: 'meta' }, `${blank.length - 12} more`));
-    row.append(ul, h('div', { class: 'actions' }, pd(PD_PAGES.closingBooks, 'Closing the books (PD)')));
+    row.append(ul, h('div', { class: 'actions' }, pd(PD_PAGES.absent, 'Student was absent? (PD)')));
     box.append(row);
   }
   if (hidden.length) {
@@ -86,7 +91,7 @@ export function gradesView(d: GradesData, showCourse: boolean, now: Date, namesS
     const ul = h('ul', { class: 'mini' });
     for (const x of hidden.slice(0, 12))
       ul.append(h('li', {}, code(x.course, showCourse), h('a', { href: canvasLink('/courses/:c/gradebook/speed_grader?assignment_id=:a', { c: x.course.id, a: x.assignmentId }) }, x.name), h('span', { class: 'meta inline' }, ` · ${x.n} not posted`)));
-    row.append(ul, h('div', { class: 'actions' }, pd(PD_PAGES.notPosted, 'Posting grades (PD)')));
+    row.append(ul, h('div', { class: 'actions' }, pd(PD_PAGES.notPosted, 'How to post grades (PD)')));
     box.append(row);
   }
   if (failing.length) {
@@ -98,7 +103,7 @@ export function gradesView(d: GradesData, showCourse: boolean, now: Date, namesS
     } else row.append(people(failing, true, showCourse));
     box.append(row);
   }
-  box.append(h('div', { class: 'actions' }, pd(PD_PAGES.submittingGrades, 'Submitting grades in myRJ (PD)')));
+  box.append(h('div', { class: 'actions' }, pd(PD_PAGES.closingBooks, 'End-of-quarter checklist (PD)'), pd(PD_PAGES.submittingGrades, 'Submitting grades in myRJ (PD)')));
 
   /* 2. Class snapshot */
   box.append(h('h3', {}, 'Class snapshot'));

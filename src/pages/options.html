@@ -9,8 +9,22 @@
 <header class="mast"><div class="mark" aria-hidden="true">RJ</div><div><h1>RJ Tasks for Teachers</h1><p>Settings</p></div><button type="button" class="done" id="done">Done</button></header>
 <main>
 <p class="help">Changes save automatically, and open Canvas tabs update on their own. There’s no Save button. When you’re finished, click Done or close this tab.</p>
-<nav class="jump" aria-label="Settings sections"><a href="#s-card">My Classes card</a><a href="#s-checkup">Check-up</a><a href="#s-students">Students</a><a href="#s-classes">Classes</a><a href="#s-ahead">Look ahead</a><a href="#s-days">Red and White days, grading periods</a><a href="#s-dark">Dark mode, background</a><a href="#s-where">Where it shows up</a><a href="#s-help">Help</a></nav>
+<nav class="jump" aria-label="Settings sections"><a href="#s-look">Make it yours</a><a href="#s-card">My Classes card</a><a href="#s-checkup">Check-up</a><a href="#s-students">Students</a><a href="#s-classes">Classes</a><a href="#s-ahead">Look ahead</a><a href="#s-days">Red and White days, grading periods</a><a href="#s-dark">Dark mode, background</a><a href="#s-where">Where it shows up</a><a href="#s-help">Help</a></nav>
 <p class="saved" id="saved" role="status" aria-live="polite"></p>
+
+<fieldset id="s-look" class="look">
+<legend>Make it yours</legend>
+<p class="help">How your class cards and Canvas pages look. Click to choose; it changes right away in every open Canvas tab. This changes only the frame, never anything you or other teachers publish.</p>
+<h3 class="pick-h" id="theme-h">Card colors</h3>
+<div class="tiles themes" id="themeTiles" role="radiogroup" aria-labelledby="theme-h"></div>
+<h3 class="pick-h" id="size-h">Card size</h3>
+<div class="tiles" id="sizeTiles" role="radiogroup" aria-labelledby="size-h"></div>
+<h3 class="pick-h" id="depth-h">Card style</h3>
+<div class="tiles" id="depthTiles" role="radiogroup" aria-labelledby="depth-h"></div>
+<h3 class="pick-h" id="bg-h">Page background</h3>
+<div class="tiles" id="bgTiles" role="radiogroup" aria-labelledby="bg-h"></div>
+<p class="help">Every color is tested to stay readable in light and dark mode. Every background keeps at least 93% of every color’s contrast, and quizzes, SpeedGrader and the Gradebook always stay white.</p>
+</fieldset>
 
 <fieldset id="s-card">
 <legend>My Classes card</legend>
@@ -57,18 +71,12 @@
 
 <fieldset id="s-dark">
 <legend>Dark mode and page background</legend>
-<div class="row"><label for="pageBg">Page background</label> <select id="pageBg" aria-describedby="bg-help"></select></div>
-<p class="help" id="bg-help">A very light tint behind Canvas pages to take the glare off white. Every tint keeps at least 93% of every color’s contrast, colors and images you or other teachers posted are never changed, and quizzes, SpeedGrader and the Gradebook always stay white. Dark mode wins when it’s on.</p>
 <label><input type="checkbox" id="darkCanvas"> <span>Dark mode for Canvas<span class="help block">Turns Canvas dark and leaves images and videos as they were made. Quizzes, SpeedGrader and the Gradebook stay light. If something is hard to read on a page, use the bar at the bottom to switch that page back to light mode or report it.</span></span></label>
 </fieldset>
 
 <fieldset id="s-where">
 <legend>Where it shows up</legend>
 <p class="help">The My Classes card sits in Canvas’s right sidebar on your Dashboard (all your classes) and on each class’s home page (that class).</p>
-<p class="help" id="look-help">How your class cards look on the Dashboard (Card View). This changes only the cards, never anything you or other teachers publish.</p>
-<div class="row"><label for="cardTheme">Card colors</label> <select id="cardTheme" aria-describedby="look-help"></select></div>
-<div class="row"><label for="cardSize">Card size</label> <select id="cardSize" aria-describedby="look-help"><option value="standard">Canvas’s size</option><option value="large">Large</option><option value="xlarge">Extra large</option></select></div>
-<div class="row"><label for="cardDepth">Card style</label> <select id="cardDepth" aria-describedby="look-help"><option value="flat">Canvas’s flat cards</option><option value="raised">Raised: rounded with a soft shadow</option><option value="3d">3D: deeper shadow, lifts when you point at it</option></select></div>
 <label><input type="checkbox" id="widgetsOn"> <span>Widgets below the class cards<span class="help block">A row on the Dashboard under your classes. Counts only, never names.</span></span></label>
 <div id="widgets" class="indent"></div>
 <label><input type="checkbox" id="cardCounts"> <span>Counts on each class card on the Dashboard<span class="help block">Under each class card: how many submissions are waiting to be graded, how many students have the missing work set above, and the next two assignments due. Click a count to open that class in the full view. Counts only, never names. Shows in Card View.</span></span></label>

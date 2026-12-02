@@ -256,7 +256,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     check('Grades tab: class average and sections', /average \d+(\.\d)?% · 10 students/.test(gt) && /Block 1/.test(gt) && /Block 3/.test(gt));
     check('Grades tab: not in Canvas 7+ days', /1 student not in Canvas for 7\+ days/.test(gt));
     check('Grades tab: recent results with average and median', /HW 2.4 Factoring/.test(gt) && /Average \d+(\.\d)?% · median/.test(gt), gt.slice(gt.indexOf('Recent results'), gt.indexOf('Recent results') + 300));
-    check('Grades tab: PD how-to links', /Closing the books \(PD\)/.test(gt) && /Submitting grades in myRJ \(PD\)/.test(gt));
+    check('Grades tab: PD how-to links', /Student was absent\? \(PD\)/.test(gt) && /End-of-quarter checklist \(PD\)/.test(gt) && /Submitting grades in myRJ \(PD\)/.test(gt));
     await page.screenshot({ path: path.join(OUT, '0-grades-tab.png') });
     await page.evaluate(() => {
       const r = document.querySelector('div[data-rjtt]').shadowRoot;
@@ -492,7 +492,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   await doneTab.locator('#done').click();
   await doneTab.waitForEvent('close', { timeout: 3000 }).catch(() => undefined);
   check('settings: Done closes the tab', doneTab.isClosed());
-  check('settings: jump links to each section', (await opt.locator('nav.jump a').count()) === 9);
+  check('settings: jump links to each section', (await opt.locator('nav.jump a').count()) === 10);
   check('settings: Red and White days switch, on by default', await opt.locator('#showDayColor').isChecked());
   check('settings: every Check-up check has its own switch', (await opt.locator('#checks input[type=checkbox]').count()) === 19);
   await opt.locator('#classes label', { hasText: 'ADVISEMENT' }).locator('input').uncheck();
