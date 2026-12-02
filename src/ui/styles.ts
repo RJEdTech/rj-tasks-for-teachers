@@ -165,7 +165,7 @@ button { font: inherit; color: inherit; }
 .head { display: flex; align-items: baseline; gap: 10px; padding: 0 0 6px; border-bottom: 1px solid var(--rule); }
 .head h2 { margin: 0 auto 0 0; font-size: 16px; line-height: 24px; font-weight: 700; color: var(--ink); }
 .open, .hide { padding: 0; background: none; border: 0; color: var(--link); font-size: 12px; line-height: 18px; cursor: pointer; }
-.gear { padding: 0 2px; background: none; border: 0; color: var(--ink); font-size: 17px; line-height: 18px; cursor: pointer; align-self: center; }
+.gear { padding: 0 2px; background: none; border: 0; color: var(--ink); font-size: 21px; font-weight: 700; line-height: 18px; cursor: pointer; align-self: center; }
 .gear:hover { color: var(--link); }
 .open:hover, .hide:hover { text-decoration: underline; }
 
