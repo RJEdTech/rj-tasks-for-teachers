@@ -52,3 +52,4 @@ body.is-off #on-note { display: none; }
 .gtitle { margin: 8px 0 0; font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
 fieldset { scroll-margin-top: 12px; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.indent { margin-left: 28px; }

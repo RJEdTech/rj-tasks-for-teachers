@@ -162,6 +162,40 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     });
     check('Class card: Due next links to the assignment in this class', !dueHref || dueHref.startsWith(`${BASE}/courses/101/assignments/`), dueHref || '');
     await page.screenshot({ path: path.join(OUT, '0-class-cards.png') });
+    // 1.5: widget row below the class cards
+    let wt = '';
+    for (let i = 0; i < 100 && !(/Grading coming in/.test(wt) && /About \d+ submissions?/.test(wt) && /blank grade/.test(wt)); i++) {
+      wt = await page.evaluate(() => (document.getElementById('rjtt-widgets')?.shadowRoot?.textContent || '').replace(/\s+/g, ' '));
+      await sleep(100);
+    }
+    const wPlace = await page.evaluate(() => {
+      const w = document.getElementById('rjtt-widgets');
+      const cards = document.querySelector('.ic-DashboardCard');
+      return !!w && !!cards && !!(cards.compareDocumentPosition(w) & Node.DOCUMENT_POSITION_FOLLOWING);
+    });
+    check('Widgets: a row below the class cards', wPlace);
+    check('Widgets: To grade, Before grades are due, Students, Grading coming in', /To grade\s*15/.test(wt) && /Before grades are due/.test(wt) && /Students to check on/.test(wt) && /Grading coming in/.test(wt), wt.slice(0, 300));
+    check('Widgets: counts only, never names', !/Casey|Avery|Harper|Gray I/.test(wt));
+    check('Class card: class average and under 60%', /Class average \d+(\.\d)?%/.test(await ccText('101')) && /1 under 60%/.test(await ccText('101')), await ccText('101'));
+    // 1.5: card look (Large, 3D, Classic RJ theme) for a screenshot to judge
+    await sw.evaluate(async () => {
+      const got = await chrome.storage.sync.get('settings');
+      await chrome.storage.sync.set({ settings: { ...(got.settings || {}), cardSize: 'large', cardDepth: '3d', cardTheme: 'classic_rj' } });
+    });
+    await sleep(800);
+    const look = await page.evaluate(() => {
+      const c = document.querySelector('.ic-DashboardCard');
+      const cs = getComputedStyle(c);
+      return [document.documentElement.className, cs.width, cs.borderRadius, c.classList.contains('rjtt-themed')];
+    });
+    check('Card look: Large, 3D and a theme apply to the class cards', /rjtt-cards-large/.test(look[0]) && /rjtt-cards-3d/.test(look[0]) && look[1] === '312px' && look[2] === '16px' && look[3], JSON.stringify(look));
+    await page.screenshot({ path: path.join(OUT, '0-dashboard-3d.png'), fullPage: true });
+    await sw.evaluate(async () => {
+      const got = await chrome.storage.sync.get('settings');
+      await chrome.storage.sync.set({ settings: { ...(got.settings || {}), cardSize: 'standard', cardDepth: 'flat', cardTheme: 'canvas' } });
+    });
+    await sleep(500);
+    check('Card look: back to Canvas’s cards when turned off', await page.evaluate(() => !/rjtt-cards-(large|3d)/.test(document.documentElement.className) && !document.querySelector('.ic-DashboardCard.rjtt-themed')));
     // clicking the to-grade count opens the panel at To grade for that class, and doesn't follow the card's link
     const urlBefore = page.url();
     await page.evaluate(() => document.querySelector('.ic-DashboardCard [data-rjtt-cc="101"]').shadowRoot.querySelector('button.chip.grade').click());

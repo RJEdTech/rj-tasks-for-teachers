@@ -17,6 +17,7 @@ import { SidebarCard, cardSlot, inSlot, isShown, clearCardCache, moveTodoUp } fr
 import { isOff, onOffChanged } from './lib/onOff';
 import { DashCards } from './ui/dashCards';
 import { CardLook } from './ui/cardLook';
+import { Widgets } from './ui/widgets';
 
 const ROLE_KEY = 'rjtt-teaches-v2'; // sessionStorage: {v: 0|1, t} per filter, this tab only
 const ROLE_TTL_MS = 60 * 60 * 1000; // re-check hourly, so a new semester shows up without closing the tab
@@ -124,6 +125,7 @@ export async function start(): Promise<{ panel: Panel; card: SidebarCard | null 
   let card: SidebarCard | null = null;
   let dash: DashCards | null = null;
   let look: CardLook | null = null;
+  let widgets: Widgets | null = null;
 
   const setBadge = (n: number | null) => {
     panel.setBadge(n);
@@ -147,6 +149,7 @@ export async function start(): Promise<{ panel: Panel; card: SidebarCard | null 
     onDataChanged: () => {
       card?.refresh();
       dash?.refresh();
+      widgets?.refresh();
     },
   });
   document.documentElement.appendChild(panel.host);
@@ -164,6 +167,8 @@ export async function start(): Promise<{ panel: Panel; card: SidebarCard | null 
     dash.start();
     look = new CardLook(settings);
     look.start();
+    widgets = new Widgets({ loader, settings, onOpen: (tab) => void panel.openAt(tab, 'all') });
+    widgets.start();
   }
   if (kind) {
     let wanted = kind === 'dashboard';
@@ -249,6 +254,7 @@ export async function start(): Promise<{ panel: Panel; card: SidebarCard | null 
     card?.updateSettings(s); // reloads only if something it shows changed
     dash?.updateSettings(s);
     look?.updateSettings(s);
+    widgets?.updateSettings(s);
     if (reload) showCachedBadge();
     placeButton();
   });
@@ -273,6 +279,7 @@ export async function start(): Promise<{ panel: Panel; card: SidebarCard | null 
     }
     dash?.setOff(off);
     look?.setOff(off);
+    widgets?.setOff(off);
     if (!off) {
       placeButton();
       showCachedBadge();

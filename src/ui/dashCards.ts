@@ -36,7 +36,8 @@ const DUE_SHOWN = 2;
 const CACHE_PREFIX = 'rjtt-cc-v1:';
 const CACHE_TTL_MS = 5 * 60 * 1000;
 
-type Cached = Array<[string, { grade?: number; students?: number; due?: Array<[string, string, number]> }]>;
+type Soon = { aid: string; name: string; turnedIn: number; total: number; due: number };
+type Cached = Array<[string, { grade?: number; students?: number; due?: Array<[string, string, number]>; avg?: number | null; failing?: number; soon?: Soon[] }]>;
 
 function cacheKey(s: Settings): string {
   return [s.allClasses ? 'all' : 'sem', s.excludedCourses.slice().sort().join(','), s.missingThreshold, s.lookAhead].join('|');
@@ -55,6 +56,9 @@ function readCache(s: Settings): Map<string, CourseCounts> | null {
         grade: typeof c.grade === 'number' ? c.grade : undefined,
         students: typeof c.students === 'number' ? c.students : undefined,
         due: Array.isArray(c.due) ? c.due.map(([a, n, t]) => ({ assignmentId: String(a), name: String(n), due: new Date(Number(t)) })) : undefined,
+        avg: typeof c.avg === 'number' ? c.avg : c.avg === null ? null : undefined,
+        failing: typeof c.failing === 'number' ? c.failing : undefined,
+        soon: Array.isArray(c.soon) ? c.soon.map((x) => ({ ...x, aid: String(x.aid), name: String(x.name), due: Number(x.due) })) : undefined,
       });
     }
     return out;
@@ -68,7 +72,7 @@ function writeCache(s: Settings, data: Map<string, CourseCounts>): void {
   if (!k) return;
   const d: Cached = [...data].map(([id, c]) => [
     id,
-    { grade: c.grade, students: c.students, due: c.due?.map((x) => [x.assignmentId, x.name, x.due.getTime()] as [string, string, number]) },
+    { grade: c.grade, students: c.students, due: c.due?.map((x) => [x.assignmentId, x.name, x.due.getTime()] as [string, string, number]), avg: c.avg, failing: c.failing, soon: c.soon },
   ]);
   try {
     window.sessionStorage.setItem(k, JSON.stringify({ t: Date.now(), d }));
@@ -108,6 +112,9 @@ li { display: flex; gap: 8px; align-items: baseline; padding: 1px 0; }
 a { color: #1d4ed8; text-decoration: none; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 a:hover { text-decoration: underline; }
 .quiet { color: #4b5563; }
+.stat { margin: 0 0 4px; color: #273540; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.warn { color: #9b0d26; font-weight: 700; }
+.in { flex: none; margin-left: auto; padding-left: 6px; color: #4b5563; font-size: 12px; font-weight: 700; white-space: nowrap; }
 `;
 
 /* The class id on a Dashboard card, from its own link to the class. */
@@ -121,6 +128,11 @@ export interface CourseCounts {
   grade?: number;
   students?: number;
   due?: DueItem[];
+  /* 1.5 class data: average and how many under 60% (aggregates only) */
+  avg?: number | null;
+  failing?: number;
+  /* work due in the next 2 days: how many turned it in */
+  soon?: Soon[];
 }
 
 export interface DashCardsOptions {
@@ -238,6 +250,19 @@ export class DashCards {
       const byCourse = countByCourse(r.value);
       for (const c of courses) if (!r.failed.includes(c)) this.entry(c.id).students = byCourse.get(c.id) ?? 0;
       this.drawAll();
+    } catch {
+      /* leave the chip off */
+    }
+    try {
+      const [sn, so] = await Promise.all([L.snapshots(courses), L.turnIns(courses).catch(() => null)]);
+      if (!this.live(token)) return;
+      for (const x of sn.value) {
+        const e = this.entry(x.course.id);
+        e.avg = x.whole.avg;
+        e.failing = x.failing.length;
+      }
+      if (so) for (const c of courses) this.entry(c.id).soon = so.value.filter((t) => t.course.id === c.id).map((t) => ({ aid: t.assignmentId, name: t.name, turnedIn: t.turnedIn, total: t.total, due: t.dueAt.getTime() }));
+      this.drawAll();
       writeCache(s, this.data);
     } catch {
       /* leave the chip off */
@@ -265,7 +290,7 @@ export class DashCards {
       const d = this.data.get(id);
       if (!d) return;
       const host = this.hostFor(card, id);
-      const key = JSON.stringify([d.grade, d.students, d.due?.map((x) => [x.assignmentId, x.due.getTime()]), this.opts.settings.missingThreshold]);
+      const key = JSON.stringify([d.grade, d.students, d.due?.map((x) => [x.assignmentId, x.due.getTime()]), d.avg, d.failing, d.soon, this.opts.settings.missingThreshold]);
       if (host.getAttribute('data-k') === key) return; // nothing new: leave it (keeps keyboard focus)
       host.setAttribute('data-k', key);
       this.draw(host, id, d);
@@ -307,6 +332,7 @@ export class DashCards {
       );
     if (d.grade === 0 && d.students === 0) chips.append(h('span', { class: 'chip none' }, 'All caught up'));
     if (chips.childNodes.length) box.append(chips);
+    if (typeof d.avg === 'number') box.append(h('p', { class: 'stat' }, `Class average ${d.avg}%`, d.failing ? h('span', { class: 'warn' }, ` · ${d.failing} under 60%`) : null));
 
     if (d.due) {
       box.append(h('p', { class: 'head' }, 'Due next'));
@@ -321,7 +347,8 @@ export class DashCards {
               'li',
               {},
               h('span', { class: label === 'Today' ? 'when today' : 'when' }, label),
-              h('a', { href: canvasLink('/courses/:c/assignments/:a', { c: id, a: item.assignmentId }), title: item.name }, item.name)
+              h('a', { href: canvasLink('/courses/:c/assignments/:a', { c: id, a: item.assignmentId }), title: item.name }, item.name),
+              this.turnedIn(d, item.assignmentId)
             )
           );
         }
@@ -329,6 +356,12 @@ export class DashCards {
       }
     }
     root.append(style, box);
+  }
+
+  /* "12/25 in" next to work due in the next 2 days (online work only). */
+  private turnedIn(d: CourseCounts, aid: string): HTMLElement | null {
+    const t = d.soon?.find((x) => x.aid === aid);
+    return t ? h('span', { class: 'in', title: `${t.turnedIn} of ${t.total} students have turned it in` }, `${t.turnedIn}/${t.total} in`) : null;
   }
 
   private chip(tab: Tab, id: string, text: string, label: string): HTMLElement {

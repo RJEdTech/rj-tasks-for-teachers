@@ -5,6 +5,7 @@ import { h, clear } from '../ui/dom';
 import { DARK_KEY } from '../dark';
 import { THEMES, THEME_IDS, ThemeId } from '../lib/themes';
 import { PAGE_BG_KEY, TINTS } from '../lib/pageTint';
+import { WIDGETS } from '../lib/widgetList';
 
 let settings: Settings;
 const saved = document.getElementById('saved')!;
@@ -61,6 +62,11 @@ async function init(): Promise<void> {
   for (const id of THEME_IDS) theme.append(h('option', { value: id }, `${THEMES[id].name}: ${THEMES[id].hint}`));
   theme.value = settings.cardTheme;
   theme.addEventListener('change', () => void save({ ...settings, cardTheme: theme.value as ThemeId }));
+
+  const wOn = document.getElementById('widgetsOn') as HTMLInputElement;
+  wOn.checked = settings.widgetsOn;
+  wOn.addEventListener('change', () => void save({ ...settings, widgetsOn: wOn.checked }).then(renderWidgets));
+  renderWidgets();
 
   const ahead = document.getElementById('lookAhead') as HTMLSelectElement;
   ahead.value = String(settings.lookAhead);
@@ -154,6 +160,8 @@ async function init(): Promise<void> {
     set('cardCounts', s.cardCounts);
     (document.getElementById('cardSize') as HTMLSelectElement).value = s.cardSize;
     (document.getElementById('lookAhead') as HTMLSelectElement).value = String(s.lookAhead);
+    set('widgetsOn', s.widgetsOn);
+    renderWidgets();
     (document.getElementById('cardTheme') as HTMLSelectElement).value = s.cardTheme;
     (document.getElementById('cardDepth') as HTMLSelectElement).value = s.cardDepth;
     document.querySelectorAll<HTMLInputElement>('#threshold input').forEach((r) => (r.checked = Number(r.value) === s.missingThreshold));
@@ -249,3 +257,22 @@ function renderOrder(focus?: { id: Section; dir: 'up' | 'down' }): void {
 }
 
 void init();
+
+/* One switch per widget, under "Widgets below the class cards". */
+function renderWidgets(): void {
+  const box = document.getElementById('widgets');
+  if (!box) return;
+  clear(box);
+  for (const w of WIDGETS) {
+    const cb = h('input', { type: 'checkbox', 'data-widget': w.id }) as HTMLInputElement;
+    cb.checked = !settings.widgetsOff.includes(w.id);
+    cb.disabled = !settings.widgetsOn;
+    cb.addEventListener('change', () => {
+      const off = new Set(settings.widgetsOff);
+      if (cb.checked) off.delete(w.id);
+      else off.add(w.id);
+      void save({ ...settings, widgetsOff: [...off] });
+    });
+    box.append(h('label', {}, cb, h('span', {}, w.label)));
+  }
+}
