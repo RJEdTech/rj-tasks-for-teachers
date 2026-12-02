@@ -567,9 +567,10 @@ describe('grading waiting 7+ days', () => {
 
 describe('settings (1.1)', () => {
   it('keeps a valid section order and repairs a damaged one', () => {
-    expect(normalizeOrder(['week', 'students', 'grade', 'checkup'])).toEqual(['week', 'students', 'grade', 'checkup']);
-    expect(normalizeOrder(['week', 'week', 'bogus'])).toEqual(['week', 'grade', 'checkup', 'students']);
-    expect(normalizeOrder(undefined)).toEqual(['grade', 'checkup', 'students', 'week']);
+    // 1.5: an order saved before Grades existed gets Grades added at the end
+    expect(normalizeOrder(['week', 'students', 'grade', 'checkup'])).toEqual(['week', 'students', 'grade', 'checkup', 'grades']);
+    expect(normalizeOrder(['week', 'week', 'bogus'])).toEqual(['week', 'grade', 'checkup', 'students', 'grades']);
+    expect(normalizeOrder(undefined)).toEqual(['grade', 'checkup', 'students', 'grades', 'week']);
   });
   it('defaults: this semester only, nothing hidden, every check on', () => {
     const d = clean({});

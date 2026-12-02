@@ -3,6 +3,9 @@ import { RULE_INFO } from '../data/checkup';
 import { loadKnownCourses, loadSettings, onSettingsChanged, saveSettings, Settings, Section, SECTIONS } from '../lib/settings';
 import { h, clear } from '../ui/dom';
 import { DARK_KEY } from '../dark';
+import { THEMES, THEME_IDS, ThemeId } from '../lib/themes';
+import { PAGE_BG_KEY, TINTS } from '../lib/pageTint';
+import { WIDGETS } from '../lib/widgetList';
 
 let settings: Settings;
 const saved = document.getElementById('saved')!;
@@ -43,6 +46,10 @@ async function init(): Promise<void> {
   sem.checked = !settings.allClasses;
   sem.addEventListener('change', () => void save({ ...settings, allClasses: !sem.checked }));
 
+  const logo = document.getElementById('showSchoolLogo') as HTMLInputElement;
+  logo.checked = settings.showSchoolLogo;
+  logo.addEventListener('change', () => void save({ ...settings, showSchoolLogo: logo.checked }));
+
   const elsewhere = document.getElementById('buttonElsewhere') as HTMLInputElement;
   elsewhere.checked = settings.buttonElsewhere;
   elsewhere.addEventListener('change', () => void save({ ...settings, buttonElsewhere: elsewhere.checked }));
@@ -50,6 +57,27 @@ async function init(): Promise<void> {
   const days = document.getElementById('showDayColor') as HTMLInputElement;
   days.checked = settings.showDayColor;
   days.addEventListener('change', () => void save({ ...settings, showDayColor: days.checked }));
+
+  const left = document.getElementById('showCountdown') as HTMLInputElement;
+  left.checked = settings.showCountdown;
+  left.addEventListener('change', () => void save({ ...settings, showCountdown: left.checked }));
+
+  const due = document.getElementById('showGradesDue') as HTMLInputElement;
+  due.checked = settings.showGradesDue;
+  due.addEventListener('change', () => void save({ ...settings, showGradesDue: due.checked }));
+
+  const wOn = document.getElementById('widgetsOn') as HTMLInputElement;
+  wOn.checked = settings.widgetsOn;
+  wOn.addEventListener('change', () => void save({ ...settings, widgetsOn: wOn.checked }).then(renderWidgets));
+  renderWidgets();
+
+  const ahead = document.getElementById('lookAhead') as HTMLSelectElement;
+  ahead.value = String(settings.lookAhead);
+  ahead.addEventListener('change', () => void save({ ...settings, lookAhead: Number(ahead.value) as Settings['lookAhead'] }));
+
+  const counts = document.getElementById('cardCounts') as HTMLInputElement;
+  counts.checked = settings.cardCounts;
+  counts.addEventListener('change', () => void save({ ...settings, cardCounts: counts.checked }));
 
   const dark = document.getElementById('darkCanvas') as HTMLInputElement;
   chrome.storage.sync.get(DARK_KEY, (r) => (dark.checked = r[DARK_KEY] === true));
@@ -60,6 +88,11 @@ async function init(): Promise<void> {
     });
   });
 
+  renderLook();
+  chrome.storage.sync.get(PAGE_BG_KEY, (r) => {
+    pageBg = typeof r[PAGE_BG_KEY] === 'string' ? r[PAGE_BG_KEY] : 'white';
+    renderLook();
+  });
   renderOrder();
 
   const collapsed = document.getElementById('cardCollapsed') as HTMLInputElement;
@@ -74,7 +107,7 @@ async function init(): Promise<void> {
   document.getElementById('reset-order')!.addEventListener('click', () => {
     void save({ ...settings, sectionOrder: [...SECTIONS] }).then(() => {
       renderOrder();
-      announce('Order reset: To grade, Check-up, Students, Week.');
+      announce('Order reset: To grade, Check-up, Students, Grades, Week.');
     });
   });
 
@@ -113,6 +146,14 @@ async function init(): Promise<void> {
     set('semesterOnly', !s.allClasses);
     set('cardCollapsed', s.cardCollapsed);
     set('showDayColor', s.showDayColor);
+    set('showGradesDue', s.showGradesDue);
+    set('showCountdown', s.showCountdown);
+    set('showSchoolLogo', s.showSchoolLogo);
+    set('cardCounts', s.cardCounts);
+    renderLook();
+    (document.getElementById('lookAhead') as HTMLSelectElement).value = String(s.lookAhead);
+    set('widgetsOn', s.widgetsOn);
+    renderWidgets();
     document.querySelectorAll<HTMLInputElement>('#threshold input').forEach((r) => (r.checked = Number(r.value) === s.missingThreshold));
     document.querySelectorAll<HTMLInputElement>('#classes input[data-course]').forEach((c) => (c.checked = !s.excludedCourses.includes(c.dataset.course!)));
     const active = document.activeElement as HTMLElement | null;
@@ -159,7 +200,7 @@ function renderChecks(): void {
   }
 }
 
-const LABELS: Record<Section, string> = { grade: 'To grade', checkup: 'Check-up', students: 'Students', week: 'Week' };
+const LABELS: Record<Section, string> = { grade: 'To grade', checkup: 'Check-up', students: 'Students', grades: 'Grades', week: 'Week' };
 
 function announce(msg: string): void {
   const el = document.getElementById('order-status')!;
@@ -206,3 +247,84 @@ function renderOrder(focus?: { id: Section; dir: 'up' | 'down' }): void {
 }
 
 void init();
+
+/* One switch per widget, under "Widgets below the class cards". */
+function renderWidgets(): void {
+  const box = document.getElementById('widgets');
+  if (!box) return;
+  clear(box);
+  for (const w of WIDGETS) {
+    const cb = h('input', { type: 'checkbox', 'data-widget': w.id }) as HTMLInputElement;
+    cb.checked = !settings.widgetsOff.includes(w.id);
+    cb.disabled = !settings.widgetsOn;
+    cb.addEventListener('change', () => {
+      const off = new Set(settings.widgetsOff);
+      if (cb.checked) off.delete(w.id);
+      else off.add(w.id);
+      void save({ ...settings, widgetsOff: [...off] });
+    });
+    box.append(h('label', {}, cb, h('span', {}, w.label)));
+  }
+}
+
+/* ---------- Make it yours (1.5): picture choices, like RJ Tasks for Students ---------- */
+let pageBg = 'white';
+
+/* One radio group of tiles; arrow keys move between them, like any radio group. */
+function tiles<T extends string>(boxId: string, name: string, items: Array<{ id: T; label: string; hint?: string; art: HTMLElement }>, current: T, choose: (id: T) => void): void {
+  const box = document.getElementById(boxId);
+  if (!box) return;
+  const had = document.activeElement?.getAttribute('data-pick');
+  clear(box);
+  for (const it of items) {
+    const input = h('input', { type: 'radio', name, value: it.id, class: 'sr-only', 'data-pick': `${name}:${it.id}` }) as HTMLInputElement;
+    input.checked = it.id === current;
+    input.addEventListener('change', () => input.checked && choose(it.id));
+    box.append(h('label', { class: `tile${it.id === current ? ' on' : ''}`, title: it.hint ?? it.label }, input, it.art, h('span', { class: 'tile-name' }, it.label), it.hint ? h('span', { class: 'tile-hint' }, it.hint) : null));
+  }
+  if (had) (box.querySelector(`[data-pick="${had}"]`) as HTMLElement | null)?.focus();
+}
+
+function swatchArt(colors: string[]): HTMLElement {
+  const art = h('span', { class: 'art sw', 'aria-hidden': 'true' });
+  const list = colors.length ? colors.slice(0, 6) : ['#0b6e4f', '#1d4ed8', '#7a1f2b', '#b45309', '#6d28d9', '#0f766e'];
+  for (const c of list) {
+    const s = h('span', { class: 'chip' });
+    s.style.background = c;
+    art.append(s);
+  }
+  if (!colors.length) art.classList.add('canvas');
+  return art;
+}
+
+function cardArt(kind: string): HTMLElement {
+  const art = h('span', { class: `art mini ${kind}`, 'aria-hidden': 'true' }, h('span', { class: 'mc' }, h('span', { class: 'mh' })));
+  return art;
+}
+
+function renderLook(): void {
+  if (!settings) return;
+  tiles('themeTiles', 'theme', THEME_IDS.map((id) => ({ id, label: THEMES[id].name, hint: THEMES[id].hint, art: swatchArt(THEMES[id].swatches) })), settings.cardTheme, (id: ThemeId) => void save({ ...settings, cardTheme: id }).then(renderLook));
+  tiles('sizeTiles', 'size', [
+    { id: 'standard' as const, label: 'Canvas’s size', art: cardArt('s1') },
+    { id: 'large' as const, label: 'Large', art: cardArt('s2') },
+    { id: 'xlarge' as const, label: 'Extra large', art: cardArt('s3') },
+  ], settings.cardSize, (id) => void save({ ...settings, cardSize: id }).then(renderLook));
+  tiles('depthTiles', 'depth', [
+    { id: 'flat' as const, label: 'Flat', hint: 'Canvas’s own cards', art: cardArt('flat') },
+    { id: 'raised' as const, label: 'Raised', hint: 'Rounded, soft shadow', art: cardArt('raised') },
+    { id: '3d' as const, label: '3D', hint: 'Deeper shadow, lifts when you point at it', art: cardArt('deep') },
+  ], settings.cardDepth, (id) => void save({ ...settings, cardDepth: id }).then(renderLook));
+  tiles('bgTiles', 'bg', TINTS.map((t) => {
+    const art = h('span', { class: 'art bg', 'aria-hidden': 'true' }, h('span', { class: 'bgline' }), h('span', { class: 'bgline short' }));
+    art.style.background = t.color;
+    return { id: t.id, label: t.name, art };
+  }), pageBg, (id) => {
+    pageBg = id;
+    chrome.storage.sync.set({ [PAGE_BG_KEY]: id }, () => {
+      saved.textContent = chrome.runtime.lastError ? "Couldn't save. Try again." : 'Saved.';
+      window.setTimeout(() => (saved.textContent = ''), 2500);
+      renderLook();
+    });
+  });
+}

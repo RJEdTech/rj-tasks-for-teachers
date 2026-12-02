@@ -249,3 +249,56 @@ export function dayColorLine(now: Date = new Date()): DayColorLine | null {
   }
   return { today, next };
 }
+
+/*
+  2.1 countdown (off by default): how many Red and White days are left after
+  today before the next break, where a break is 5 or more weekdays in a row
+  with no color (winter break, spring break; exam days also have no color, so
+  they count as part of the break). Null when there's no break in the table
+  ahead, or on a day off.
+*/
+export interface Countdown {
+  days: number; // class days after today, before the break
+  lastDay: Date; // the last class day before the break
+}
+
+const BREAK_WEEKDAYS = 5;
+
+export function countdownToBreak(
+  now: Date = new Date(),
+  maxDays = 150
+): Countdown | null {
+  let days = 0;
+  let lastDay: Date | null = dayColor(now) ? now : null;
+  let gap = 0;
+  for (let i = 1; i <= maxDays; i++) {
+    const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + i);
+    const weekday = d.getDay() !== 0 && d.getDay() !== 6;
+    if (dayColor(d)) {
+      days += 1;
+      lastDay = d;
+      gap = 0;
+    } else if (weekday) {
+      gap += 1;
+      if (gap >= BREAK_WEEKDAYS) return lastDay ? { days, lastDay } : null;
+    }
+  }
+  return null;
+}
+
+/* 1.5 (Teachers): the same countdown split by color, since each class meets on
+   Red or White days. */
+export function countdownByColor(now: Date = new Date(), maxDays = 150): (Countdown & { red: number; white: number }) | null {
+  const c = countdownToBreak(now, maxDays);
+  if (!c) return null;
+  let red = 0;
+  let white = 0;
+  for (let i = 1; ; i++) {
+    const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + i);
+    if (d.getTime() > c.lastDay.getTime() + 43200000) break;
+    const col = dayColor(d);
+    if (col === 'Red') red++;
+    else if (col === 'White') white++;
+  }
+  return { ...c, red, white };
+}

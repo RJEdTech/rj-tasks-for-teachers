@@ -5,7 +5,7 @@ import { formatDay, formatDayTime, waitingFor, daysBetween } from '../lib/dates'
 import { GradingRow } from '../data/grading';
 import { Issue } from '../data/checkup';
 import { StudentRow } from '../data/students';
-import { ForecastDay, HEAVY_DAY, WeekDay } from '../data/week';
+import { ForecastDay, WeekDay } from '../data/week';
 import { dayColor } from '../lib/rjDays';
 import { TeacherCourse } from '../lib/types';
 import { h, plural } from './dom';
@@ -221,17 +221,17 @@ const timeFmt = new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-d
 export function weekView(days: WeekDay[], showCourse: boolean, now: Date, showDayColor = true): HTMLElement {
   const box = h('div');
   const total = days.reduce((s, d) => s + d.items.length, 0);
-  const flagged = days.filter((d) => d.flags.length).length;
+  const flagged = days.filter((d) => d.stars.length).length;
   box.append(
     h(
       'p',
       { class: 'summary' },
-      `${plural(total, 'assignment')} due from your classes in the next 7 days.` +
-        (flagged ? ` ${plural(flagged, 'day')} with ${HEAVY_DAY} or more graded assignments for the same class.` : '')
+      `${plural(total, 'assignment')} due from your classes in the next ${days.length} days.` +
+        (flagged ? ` ${plural(flagged, 'day')} with a test or big project (★, 5% or more of the class grade, the same days students see starred).` : '')
     )
   );
   days.forEach((d, idx) => {
-    const label = idx === 0 ? 'Today' : idx === 1 ? 'Tomorrow' : d.date.toLocaleDateString('en-US', { weekday: 'long' });
+    const label = idx === 0 ? 'Today' : idx === 1 ? 'Tomorrow' : idx < 7 ? d.date.toLocaleDateString('en-US', { weekday: 'long' }) : d.date.toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' });
     const color = showDayColor ? dayColor(d.date) : null;
     const day = h(
       'div',
@@ -248,14 +248,6 @@ export function weekView(days: WeekDay[], showCourse: boolean, now: Date, showDa
         )
       )
     );
-    for (const f of d.flags)
-      day.append(
-        h(
-          'div',
-          { class: 'flag' },
-          `${f.forWhom ?? f.course.code}: ${f.count} graded assignments due this day`
-        )
-      );
     for (const it of d.items)
       day.append(
         h(
@@ -269,7 +261,11 @@ export function weekView(days: WeekDay[], showCourse: boolean, now: Date, showDa
             h('a', { href: canvasLink('/courses/:c/assignments/:a', { c: it.course.id, a: it.assignmentId }) }, it.name),
             it.forWhom ? h('span', { class: 'meta' }, it.forWhom) : null
           ),
-          it.points != null && it.points > 0 ? h('span', { class: 'pts' }, `${it.points} pts`) : null
+          (it.share ?? 0) >= 0.05 && it.scope !== 'some'
+            ? h('span', { class: 'pts star', title: 'A test or big project: 5% or more of the class grade. Students see this day starred.' }, `★ ${Math.round((it.share ?? 0) * 100)}% of grade`)
+            : it.points != null && it.points > 0
+            ? h('span', { class: 'pts' }, `${it.points} pts`)
+            : null
         )
       );
     box.append(day);
@@ -291,11 +287,11 @@ const LETTER = new Intl.DateTimeFormat('en-US', { weekday: 'narrow' });
 
 export function forecastView(days: ForecastDay[], courses: TeacherCourse[], waitingNow: number | null): HTMLElement {
   const box = h('section', { class: 'fc', 'aria-labelledby': 'rjtt-fc-title' });
-  box.append(h('h3', { id: 'rjtt-fc-title' }, 'Grading coming in · next 2 weeks'));
+  box.append(h('h3', { id: 'rjtt-fc-title' }, `Grading coming in · next ${days.length === 14 ? '2 weeks' : `${days.length} days`}`));
   const total = days.reduce((s, d) => s + d.total, 0);
   const max = Math.max(1, ...days.map((d) => d.total));
   const busiest = days.reduce((b, d) => (d.total > b.total ? d : b), days[0]);
-  const bits = [total ? `About ${plural(total, 'submission')} due from students in the next 14 days.` : 'Nothing that needs your grading is due in the next 14 days.'];
+  const bits = [total ? `About ${plural(total, 'submission')} due from students in the next ${days.length} days.` : `Nothing that needs your grading is due in the next ${days.length} days.`];
   if (total) bits.push(`Busiest: ${SHORT_DAY.format(busiest.date)} (about ${busiest.total}).`);
   if (waitingNow !== null) bits.push(`Waiting now: ${waitingNow}.`);
   box.append(h('p', { class: 'summary' }, bits.join(' ')));

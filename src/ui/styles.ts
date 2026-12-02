@@ -58,7 +58,9 @@ select { background: var(--bg); color: var(--fg); color-scheme: light dark; bord
 .mark { width: 34px; height: 40px; background: url(${RJ_MARK}) center / contain no-repeat; font-size: 0; color: transparent; }
 .mast h2 { margin: 0; font-size: 18px; font-weight: 700; line-height: 1.2; }
 .mast .tag { margin: 2px 0 0; color: #b8b8b8; font-size: 13px; text-transform: uppercase; letter-spacing: .12em; }
-.mast .close { margin-left: auto; background: transparent; border: 1px solid #555; color: #fff; border-radius: 6px; width: 36px; height: 36px; cursor: pointer; font-size: 18px; line-height: 1; }
+.mast .gearbtn { margin-left: auto; background: transparent; border: 1px solid #555; color: #fff; border-radius: 6px; width: 36px; height: 36px; cursor: pointer; font-size: 18px; line-height: 1; }
+.mast .gearbtn:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.mast .close { margin-left: 8px; background: transparent; border: 1px solid #555; color: #fff; border-radius: 6px; width: 36px; height: 36px; cursor: pointer; font-size: 18px; line-height: 1; }
 
 .scope { display: flex; align-items: center; gap: 8px; padding: 10px 16px; border-bottom: 1px solid var(--line); }
 .scope label { font-size: 14px; color: var(--muted); }
@@ -106,6 +108,7 @@ details.row ul { margin: 8px 0 0; padding-left: 20px; font-size: 15px; }
 .item a { color: var(--link); text-decoration: none; overflow-wrap: anywhere; }
 .item .code { display: block; }
 .item .pts { margin-left: auto; flex: none; color: var(--muted); font-size: 14px; }
+.item .pts.star { color: var(--red); font-weight: 700; }
 
 /* grading coming in */
 .fc { margin: 0 0 18px; padding: 10px 12px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); }
@@ -162,8 +165,23 @@ button { font: inherit; color: inherit; }
 .head { display: flex; align-items: baseline; gap: 10px; padding: 0 0 6px; border-bottom: 1px solid var(--rule); }
 .head h2 { margin: 0 auto 0 0; font-size: 16px; line-height: 24px; font-weight: 700; color: var(--ink); }
 .open, .hide { padding: 0; background: none; border: 0; color: var(--link); font-size: 12px; line-height: 18px; cursor: pointer; }
+.gear { padding: 0 2px; background: none; border: 0; color: var(--ink); font-size: 21px; font-weight: 700; line-height: 18px; cursor: pointer; align-self: center; }
+.gear:hover { color: var(--link); }
 .open:hover, .hide:hover { text-decoration: underline; }
 
+/* icon tabs (like RJ Tasks for Students 2.0): equal tiles, three across */
+.ctabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px 4px; margin: 10px 0 2px; }
+/* icon above the name, so the names fit in Canvas's narrow sidebar */
+.ctab { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-width: 0; padding: 5px 2px 4px;
+  border: 1px solid #c7cdd1; border-radius: 7px; background: transparent; color: #2d3b45; font-size: 11.5px; line-height: 1.15; cursor: pointer; }
+.ctab .label { max-width: 100%; }
+.ctab .icon { flex: none; }
+.ctab .label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ctab:hover { border-color: #2d3b45; }
+.ctab[aria-selected="true"] { background: #2d3b45; border-color: #2d3b45; color: #fff; font-weight: 700; }
+.ctab .count { position: absolute; top: -7px; right: -3px; z-index: 1; min-width: 16px; padding: 0 4px; border-radius: 999px;
+  background: #1e3a8a; color: #fff; font-size: 10px; font-weight: 700; line-height: 16px; text-align: center; box-shadow: 0 0 0 2px #fff; }
+.ctab .count.alert { background: #9b0d26; }
 .sec { padding: 10px 0 2px; }
 .sec-head { display: flex; align-items: center; gap: 6px; width: 100%; padding: 0; background: none; border: 0; cursor: pointer; text-align: left; }
 .sec-head .label { font-size: 14px; line-height: 18px; font-weight: 700; color: var(--ink); }
@@ -195,12 +213,20 @@ button { font: inherit; color: inherit; }
 .strip .n { font-size: 15px; font-weight: 700; line-height: 20px; color: var(--ink); }
 .strip .c { font-size: 10px; line-height: 12px; font-weight: 700; color: #5b6870; }
 .strip .c.red { color: #9b0d26; }
+.strip .star { font-size: 11px; line-height: 12px; color: #9b0d26; }
 
 /* Red/White day: the color's name is always written in the pill */
 .dayline { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; margin: 8px 0 0; font-size: 13px; line-height: 20px; color: var(--ink); }
 .day-pill { display: inline-block; padding: 0 7px; border-radius: 999px; font-size: 12px; line-height: 18px; font-weight: 700; white-space: nowrap; }
 .day-pill.red { color: #9b0d26; background: #fdecef; border: 1px solid #e8a3b0; }
 .day-pill.white { color: var(--ink); background: #fff; border: 1px solid #c7cdd1; }
+.left { margin: 6px 0 0; font-size: 13px; line-height: 17px; color: var(--ink); }
+/* grading period and grades due: red only in the last week before grades are due */
+.gdue { display: flex; flex-direction: column; gap: 1px; margin: 8px 0 0; padding: 6px 8px; border-radius: 4px; background: #f3f4f5; font-size: 13px; line-height: 17px; color: var(--ink); }
+.gdue .gmain { font-weight: 700; }
+.gdue .gsub { color: #5b6870; font-size: 12px; }
+.gdue.soon { background: #fdecef; box-shadow: inset 3px 0 0 var(--red); }
+.gdue.soon .gmain { color: #9b0d26; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .foot { margin: 12px 0 0; color: var(--quiet); font-size: 12px; line-height: 15.6px; }
 .foot a { color: var(--link); text-decoration: none; }

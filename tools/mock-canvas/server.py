@@ -76,6 +76,8 @@ def assignments_for(cid):
             ]),
             A(2005, "Reading notes", day(-1), gt="not_graded", points=None),
             A(2006, "proofs  worksheet", day(9)),  # same name as 2001
+            # 1.5 Quiz check widget: a classic Canvas quiz, graded, with question statistics
+            {**A(2007, "Ch 4 Quiz", day(-3), points=20), "quiz_id": "77", "submission_types": ["online_quiz"]},
         ]
     if cid == "103":  # ADVISEMENT
         return [A(3001, "Advisement check-in", day(6), gt="not_graded", points=None)]
@@ -126,7 +128,8 @@ def submissions_for(cid, state, aids):
                                   "workflow_state": st, "submitted_at": kw.get("at"), "late": kw.get("late", False),
                                   "missing": kw.get("missing", False), "excused": kw.get("excused", False),
                                   "grade": kw.get("grade"), "grade_matches_current_submission": kw.get("gm", True),
-                                  "cached_due_date": kw.get("due"), "score": kw.get("score")}
+                                  "cached_due_date": kw.get("due"), "score": kw.get("score"),
+                                  "posted_at": kw.get("posted", day(-1) if st == "graded" else None)}
     out = []
     if cid == "101":
         for i, u in enumerate(users[:6]):
@@ -149,15 +152,42 @@ def submissions_for(cid, state, aids):
         out.append(S(users[9], 1003, "unsubmitted", missing=True, excused=True))
         out.append(S(users[1], 1004, "unsubmitted", missing=False))
         out.append(S(dropped, 1003, "unsubmitted", missing=True))
+        # 1.5 Grades tab: HW 2.4 graded and posted; HW 2.5 graded but not posted (manual posting)
+        for u, sc in zip([users[0], users[1], users[3], users[5]], [8, 9, 6, 10]):
+            out.append(S(u, 1002, "graded", at=day(-9, 20, 0), grade=str(sc), score=sc))
+        for u, sc in zip([users[0], users[1], users[3]], [9, 7, 5]):
+            out.append(S(u, 1003, "graded", at=day(-6, 20, 0), grade=str(sc), score=sc, posted=None))
     if cid == "102":
         for u in users[:4]:
             out.append(S(u, 2001, "submitted", at=day(-4, 21, 0)))
         out.append(S(users[3], 2001, "unsubmitted", missing=True))
+        for u, sc in zip(users, [18, 16, 12, 20, 14, 17, 9, 15, 19, 13]):
+            out.append(S(u, 2007, "graded", at=day(-3, 10, 0), grade=str(sc), score=sc))
     if state:
         out = [s for s in out if s["workflow_state"] == state]
     if aids:
         out = [s for s in out if s["assignment_id"] in aids]
     return out
+
+
+def enrollments_for(cid):
+    """1.5: current grades, sections and last activity. 101 has two sections;
+    Casey is under 60%, Harper hasn't been in Canvas for 10 days."""
+    users = users_for(cid)
+    scores = {"101": [95, 88, 55, 91, 79, 84, 72, 64, 90, 97], "102": [92, 85, 78, 81, 88, 90, 70, 83, 86, 94], "103": [None] * 10}[cid] if cid in ("101", "102", "103") else []
+    out = []
+    for i, (u, sc) in enumerate(zip(users, scores)):
+        out.append({"user_id": u["id"], "course_section_id": f"{cid}-{'a' if i % 2 == 0 else 'b'}" if cid == "101" else f"{cid}-a",
+                    "type": "StudentEnrollment", "enrollment_state": "active",
+                    "last_activity_at": day(-10, 9, 0) if (cid == "101" and i == 7) else day(0, 7, 0),
+                    "grades": {"current_score": sc}, "user": {"id": u["id"], "name": u["name"], "sortable_name": u["sortable_name"]}})
+    return out
+
+
+def sections_for(cid):
+    if cid == "101":
+        return [{"id": "101-a", "name": "Algebra 1 - Block 1"}, {"id": "101-b", "name": "Algebra 1 - Block 3"}]
+    return [{"id": f"{cid}-a", "name": "Main section"}]
 
 
 def term(name, start, end):
@@ -204,7 +234,7 @@ PAGE = """<!doctype html><html><head><meta charset="utf-8"><title>{title}</title
 #main{{margin-left:84px;margin-right:{mr}px;padding:24px 32px}}
 #right-side-wrapper{{position:absolute;top:0;right:0;width:300px;padding:24px 16px}}
 @media (max-width:1000px){{#right-side-wrapper{{display:none}} #main{{margin-right:0}}}}
-.todo-list-header{{font-size:16px;margin:0 0 8px}} .ic-sidebar-logo{{height:40px;background:#eee;margin-bottom:16px}} .card{{display:inline-block;width:240px;height:150px;margin:0 16px 16px 0;border-radius:6px;background:{card};box-shadow:0 1px 3px rgba(0,0,0,.2);vertical-align:top}}
+.todo-list-header{{font-size:16px;margin:0 0 8px}} .ic-sidebar-logo{{height:40px;background:#eee;margin-bottom:16px}} .card{{display:inline-block;width:240px;min-height:150px;margin:0 16px 16px 0;border-radius:6px;background:{card};box-shadow:0 1px 3px rgba(0,0,0,.2);vertical-align:top}}
 .hero{{height:90px;border-radius:6px 6px 0 0}} .card a{{display:block;padding:8px 12px;color:inherit;font-weight:bold}}
 .sg{{position:fixed;right:0;bottom:0;left:84px;height:60px;background:#e4e7ea;border-top:1px solid #ccc;padding:16px}}
 .user_content{{border:1px dashed #aaa;padding:12px;margin-top:20px}}</style></head>
@@ -268,8 +298,21 @@ class Handler(BaseHTTPRequestHandler):
         if p == "/__writes":
             return self.json(WRITES)
         if p == "/":
-            cards = "".join(f'<div class="card"><div class="hero" style="background:{c}"></div><a href="/courses/{i}">{n}</a></div>'
+            # like Canvas's Card View: .ic-DashboardCard with its own link to the class
+            cards = "".join(f'<div class="card ic-DashboardCard"><div class="hero" style="background:{c}"></div><a class="ic-DashboardCard__link" href="/courses/{i}">{n}</a></div>'
                             for i, n, c in [("101", "Algebra 1", "#0B6E4F"), ("102", "Geometry", "#1D4ED8"), ("103", "Advisement", "#7A1F2B")])
+            # Canvas's own wrappers: #DashboardCard_Container > .ic-DashboardCard__box > __box__container
+            # A teacher's Dashboard: a Published box, then an Unpublished box
+            unpub = ('<div class="card ic-DashboardCard"><div class="hero" style="background:#555"></div>'
+                     '<a class="ic-DashboardCard__link" href="/courses/150">Unpublished sandbox</a></div>')
+            cards = ('<div id="DashboardCard_Container"><div class="unpublished_courses_redesign">'
+                     '<div class="ic-DashboardCard__box"><h2 class="ic-DashboardCard__box__header">Published Courses (3)</h2>'
+                     '<div class="ic-DashboardCard__box__container">' + cards + '</div></div>'
+                     '</div></div>'
+                     # like Canvas: the Unpublished box is drawn a moment after the page loads
+                     '<script>setTimeout(function(){var b=document.createElement("div");b.className="ic-DashboardCard__box";'
+                     'b.innerHTML=\'<h2 class="ic-DashboardCard__box__header">Unpublished Courses (1)</h2><div class="ic-DashboardCard__box__container">' + unpub.replace("'", "\\'") + '</div>\';'
+                     'document.querySelector(".unpublished_courses_redesign").appendChild(b);},1500)</script>')
             return self.html("Dashboard", cards, dark, side=DASH_SIDE)
         if p.startswith("/courses/") and "/gradebook" in p:
             return self.html("SpeedGrader", '<div class="sg">SpeedGrader controls</div>', dark)
@@ -308,6 +351,16 @@ class Handler(BaseHTTPRequestHandler):
                 return self.json(GROUPS.get(cid, []))
             if rest == "users":
                 return self.json(users_for(cid))
+            if rest == "enrollments":
+                return self.json(enrollments_for(cid))
+            if rest == "sections":
+                return self.json(sections_for(cid))
+            if rest == "quizzes/77/statistics" and cid == "102":
+                qs = [(1, 0.9), (2, 0.8), (3, 0.55), (4, 0.2), (5, 0.85), (6, 0.65), (7, 0.75), (8, 0.3)]
+                return self.json({"quiz_statistics": [{"submission_statistics": {"score_average": 15.3, "unique_count": 10},
+                    "question_statistics": [{"id": f"q{p}", "position": p, "question_type": "multiple_choice_question",
+                                             "question_text": f"<p>Question {p} about triangles</p>",
+                                             "answered_student_count": 10, "correct_student_count": round(r * 10)} for p, r in qs]}]})
             if rest == "grading_periods":
                 if cid == "101":
                     return self.json({"grading_periods": [

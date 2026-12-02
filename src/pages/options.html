@@ -9,8 +9,22 @@
 <header class="mast"><div class="mark" aria-hidden="true">RJ</div><div><h1>RJ Tasks for Teachers</h1><p>Settings</p></div><button type="button" class="done" id="done">Done</button></header>
 <main>
 <p class="help">Changes save automatically, and open Canvas tabs update on their own. There’s no Save button. When you’re finished, click Done or close this tab.</p>
-<nav class="jump" aria-label="Settings sections"><a href="#s-card">My Classes card</a><a href="#s-checkup">Check-up</a><a href="#s-students">Students</a><a href="#s-classes">Classes</a><a href="#s-days">Red and White days</a><a href="#s-dark">Dark mode</a><a href="#s-where">Where it shows up</a><a href="#s-help">Help</a></nav>
+<nav class="jump" aria-label="Settings sections"><a href="#s-look">Make it yours</a><a href="#s-card">My Classes card</a><a href="#s-checkup">Check-up</a><a href="#s-students">Students</a><a href="#s-classes">Classes</a><a href="#s-ahead">Look ahead</a><a href="#s-days">Red and White days, grading periods</a><a href="#s-dark">Dark mode, background</a><a href="#s-where">Where it shows up</a><a href="#s-help">Help</a></nav>
 <p class="saved" id="saved" role="status" aria-live="polite"></p>
+
+<fieldset id="s-look" class="look">
+<legend>Make it yours</legend>
+<p class="help">How your class cards and Canvas pages look. Click to choose; it changes right away in every open Canvas tab. This changes only the frame, never anything you or other teachers publish. <a href="https://rjedtech.github.io/rj-tasks-for-teachers/make-it-yours.html" target="_blank" rel="noopener noreferrer">Step-by-step pictures</a></p>
+<h3 class="pick-h" id="theme-h">Card colors</h3>
+<div class="tiles themes" id="themeTiles" role="radiogroup" aria-labelledby="theme-h"></div>
+<h3 class="pick-h" id="size-h">Card size</h3>
+<div class="tiles" id="sizeTiles" role="radiogroup" aria-labelledby="size-h"></div>
+<h3 class="pick-h" id="depth-h">Card style</h3>
+<div class="tiles" id="depthTiles" role="radiogroup" aria-labelledby="depth-h"></div>
+<h3 class="pick-h" id="bg-h">Page background</h3>
+<div class="tiles" id="bgTiles" role="radiogroup" aria-labelledby="bg-h"></div>
+<p class="help">Every color is tested to stay readable in light and dark mode. Every background keeps at least 93% of every color’s contrast, and quizzes, SpeedGrader and the Gradebook always stay white.</p>
+</fieldset>
 
 <fieldset id="s-card">
 <legend>My Classes card</legend>
@@ -42,19 +56,31 @@
 <div id="classes"></div>
 </fieldset>
 
+<fieldset id="s-ahead">
+<legend>Look ahead</legend>
+<div class="row"><label for="lookAhead">How far ahead to look</label> <select id="lookAhead" aria-describedby="ahead-help"><option value="7">7 days</option><option value="14">2 weeks</option><option value="30">A month</option></select></div>
+<p class="help" id="ahead-help">For the Week view, Grading coming in (always at least 2 weeks) and Due next on each class card. The sidebar’s week strip always shows the next 7 days.</p>
+</fieldset>
+
 <fieldset id="s-days">
-<legend>Red and White days</legend>
-<label><input type="checkbox" id="showDayColor"> <span>Show Red and White days<span class="help block">The My Classes card says whether today and the next school day are Red or White, and each day in the week is labeled. The days come from the RJ calendar in myRJ.</span></span></label>
+<legend>Red and White days, grading periods</legend>
+<label><input type="checkbox" id="showDayColor"> <span>Show Red and White days<span class="help block">On school days the My Classes card says whether today is a Red or White day, and each day in the week is labeled. The days come from the RJ calendar in myRJ.</span></span></label>
+<label><input type="checkbox" id="showCountdown"> <span>Show class days left before the break<span class="help block">How many Red and White days are left before the next break (exams count as part of it), so you can pace what’s left. From the same RJ calendar.</span></span></label>
+<label><input type="checkbox" id="showGradesDue"> <span>Show when grades are due<span class="help block">The My Classes card shows when this grading period ends and when its grades are due in myRJ. After it ends, it counts down to the due date, in red the last week. The dates come from the RJ calendar in myRJ.</span></span></label>
 </fieldset>
 
 <fieldset id="s-dark">
-<legend>Dark mode</legend>
+<legend>Dark mode and page background</legend>
 <label><input type="checkbox" id="darkCanvas"> <span>Dark mode for Canvas<span class="help block">Turns Canvas dark and leaves images and videos as they were made. Quizzes, SpeedGrader and the Gradebook stay light. If something is hard to read on a page, use the bar at the bottom to switch that page back to light mode or report it.</span></span></label>
 </fieldset>
 
 <fieldset id="s-where">
 <legend>Where it shows up</legend>
 <p class="help">The My Classes card sits in Canvas’s right sidebar on your Dashboard (all your classes) and on each class’s home page (that class).</p>
+<label><input type="checkbox" id="widgetsOn"> <span>Widgets below the class cards<span class="help block">Off until you turn it on. A row on the Dashboard between your published and unpublished classes, with things the My Classes card doesn't show: a quiz check, grading coming in, class averages, missing work by class, and grades students can't see. A widget with nothing to show hides itself. Never shows student names.</span></span></label>
+<div id="widgets" class="indent"></div>
+<label><input type="checkbox" id="cardCounts"> <span>Counts on each class card on the Dashboard<span class="help block">Under each class card: how many submissions are waiting to be graded, how many students have the missing work set above, and the next two assignments due. Click a count to open that class in the full view. Counts only, never names. Shows in Card View.</span></span></label>
+<label><input type="checkbox" id="showSchoolLogo"> <span>Show the school logo above My Classes<span class="help block">Canvas puts the Regis Jesuit logo at the top of the right sidebar. Turn this off to move My Classes to the top.</span></span></label>
 <label><input type="checkbox" id="buttonElsewhere"> <span>Show the floating My Classes button on other Canvas pages<span class="help block">It also appears whenever your window is too narrow for Canvas to show its sidebar.</span></span></label>
 <label><input type="checkbox" id="buttonOnGradingPages"> <span>Also show it in SpeedGrader and the Gradebook<span class="help block">Off by default so it doesn’t cover grading controls.</span></span></label>
 </fieldset>

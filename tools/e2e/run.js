@@ -65,6 +65,11 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     });
   };
 
+  // 1.5: widgets are off until a teacher turns them on
+  const wDefault = await sw.evaluate(async () => (await chrome.storage.sync.get('settings')).settings?.widgetsOn);
+  check('Widgets: nothing saved yet, so the default (off) applies', wDefault === undefined);
+  await sw.evaluate(async () => chrome.storage.sync.set({ settings: { widgetsOn: true } }));
+
   const page = await ctx.newPage();
   watch(page);
   await page.goto(BASE + '/__as_teacher');
@@ -122,14 +127,182 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     const today = list('RED_DAYS').includes(k(new Date())) ? 'Red' : list('WHITE_DAYS').includes(k(new Date())) ? 'White' : null;
     const line = ((await $c('.dayline').textContent().catch(() => '')) || '').replace(/\s+/g, ' ');
     check(
-      'Dashboard card: Red/White day line under the heading',
-      (today ? line.includes(`Today is a ${today} Day`) : !line.includes('Today is')) && / is a (Red|White) Day/.test(line.replace(/^Today is a \w+ Day/, '')),
+      'Dashboard card: Red/White line shows today only, on school days',
+      (today ? line === `Today is a ${today} Day` : line === '') && !/Tomorrow|Monday|Tuesday|Wednesday|Thursday|Friday/.test(line),
       line
     );
     const strip = await $c('.strip li').evaluateAll((ls) => ls.map((l) => (l.querySelector('.c') || {}).textContent || ''));
     check('Dashboard card: Week strip labels today with its color', strip[0] === (today || ''), strip.join(','));
   }
   check('Dashboard card: only this semester\'s classes', !/EDTECH|RAIDERQUEST|DEMO|THEOLOGY 1 S2/.test(ct));
+  {
+    // 1.5: grading period / grades due line, from src/lib/rjGrading.ts for the laptop's date
+    const line = ((await $c('.gdue').textContent().catch(() => '')) || '').replace(/\s+/g, ' ');
+    const left = ((await $c('.left').textContent().catch(() => '')) || '').replace(/\s+/g, ' ');
+    check('Dashboard card: class days before the break, by Red and White', left === '' || /^\d+ class days? before the break: \d+ Red, \d+ White · last day /.test(left), left);
+    check('Dashboard card: grading period and grades due line', /grading period( \(end of (1st|2nd) semester\))? (ends|grades due|has ended)|Any senior failing/.test(line) || line === '', line);
+
+    // 1.5: counts and due next on each class card (Card View)
+    const ccText = (id) =>
+      page.evaluate((id) => {
+        const h = document.querySelector(`.ic-DashboardCard [data-rjtt-cc="${id}"]`);
+        return h && h.shadowRoot ? h.shadowRoot.textContent.replace(/\s+/g, ' ') : '';
+      }, id);
+    let alg = '';
+    for (let i = 0; i < 80 && !/to grade/.test(alg); i++) {
+      alg = await ccText('101');
+      await sleep(100);
+    }
+    check('Class card: to grade count on the class card', /\d+ to grade/.test(alg), alg);
+    let algS = alg;
+    for (let i = 0; i < 80 && !/missing/.test(algS); i++) {
+      algS = await ccText('101');
+      await sleep(100);
+    }
+    check('Class card: students missing work as a count, never names', /\d+ students? 3\+ missing/.test(algS) && !/Casey|Avery|Harper|Gray/.test(algS), algS);
+    check('Class card: Due next', /Due next/.test(algS), algS);
+    const ccCount = await page.locator('.ic-DashboardCard [data-rjtt-cc]').count();
+    check('Class card: only this semester\'s classes get counts (not Advisement if left out)', ccCount >= 1 && ccCount <= 3, String(ccCount));
+    const dueHref = await page.evaluate(() => {
+      const a = document.querySelector('.ic-DashboardCard [data-rjtt-cc="101"]')?.shadowRoot?.querySelector('a');
+      return a ? a.getAttribute('href') : null;
+    });
+    check('Class card: Due next links to the assignment in this class', !dueHref || dueHref.startsWith(`${BASE}/courses/101/assignments/`), dueHref || '');
+    await page.screenshot({ path: path.join(OUT, '0-class-cards.png') });
+    // 1.5: widget row below the class cards
+    let wt = '';
+    for (let i = 0; i < 100 && !(/Grading coming in/.test(wt) && /About \d+ submissions?/.test(wt) && /Look again/.test(wt) && /HW 2\.5/.test(wt) && /Missing work by class/.test(wt) && /%.*%/.test(wt.slice(wt.indexOf('Class averages')))); i++) {
+      wt = await page.evaluate(() => (document.getElementById('rjtt-widgets')?.shadowRoot?.textContent || '').replace(/\s+/g, ' '));
+      await sleep(100);
+    }
+    const wPlace = await page.evaluate(() => {
+      const w = document.getElementById('rjtt-widgets');
+      const cards = document.querySelector('.ic-DashboardCard');
+      return !!w && !!cards && !!(cards.compareDocumentPosition(w) & Node.DOCUMENT_POSITION_FOLLOWING);
+    });
+    check('Widgets: a row below the class cards', wPlace);
+    await page.waitForFunction(() => [...document.querySelectorAll('.ic-DashboardCard__box__header')].some((x) => /Unpublished/.test(x.textContent)), null, { timeout: 5000 });
+    await sleep(300);
+    const wSpot = await page.evaluate(() => {
+      const w = document.getElementById('rjtt-widgets');
+      const unpub = [...document.querySelectorAll('.ic-DashboardCard__box__header')].find((x) => /Unpublished/.test(x.textContent));
+      return !!w && !!unpub && !!(w.compareDocumentPosition(unpub) & Node.DOCUMENT_POSITION_FOLLOWING);
+    });
+    check('Widgets: right after Published courses, above Unpublished', wSpot);
+    // 1.5: widgets wear the same look as the class cards
+    const wLook = async () => page.evaluate(() => {
+      const w = document.getElementById('rjtt-widgets')?.shadowRoot?.querySelector('.w');
+      if (!w) return null;
+      const st = getComputedStyle(w);
+      return { radius: st.borderTopLeftRadius, band: st.borderTopWidth, bg: st.backgroundColor };
+    });
+    await sw.evaluate(async () => {
+      const got = await chrome.storage.sync.get('settings');
+      await chrome.storage.sync.set({ settings: { ...(got.settings || {}), cardDepth: '3d', cardTheme: 'classic_rj' } });
+    });
+    await sleep(700);
+    const look3d = await wLook();
+    check('Widgets: 3D cards make 3D widgets with the theme band and wash', !!look3d && look3d.radius === '16px' && look3d.band === '5px' && look3d.bg !== 'rgb(255, 255, 255)', JSON.stringify(look3d));
+    await sw.evaluate(async () => {
+      const got = await chrome.storage.sync.get('settings');
+      await chrome.storage.sync.set({ settings: { ...(got.settings || {}), cardDepth: 'flat', cardTheme: 'canvas' } });
+    });
+    await sleep(700);
+    const lookFlat = await wLook();
+    check('Widgets: flat Canvas cards make flat widgets with no band', !!lookFlat && lookFlat.radius === '4px' && lookFlat.band === '0px', JSON.stringify(lookFlat));
+    check('Card: a gear button for Settings', (await $c('.head .gear').count()) === 1);
+    await sw.evaluate(async () => {
+      const got = await chrome.storage.sync.get('settings');
+      await chrome.storage.sync.set({ settings: { ...(got.settings || {}), showSchoolLogo: false } });
+    });
+    await sleep(500);
+    const logoHidden = await page.evaluate(() => getComputedStyle(document.querySelector('#right-side .ic-sidebar-logo')).display === 'none');
+    await sw.evaluate(async () => {
+      const got = await chrome.storage.sync.get('settings');
+      await chrome.storage.sync.set({ settings: { ...(got.settings || {}), showSchoolLogo: true } });
+    });
+    await sleep(500);
+    const logoBack = await page.evaluate(() => getComputedStyle(document.querySelector('#right-side .ic-sidebar-logo')).display !== 'none');
+    check('Settings: school logo can be hidden and shown again', logoHidden && logoBack, JSON.stringify([logoHidden, logoBack]));
+    check('Widgets: only what the card doesn\'t show', /Quiz check/.test(wt) && /Grading coming in/.test(wt) && /Class averages/.test(wt) && /Missing work by class/.test(wt) && /Grades students can.t see/.test(wt) && !/To grade|Before grades are due|Students to check on/.test(wt), wt.slice(0, 300));
+    check('Quiz check: latest Canvas quiz, questions under 40% to look at again, 40-69% to reteach', /Ch 4 Quiz/.test(wt) && /Look again: Q4 \(20%\), Q8 \(30%\)/.test(wt) && /Reteach: Q3 \(60%\), Q6 \(60%\)/.test(wt), wt.slice(wt.indexOf('Quiz check'), wt.indexOf('Quiz check') + 400));
+    const qbars = await page.evaluate(() => document.getElementById('rjtt-widgets').shadowRoot.querySelectorAll('.qbar').length);
+    check('Quiz check: one bar per question', qbars === 8, String(qbars));
+    const qlinks = await page.evaluate(() => [...document.getElementById('rjtt-widgets').shadowRoot.querySelectorAll('.links a')].map((a) => a.getAttribute('href')).join(' '));
+    check('Quiz check: links to Quiz statistics and the PD pages', /\/courses\/102\/quizzes\/77\/statistics/.test(qlinks) && /fixing-a-question/.test(qlinks) && /quiz-data-coach/.test(qlinks), qlinks);
+    check('Missing work by class: a bar per class with missing work', /ALGEBRA[^]*\d+/.test(wt.slice(wt.indexOf('Missing work by class'))), wt.slice(wt.indexOf('Missing work by class'), wt.indexOf('Missing work by class') + 120));
+    check('Grades students can\'t see: HW 2.5, linked to the gradebook', /HW 2\.5 Quadratics/.test(wt) && /3 grades hidden/.test(wt), wt.slice(wt.indexOf('Grades students'), wt.indexOf('Grades students') + 120));
+    check('Widgets: counts only, never names', !/Casey|Avery|Harper|Gray I/.test(wt));
+    check('Class card: class average and under 60%', /Class average \d+(\.\d)?%/.test(await ccText('101')) && /1 under 60%/.test(await ccText('101')), await ccText('101'));
+    // 1.5: card look (Large, 3D, Classic RJ theme) for a screenshot to judge
+    await sw.evaluate(async () => {
+      const got = await chrome.storage.sync.get('settings');
+      await chrome.storage.sync.set({ settings: { ...(got.settings || {}), cardSize: 'large', cardDepth: '3d', cardTheme: 'classic_rj' } });
+    });
+    await sleep(800);
+    const look = await page.evaluate(() => {
+      const c = document.querySelector('.ic-DashboardCard');
+      const cs = getComputedStyle(c);
+      return [document.documentElement.className, cs.width, cs.borderRadius, c.classList.contains('rjtt-themed')];
+    });
+    check('Card look: Large, 3D and a theme apply to the class cards', /rjtt-cards-large/.test(look[0]) && /rjtt-cards-3d/.test(look[0]) && look[1] === '312px' && look[2] === '16px' && look[3], JSON.stringify(look));
+    await page.screenshot({ path: path.join(OUT, '0-dashboard-3d.png'), fullPage: true });
+    await sw.evaluate(async () => {
+      const got = await chrome.storage.sync.get('settings');
+      await chrome.storage.sync.set({ settings: { ...(got.settings || {}), cardSize: 'standard', cardDepth: 'flat', cardTheme: 'canvas' } });
+    });
+    await sleep(500);
+    check('Card look: back to Canvas’s cards when turned off', await page.evaluate(() => !/rjtt-cards-(large|3d)/.test(document.documentElement.className) && !document.querySelector('.ic-DashboardCard.rjtt-themed')));
+    // clicking the to-grade count opens the panel at To grade for that class, and doesn't follow the card's link
+    const urlBefore = page.url();
+    await page.evaluate(() => document.querySelector('.ic-DashboardCard [data-rjtt-cc="101"]').shadowRoot.querySelector('button.chip.grade').click());
+    await sleep(800);
+    const opened = await page.evaluate(() => {
+      const h = document.querySelector('div[data-rjtt]');
+      const r = h && h.shadowRoot;
+      const sel = r && r.querySelector('.tab[aria-selected="true"]');
+      const scope = r && r.querySelector('select');
+      return [sel ? sel.getAttribute('data-tab') : null, scope ? scope.value : null];
+    });
+    check('Class card: clicking to grade opens To grade for that class', opened[0] === 'grade' && opened[1] === '101' && page.url() === urlBefore, JSON.stringify(opened));
+    await page.keyboard.press('Escape');
+    await sleep(300);
+  }
+  {
+    // 1.5: Grades tab in the full view
+    await page.evaluate(() => document.querySelector('div[data-rjtt-card]').shadowRoot.querySelector('.open').click());
+    await sleep(500);
+    await page.evaluate(() => {
+      const r = document.querySelector('div[data-rjtt]').shadowRoot;
+      const sel = r.querySelector('select');
+      sel.value = 'all';
+      sel.dispatchEvent(new Event('change'));
+      r.querySelector('.tab[data-tab="grades"]').click();
+    });
+    let gt = '';
+    for (let i = 0; i < 100 && !/Recent results/.test(gt); i++) {
+      gt = await page.evaluate(() => document.querySelector('div[data-rjtt]').shadowRoot.querySelector('.body, .content, main')?.textContent || document.querySelector('div[data-rjtt]').shadowRoot.textContent);
+      await sleep(100);
+    }
+    gt = gt.replace(/\s+/g, ' ');
+    check('Grades tab: blank grades found', /1 blank grade on 1 past-due assignment/.test(gt), gt.slice(0, 300));
+    check('Grades tab: graded but not posted', /3 grades students can.t see yet/.test(gt));
+    check('Grades tab: under 60% as a count, names hidden', /1 student under 60% right now/.test(gt) && !/Casey Ellis/.test(gt));
+    check('Grades tab: class average and sections', /average \d+(\.\d)?% · 10 students/.test(gt) && /Block 1/.test(gt) && /Block 3/.test(gt));
+    check('Grades tab: not in Canvas 7+ days', /1 student not in Canvas for 7\+ days/.test(gt));
+    check('Grades tab: recent results with average and median', /HW 2.4 Factoring/.test(gt) && /Average \d+(\.\d)?% · median/.test(gt), gt.slice(gt.indexOf('Recent results'), gt.indexOf('Recent results') + 300));
+    check('Grades tab: PD how-to links', /Student was absent\? \(PD\)/.test(gt) && /End-of-quarter checklist \(PD\)/.test(gt) && /Submitting grades in myRJ \(PD\)/.test(gt));
+    await page.screenshot({ path: path.join(OUT, '0-grades-tab.png') });
+    await page.evaluate(() => {
+      const r = document.querySelector('div[data-rjtt]').shadowRoot;
+      [...r.querySelectorAll('button')].find((b) => b.textContent === 'Show names')?.click();
+    });
+    await sleep(400);
+    const named = await page.evaluate(() => document.querySelector('div[data-rjtt]').shadowRoot.textContent);
+    check('Grades tab: Show names reveals the student under 60%', /Casey Ellis/.test(named));
+    await page.keyboard.press('Escape');
+    await sleep(300);
+  }
   check('Dashboard: no floating button while the card is showing', !(await $('.launcher').isVisible()));
   await page.waitForFunction(() => {
     const h = document.querySelector('div[data-rjtt]');
@@ -147,6 +320,27 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   ct = await waitCard();
   check('Dashboard again within 5 minutes: card comes from this tab\'s cache, no class data re-downloaded', (await apiCount()) === before && /To grade\s*15/.test(ct), `${before} -> ${await apiCount()}`);
   await sleep(900);
+
+  // 1.5: icon tabs pick one section at a time, like the student panel
+  const ctabs = await $c('.ctab').evaluateAll((els) => els.map((e) => e.getAttribute('data-tab')).join(','));
+  check('card: icon tabs for each section, plus All', ctabs === 'grade,checkup,students,grades,week,all', ctabs);
+  check('card: every tab has an icon', (await $c('.ctab svg.icon').count()) === 6);
+  const shownSecs = async () => $c('.sec').evaluateAll((els) => els.filter((e) => !e.hidden).map((e) => e.getAttribute('data-sec')).join(','));
+  check('card: opens on one section (To grade)', (await shownSecs()) === 'grade', await shownSecs());
+  check('card: tab count matches the section', /15/.test((await $c('.ctab[data-tab="grade"] .count').textContent()) || ''));
+  await $c('.ctab[data-tab="week"]').click();
+  check('card: clicking the Week icon shows only Week', (await shownSecs()) === 'week' && (await $c('.ctab[data-tab="week"]').getAttribute('aria-selected')) === 'true', await shownSecs());
+  await page.keyboard.press('ArrowRight');
+  check('card: arrow keys move between tabs', (await shownSecs()) === 'grade,checkup,students,grades,week', await shownSecs());
+  await page.keyboard.press('ArrowLeft');
+  await sleep(300);
+  await page.goto(BASE + '/', { waitUntil: 'domcontentloaded' });
+  await page.locator(C).waitFor();
+  await waitCard();
+  await page.waitForFunction(() => !!document.querySelector('div[data-rjtt-card]')?.shadowRoot?.querySelector('.ctab'), null, { timeout: 5000 });
+  check('card: the picked tab is remembered', (await shownSecs()) === 'week', await shownSecs());
+  await page.locator(C).screenshot({ path: path.join(OUT, '0c-card-tabs.png') });
+  await $c('.ctab[data-tab="all"]').click();
 
   await $c('.sec[data-sec="week"] .sec-head').click();
   await $('.panel').waitFor();
@@ -217,7 +411,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   );
   check('panel footer: "Questions?" links to the Canvas PD course', (await $('.foot a').getAttribute('href')) === `${BASE}/courses/5414`);
   check('Check-up: midnight wording names both nights', /12:00 AM on .*which is the end of/.test(t));
-  const editHref = await $('.body .row[data-rule="no_due_date"] a').getAttribute('href');
+  const editHref = await $('.body .row[data-rule="no_due_date"] a.primary').getAttribute('href');
   check('Check-up: links to the assignment edit page', editHref === `${BASE}/courses/101/assignments/1008/edit`, editHref);
   await page.screenshot({ path: path.join(OUT, '2-check-up.png') });
   await $('.body .row[data-rule="zero_points"] button').click();
@@ -291,6 +485,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   check('course home: order is card, To Do, then the teacher buttons', cplace === 'card|todo-list-header|right-side-list|course_show_secondary', cplace);
   ct = await waitCard();
   check('course home: card is for that class only', /This class/.test(ct) && /To grade\s*4/.test(ct) && !/ALGEBRA/.test(ct), ct.slice(0, 120));
+  if (await $c('.ctab[data-tab="all"]').count()) await $c('.ctab[data-tab="all"]').click();
   await $c('.sec[data-sec="grade"] .sec-head').click();
   t = await waitBody(/to grade|Nothing/);
   const scopeVal = await $('select#rjtt-scope').inputValue();
@@ -354,7 +549,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   await doneTab.locator('#done').click();
   await doneTab.waitForEvent('close', { timeout: 3000 }).catch(() => undefined);
   check('settings: Done closes the tab', doneTab.isClosed());
-  check('settings: jump links to each section', (await opt.locator('nav.jump a').count()) === 8);
+  check('settings: jump links to each section', (await opt.locator('nav.jump a').count()) === 10);
   check('settings: Red and White days switch, on by default', await opt.locator('#showDayColor').isChecked());
   check('settings: every Check-up check has its own switch', (await opt.locator('#checks input[type=checkbox]').count()) === 19);
   await opt.locator('#classes label', { hasText: 'ADVISEMENT' }).locator('input').uncheck();
@@ -382,9 +577,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
   // ---------- 1.1: order, card sections, check switches, Hide ----------
   await opt.bringToFront();
-  await opt.locator('[data-move="week-up"]').click();
-  await opt.locator('[data-move="week-up"]').click();
-  await opt.locator('[data-move="week-up"]').click();
+  for (let i = 0; i < 4; i++) await opt.locator('[data-move="week-up"]').click(); // 1.5: five views
   const focusedMove = await opt.evaluate(() => document.activeElement && document.activeElement.getAttribute('data-move'));
   await opt.locator('#order input[data-sec="checkup"]').uncheck();
   await opt.locator('#checks input[data-rule="duplicate_name"]').uncheck();
@@ -396,10 +589,10 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   await page.locator(C).waitFor();
   ct = await waitCard();
   const secs = await $c('.sec').evaluateAll((els) => els.map((e) => e.getAttribute('data-sec')).join(','));
-  check('card: follows the chosen order, without the section turned off', secs === 'week,grade,students', secs);
+  check('card: follows the chosen order, without the section turned off', secs === 'week,grade,students,grades', secs);
   await $c('.open').click();
   const tabsNow = await $('.tab').evaluateAll((els) => els.map((e) => e.getAttribute('data-tab')).join(','));
-  check('panel: tabs follow the same order and keep every view', tabsNow === 'week,grade,checkup,students', tabsNow);
+  check('panel: tabs follow the same order and keep every view', tabsNow === 'week,grade,checkup,students,grades', tabsNow);
   await tab('checkup');
   await waitBody(/to fix|No setup/);
   check('a check turned off in Settings is left out', (await $('.body .row[data-rule="duplicate_name"]').count()) === 0);
@@ -424,7 +617,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   check('card Hide is remembered', (await $c('.sec').count()) === 0);
   await $c('.hide').click();
   await waitCard();
-  check('card Show brings it back', (await $c('.sec').count()) === 3);
+  check('card Show brings it back', (await $c('.sec').count()) === 4);
 
   await opt.bringToFront();
   await opt.locator('#reset-order').click();

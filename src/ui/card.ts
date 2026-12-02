@@ -22,9 +22,10 @@ import { Loader } from '../data/loader';
 import { GradingRow } from '../data/grading';
 import { WeekDay } from '../data/week';
 import { waitingFor } from '../lib/dates';
-import { DayColor, dayColor, dayColorLine } from '../lib/rjDays';
+import { DayColor, countdownByColor, dayColor, dayColorLine } from '../lib/rjDays';
+import { gradesDue, gradesDueText, seniorCheck } from '../lib/rjGrading';
 import { CARD_CSS } from './styles';
-import { append, clear, h, plural } from './dom';
+import { Shape, append, clear, h, icon, plural } from './dom';
 import type { Tab } from './panel';
 
 declare const SHADOW_MODE: 'open' | 'closed';
@@ -34,8 +35,44 @@ const CACHE_PREFIX = 'rjtt-card-v1:';
 const CACHE_TTL_MS = 5 * 60 * 1000;
 const DAY_LETTER = new Intl.DateTimeFormat('en-US', { weekday: 'narrow' });
 const DAY_NAME = new Intl.DateTimeFormat('en-US', { weekday: 'long', month: 'short', day: 'numeric' });
-const LABELS: Record<Tab, string> = { grade: 'To grade', checkup: 'Check-up', students: 'Students', week: 'Week' };
-const SUMMARY_KEY = { grade: 'grade', checkup: 'checkup', students: 'students', week: 'week' } as const;
+const LABELS: Record<Tab, string> = { grade: 'To grade', checkup: 'Check-up', students: 'Students', grades: 'Grades', week: 'Week' };
+/* 1.5: the card shows one section at a time, picked from a row of icon tabs,
+   like the student panel in RJ Tasks for Students 2.0 (Jason, Dec 2, 2026).
+   "All" stacks every section, as before. The pick is remembered in this
+   browser (chrome.storage.local). */
+export const CARD_TAB_KEY = 'rjtt_card_tab';
+export type CardTab = Tab | 'all';
+const TAB_NAMES: Record<CardTab, string> = { grade: 'To grade', checkup: 'Check-up', students: 'Students', grades: 'Grades', week: 'Week', all: 'All' };
+const ICONS: Record<CardTab, Shape[]> = {
+  grade: [['path', { d: 'M4 20h4L19 9l-4-4L4 16z' }], ['path', { d: 'M13 7l4 4' }]],
+  checkup: [['rect', { x: 5, y: 4.5, width: 14, height: 16, rx: 2 }], ['path', { d: 'M9 3.5h6v3H9z' }], ['path', { d: 'M9 13.5l2 2 4-4.5' }]],
+  students: [
+    ['circle', { cx: 9, cy: 8, r: 3.2 }],
+    ['path', { d: 'M3.5 19c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5' }],
+    ['circle', { cx: 17, cy: 9, r: 2.4 }],
+    ['path', { d: 'M16.5 14.2c2.2.3 3.6 1.9 4.1 4.8' }],
+  ],
+  grades: [['path', { d: 'M5 20V12M10 20V6M15 20v-9M20 20V9M3 20h18' }]],
+  week: [['rect', { x: 3.5, y: 5, width: 17, height: 15, rx: 2 }], ['path', { d: 'M3.5 10h17M8 3v4M16 3v4' }]],
+  all: [['path', { d: 'M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01' }]],
+};
+
+/* The saved pick if it's still one of the tabs, else the first section. */
+export function pickCardTab(tabs: CardTab[], wanted: unknown): CardTab {
+  if (typeof wanted === 'string' && (tabs as string[]).includes(wanted)) return wanted as CardTab;
+  return tabs[0] ?? 'all';
+}
+
+async function readCardTab(): Promise<unknown> {
+  try {
+    const got = await chrome.storage.local.get(CARD_TAB_KEY);
+    return got[CARD_TAB_KEY];
+  } catch {
+    return undefined;
+  }
+}
+
+const SUMMARY_KEY = { grade: 'grade', checkup: 'checkup', students: 'students', grades: 'grades', week: 'week' } as const;
 
 /* What the card shows. Plain data, so it can be cached as JSON. No student names. */
 export interface GradeSummary {
@@ -52,6 +89,11 @@ export interface StudentsSummary {
   n: number;
   periodKnown: boolean;
 }
+export interface GradesSummary {
+  blank: number; // assignments with blank grades
+  hidden: number; // assignments with grades not posted
+  failing: number; // students under 60%
+}
 export interface WeekSummary {
   total: number;
   days: Array<{ at: number; n: number; flagged: boolean }>;
@@ -61,6 +103,7 @@ export interface CardSummary {
   checkup?: CheckupSummary | null;
   students?: StudentsSummary | null;
   week?: WeekSummary | null;
+  grades?: GradesSummary | null;
 }
 
 export function summarizeGrade(rows: GradingRow[]): GradeSummary {
@@ -81,7 +124,7 @@ export function summarizeGrade(rows: GradingRow[]): GradeSummary {
 export function summarizeWeek(days: WeekDay[]): WeekSummary {
   return {
     total: days.reduce((n, d) => n + d.items.length, 0),
-    days: days.map((d) => ({ at: d.date.getTime(), n: d.items.length, flagged: d.flags.length > 0 })),
+    days: days.map((d) => ({ at: d.date.getTime(), n: d.items.length, flagged: d.stars.length > 0 })),
   };
 }
 
@@ -142,9 +185,13 @@ export class SidebarCard {
   private token = 0;
   private lastTab: Tab | null = null;
   private now: () => Date;
+  private saved: Promise<unknown>;
+  private picked: CardTab | null = null;
+  private tabButtons = new Map<CardTab, HTMLButtonElement>();
 
   constructor(private opts: CardOptions) {
     this.now = opts.now ?? (() => new Date());
+    this.saved = readCardTab();
     this.host = document.createElement('div');
     this.host.setAttribute('data-rjtt-card', '');
     this.root = this.host.attachShadow({ mode: SHADOW_MODE });
@@ -200,7 +247,7 @@ export class SidebarCard {
 
   /* What the card's contents depend on. */
   private layoutKey(s: Settings): string {
-    return [this.cacheKeyFor(s), s.sectionOrder.join(','), s.cardCollapsed, s.showDayColor].join('#');
+    return [this.cacheKeyFor(s), s.sectionOrder.join(','), s.cardCollapsed, s.showDayColor, s.showGradesDue, s.showCountdown].join('#');
   }
 
   /* Always keeps the latest settings (so Hide can't save a stale copy);
@@ -236,6 +283,11 @@ export class SidebarCard {
     const key = this.cacheKey();
     const summary: CardSummary = {};
     const want = this.shown();
+    if (this.picked === null) {
+      const saved = await this.saved;
+      if (!live()) return;
+      this.picked = pickCardTab(want.length > 1 ? [...want, 'all'] : want, saved);
+    }
 
     this.buildShell(scoped, this.opts.settings.cardCollapsed ? [] : want);
     if (this.opts.settings.cardCollapsed) return; // hidden: header only, nothing loaded
@@ -294,6 +346,14 @@ export class SidebarCard {
           top: fix.slice(0, 2).map((i) => ({ code: i.course.code, title: i.title })),
         };
       }],
+      ['grades', async () => {
+        const [r, sn] = await Promise.all([L.readiness(courses), L.snapshots(courses).catch(() => null)]);
+        summary.grades = {
+          blank: r.value.blank.length,
+          hidden: r.value.hidden.length,
+          failing: (sn?.value ?? []).reduce((n, x) => n + x.failing.length, 0),
+        };
+      }],
       ['students', async () => {
         const r = await L.students(courses, s.missingThreshold);
         summary.students = { n: r.value.length, periodKnown: r.periodKnown };
@@ -341,21 +401,37 @@ export class SidebarCard {
       (this.wrap.querySelector('.hide') as HTMLElement | null)?.focus();
       void saveSettings(next).catch(() => undefined); // every open Canvas tab follows
     });
+    // 1.5: a gear that opens Settings, like RJ Tasks for Students (Jason, Dec 2)
+    const gear = h('button', { class: 'gear', type: 'button', title: 'RJ Tasks settings', 'aria-label': 'RJ Tasks for Teachers settings' }, '⚙');
+    gear.addEventListener('click', () => this.opts.onSettings());
     this.wrap.append(
       h(
         'div',
         { class: 'head' },
         h('h2', { id: 'rjtt-card-title' }, scoped ? 'This class' : 'My Classes'),
         hide,
-        open
+        open,
+        gear
       )
     );
     const day = this.dayLine();
     if (day) this.wrap.append(day);
+    const due = this.gradesLine();
+    if (due) this.wrap.append(due);
+    const left = this.countdownLine();
+    if (left) this.wrap.append(left);
     if (had === 'hide') hide.focus();
     else if (had === 'open') open.focus();
+    this.tabButtons.clear();
+    if (want.length > 1) this.wrap.append(this.tabRow(want));
+    const pick = want.length > 1 ? pickCardTab([...want, 'all'], this.picked) : 'all';
     for (const tab of want) {
-      const sec = h('div', { class: 'sec', 'data-sec': tab }, this.sectionHead(tab, null), h('p', { class: 'muted' }, 'Loading…'));
+      const sec = h(
+        'div',
+        { class: 'sec', 'data-sec': tab, id: `rjtt-sec-${tab}`, role: want.length > 1 ? 'tabpanel' : null, 'aria-labelledby': want.length > 1 ? `rjtt-ctab-${tab}` : null, hidden: pick !== 'all' && pick !== tab },
+        this.sectionHead(tab, null),
+        h('p', { class: 'muted' }, 'Loading…')
+      );
       this.sections.set(tab, sec);
       this.wrap.append(sec);
     }
@@ -374,26 +450,122 @@ export class SidebarCard {
       );
   }
 
-  /* "Today is a Red Day · Tomorrow is a White Day", from the table inside
-     the extension (lib/rjDays.ts). Shown even when the card is hidden. */
+  /* The icon tabs: equal tiles, three across. Left/Right/Home/End move
+     between them (the WAI-ARIA tabs pattern). */
+  private tabRow(want: Tab[]): HTMLElement {
+    const tabs: CardTab[] = [...want, 'all'];
+    const pick = pickCardTab(tabs, this.picked);
+    const row = h('div', { class: 'ctabs', role: 'tablist', 'aria-label': 'My Classes sections' });
+    for (const t of tabs) {
+      const on = t === pick;
+      const b = h(
+        'button',
+        { class: 'ctab', type: 'button', role: 'tab', id: `rjtt-ctab-${t}`, 'data-tab': t, 'aria-selected': String(on), tabindex: on ? 0 : -1 },
+        icon(ICONS[t]) as unknown as Node,
+        h('span', { class: 'label' }, TAB_NAMES[t])
+      ) as HTMLButtonElement;
+      if (t !== 'all') b.setAttribute('aria-controls', `rjtt-sec-${t}`);
+      b.addEventListener('click', () => this.select(t));
+      this.tabButtons.set(t, b);
+      row.append(b);
+    }
+    row.addEventListener('keydown', (e) => {
+      const i = tabs.indexOf(this.picked ?? pick);
+      let j = -1;
+      if (e.key === 'ArrowRight') j = (i + 1) % tabs.length;
+      else if (e.key === 'ArrowLeft') j = (i - 1 + tabs.length) % tabs.length;
+      else if (e.key === 'Home') j = 0;
+      else if (e.key === 'End') j = tabs.length - 1;
+      if (j < 0) return;
+      e.preventDefault();
+      this.select(tabs[j]);
+      this.tabButtons.get(tabs[j])?.focus();
+    });
+    return row;
+  }
+
+  private select(t: CardTab): void {
+    this.picked = t;
+    for (const [id, b] of this.tabButtons) {
+      b.setAttribute('aria-selected', String(id === t));
+      b.tabIndex = id === t ? 0 : -1;
+    }
+    for (const [id, sec] of this.sections) sec.hidden = t !== 'all' && t !== id;
+    try {
+      void chrome.storage.local.set({ [CARD_TAB_KEY]: t });
+    } catch {
+      /* tests */
+    }
+  }
+
+  /* The count on a tab: the same number as its section heading. */
+  private tabCount(tab: Tab, n: number | null): void {
+    const b = this.tabButtons.get(tab);
+    if (!b) return;
+    b.querySelector('.count')?.remove();
+    if (!n) return;
+    const alert = tab === 'checkup' || tab === 'grade' || tab === 'grades';
+    b.append(h('span', { class: alert ? 'count alert' : 'count' }, n > 99 ? '99+' : String(n)));
+  }
+
+  /* "Today is a Red Day", from the table inside the extension
+     (lib/rjDays.ts). Today only, and only on school days: the days alternate,
+     so tomorrow's color goes without saying (Jason, Dec 2, 2026; same as RJ
+     Tasks for Students). Each day in the Week strip is still labeled.
+     Shown even when the card is hidden. */
   private dayLine(): HTMLElement | null {
     if (!this.opts.settings.showDayColor) return null;
-    const line = dayColorLine(this.now());
-    if (!line) return null;
+    const today = dayColorLine(this.now())?.today;
+    if (!today) return null;
     const pill = (c: DayColor) => h('span', { class: `day-pill ${c === 'Red' ? 'red' : 'white'}` }, `${c} Day`);
-    const p = h('p', { class: 'dayline' });
-    if (line.today) p.append(h('span', {}, 'Today is a ', pill(line.today)));
-    if (line.next) p.append(h('span', {}, `${line.next.label} is a `, pill(line.next.color)));
-    return p;
+    return h('p', { class: 'dayline' }, h('span', {}, 'Today is a ', pill(today)));
+  }
+
+  /* "3rd grading period ends Fri, Dec 18 (in 16 days) · Grades due Wed,
+     Jan 6", from the table inside the extension (lib/rjGrading.ts). Once
+     the grading period ends it counts down to the grades due date, in red
+     the last week. Shown even when the card is hidden. */
+  private gradesLine(): HTMLElement | null {
+    if (!this.opts.settings.showGradesDue) return null;
+    const g = gradesDue(this.now());
+    const senior = seniorCheck(this.now());
+    if (!g && !senior) return null;
+    const t = g ? gradesDueText(g) : null;
+    return h(
+      'p',
+      { class: t?.soon || senior ? 'gdue soon' : 'gdue' },
+      t ? h('span', { class: 'gmain' }, t.main) : null,
+      t?.sub ? h('span', { class: 'gsub' }, t.sub) : null,
+      senior ? h('span', { class: 'gmain' }, senior) : null
+    );
+  }
+
+  /* "8 class days before the break: 4 Red, 4 White · last day Mon, Dec 14".
+     Each class meets on Red or White days, so both counts are shown. */
+  private countdownLine(): HTMLElement | null {
+    if (!this.opts.settings.showCountdown) return null;
+    const c = countdownByColor(this.now());
+    if (!c) return null;
+    const last = c.lastDay.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+    return h(
+      'p',
+      { class: 'left' },
+      h('b', {}, `${plural(c.days, 'class day')} before the break`),
+      `: ${c.red} Red, ${c.white} White · last day ${last}`
+    );
   }
 
   private message(msg: string): void {
     const head = this.wrap.querySelector('.head');
     const day = this.wrap.querySelector('.dayline');
+    const due = this.wrap.querySelector('.gdue');
+    const left = this.wrap.querySelector('.left');
     clear(this.wrap);
     this.sections.clear();
     if (head) this.wrap.append(head);
     if (day) this.wrap.append(day);
+    if (due) this.wrap.append(due);
+    if (left) this.wrap.append(left);
     this.wrap.append(h('p', { class: 'muted pad' }, msg));
   }
 
@@ -404,7 +576,7 @@ export class SidebarCard {
       'button',
       { class: 'sec-head', type: 'button', 'aria-label': `${label}${n ? `, ${n}` : ''}: open in the full view` },
       h('span', { class: 'label' }, label),
-      n ? h('span', { class: tab === 'checkup' || tab === 'grade' ? 'pill red' : 'pill' }, n > 99 ? '99+' : String(n)) : null,
+      n ? h('span', { class: tab === 'checkup' || tab === 'grade' || tab === 'grades' ? 'pill red' : 'pill' }, n > 99 ? '99+' : String(n)) : null,
       h('span', { class: 'chev', 'aria-hidden': 'true' }, '›')
     );
     b.addEventListener('click', () => this.open(tab));
@@ -420,6 +592,7 @@ export class SidebarCard {
     if (s.checkup !== undefined) this.fill('checkup', s.checkup ? s.checkup.fix : null, s.checkup ? this.checkupBody(s.checkup, !scoped) : this.failed());
     if (s.students !== undefined) this.fill('students', s.students ? s.students.n : null, s.students ? this.studentsBody(s.students) : this.failed());
     if (s.week !== undefined) this.fill('week', null, s.week ? this.weekStrip(s.week) : this.failed());
+    if (s.grades !== undefined) this.fill('grades', s.grades ? s.grades.blank + s.grades.hidden : null, s.grades ? this.gradesBody(s.grades) : this.failed());
     if (focused) (this.sections.get(focused)?.querySelector('.sec-head') as HTMLElement | null)?.focus();
   }
 
@@ -428,6 +601,7 @@ export class SidebarCard {
     if (!sec) return;
     clear(sec);
     append(sec, this.sectionHead(tab, n), body);
+    this.tabCount(tab, n);
   }
 
   private failed(): HTMLElement {
@@ -472,6 +646,15 @@ export class SidebarCard {
     return body;
   }
 
+  private gradesBody(g: GradesSummary): HTMLElement {
+    const bits = [
+      g.blank ? `${plural(g.blank, 'assignment')} with blank grades` : '',
+      g.hidden ? `${plural(g.hidden, 'assignment')} not posted` : '',
+      g.failing ? `${plural(g.failing, 'student')} under 60%` : '',
+    ].filter(Boolean);
+    return h('p', { class: bits.length ? 'line' : 'muted' }, bits.length ? bits.join(' · ') : 'Ready: no blank grades, nothing unposted, no one under 60%.');
+  }
+
   private studentsBody(st: StudentsSummary): HTMLElement {
     const t = this.opts.settings.missingThreshold;
     const when = st.periodKnown ? 'this grading period' : 'so far';
@@ -494,18 +677,19 @@ export class SidebarCard {
           'li',
           {
             class: d.flagged ? 'flag' : d.n ? 'some' : '',
-            title: `${name}${color ? `, ${color} Day` : ''}: ${plural(d.n, 'assignment')}${d.flagged ? ', 3+ graded assignments for one class' : ''}`,
+            title: `${name}${color ? `, ${color} Day` : ''}: ${plural(d.n, 'assignment')}${d.flagged ? ', a test or big project' : ''}`,
           },
           h('span', { class: 'd', 'aria-hidden': 'true' }, i === 0 ? 'Today' : DAY_LETTER.format(date)),
           color ? h('span', { class: `c${color === 'Red' ? ' red' : ''}`, 'aria-hidden': 'true' }, color) : null,
           h('span', { class: 'n', 'aria-hidden': 'true' }, String(d.n)),
-          h('span', { class: 'sr' }, `${name}${color ? `, ${color} Day` : ''}, ${plural(d.n, 'assignment')}${d.flagged ? ', heavy day' : ''}`)
+          d.flagged ? h('span', { class: 'star', 'aria-hidden': 'true' }, '★') : null,
+          h('span', { class: 'sr' }, `${name}${color ? `, ${color} Day` : ''}, ${plural(d.n, 'assignment')}${d.flagged ? ', test or big project' : ''}`)
         )
       );
     });
     box.append(strip);
     const heavy = w.days.filter((d) => d.flagged).length;
-    box.append(h('p', { class: 'small' }, `${plural(w.total, 'assignment')} due in the next 7 days${heavy ? ` · ${plural(heavy, 'heavy day')}` : ''}`));
+    box.append(h('p', { class: 'small' }, `${plural(w.total, 'assignment')} due in the next 7 days${heavy ? ` · ★ ${plural(heavy, 'day')} with a test or big project` : ''}`));
     return box;
   }
 }

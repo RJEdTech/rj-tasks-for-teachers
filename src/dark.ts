@@ -16,7 +16,9 @@
 */
 import { OFF_KEY, onOffChanged } from './lib/onOff';
 
-export const DARK_KEY = 'dark_canvas'; // chrome.storage.sync, boolean
+import { DARK_KEY } from './lib/constants';
+import { PAGE_BG_KEY, TINT_CLASS, tintCss, tintFor } from './lib/pageTint';
+export { DARK_KEY }; // chrome.storage.sync, boolean
 const LIGHT_PAGES_KEY = 'dark_light_pages'; // chrome.storage.local, list of paths
 const MAX_LIGHT_PAGES = 300;
 const HIDE_BAR_KEY = 'rj-dark-bar-hidden'; // sessionStorage, this tab only
@@ -73,6 +75,11 @@ function start(): void {
   const style = document.createElement('style');
   style.textContent = CSS;
   html.appendChild(style);
+
+  // 1.5: page background tint (lib/pageTint.ts), in its own style tag.
+  const tintStyle = document.createElement('style');
+  html.appendChild(tintStyle);
+  let tintId: unknown = 'white';
 
   let enabled = false;
   let off = false;
@@ -152,7 +159,13 @@ function start(): void {
     const forced = staysLight(path(), document.title);
     const pageLight = lightPages.includes(path());
     const on = enabled && !off;
-    html.classList.toggle(CLASS_NAME, on && !forced && !pageLight);
+    const darkShown = on && !forced && !pageLight;
+    html.classList.toggle(CLASS_NAME, darkShown);
+    // Tint: never on quiz and grading pages (so student work is seen exactly as
+    // it is), never under dark mode, never when RJ Tasks is off.
+    const tint = tintFor(tintId);
+    tintStyle.textContent = tint ? tintCss(tint.color) : '';
+    html.classList.toggle(TINT_CLASS, !!tint && !off && !forced && !darkShown);
     if (on && !forced) drawBar(pageLight);
     else {
       bar?.remove();
@@ -160,8 +173,9 @@ function start(): void {
     }
   };
 
-  chrome.storage.sync.get([DARK_KEY, OFF_KEY], (sync) => {
+  chrome.storage.sync.get([DARK_KEY, OFF_KEY, PAGE_BG_KEY], (sync) => {
     enabled = sync[DARK_KEY] === true;
+    tintId = sync[PAGE_BG_KEY] || 'white';
     off = sync[OFF_KEY] === true;
     chrome.storage.local.get(LIGHT_PAGES_KEY, (local) => {
       const saved = local[LIGHT_PAGES_KEY];
@@ -172,6 +186,10 @@ function start(): void {
   chrome.storage.onChanged.addListener((changes, area) => {
     if (area === 'sync' && DARK_KEY in changes) {
       enabled = changes[DARK_KEY].newValue === true;
+      update();
+    }
+    if (area === 'sync' && PAGE_BG_KEY in changes) {
+      tintId = changes[PAGE_BG_KEY].newValue || 'white';
       update();
     }
   });

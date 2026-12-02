@@ -23,6 +23,23 @@ import { activeWeeksOf, Issue, runCheckup, sortIssues } from './checkup';
 import { buildStudents, chunk, countsAsMissing, currentPeriod, pastDueIds, StudentRow } from './students';
 import { byId } from './assignments';
 import { buildForecast, buildWeek, ForecastDay, WeekDay } from './week';
+import {
+  AssignmentCount,
+  blankGrades,
+  CanvasEnrollmentRow,
+  CanvasSection,
+  dueSoonIds,
+  hardest,
+  notPosted,
+  QuizStats,
+  recentIds,
+  Result,
+  results,
+  Snapshot,
+  snapshot,
+  TurnIn,
+  turnIns,
+} from './gradesTab';
 
 const PARALLEL = 3;
 const MAX_MODULE_FETCHES = 30; // modules whose items Canvas left out, fetched one by one
@@ -41,6 +58,8 @@ interface CourseMissing {
   users: CanvasUser[];
   assignments: CanvasAssignment[];
   submissions: CanvasSubmission[];
+  /* every submission for past-due work (active students), for the Grades tab */
+  all: CanvasSubmission[];
   partial: boolean;
   periodKnown: boolean;
 }
@@ -261,6 +280,7 @@ export class Loader {
       ]);
       const ids = pastDueIds(assignments, period, this.now());
       const submissions: CanvasSubmission[] = [];
+      const all: CanvasSubmission[] = [];
       const map = byId(assignments);
       let partial = false;
       for (const part of chunk(ids, IDS_PER_REQUEST)) {
@@ -269,9 +289,10 @@ export class Loader {
           `/api/v1/courses/${id}/students/submissions?student_ids[]=all&enrollment_state=active&${q}&per_page=100`
         );
         partial ||= r.truncated;
+        all.push(...r.items);
         submissions.push(...r.items.filter((s) => countsAsMissing(s, map.get(String(s.assignment_id)), this.now())));
       }
-      return { course: c, users, assignments, submissions, partial, periodKnown: !!period };
+      return { course: c, users, assignments, submissions, all: this.activeOnly(all, users), partial, periodKnown: !!period };
     });
   }
 
@@ -296,8 +317,152 @@ export class Loader {
     return { value: rows.flat(), failed, partial, periodKnown };
   }
 
+  /* ---------- 1.5: Grades tab ---------- */
+
+  private enrollments(cid: string): Promise<CanvasEnrollmentRow[]> {
+    const id = assertId(cid);
+    return this.once(`e:${id}`, async () => {
+      const { items } = await canvasGetAll<CanvasEnrollmentRow>(
+        `/api/v1/courses/${id}/enrollments?type[]=StudentEnrollment&state[]=active&per_page=100`
+      );
+      return items;
+    });
+  }
+
+  private sections(cid: string): Promise<CanvasSection[]> {
+    const id = assertId(cid);
+    return this.once(`sec:${id}`, async () => (await canvasGetAll<CanvasSection>(`/api/v1/courses/${id}/sections?per_page=100`)).items);
+  }
+
+  /* Submissions for a few assignments (active students). */
+  private subsFor(cid: string, ids: string[], key: string): Promise<CanvasSubmission[]> {
+    const id = assertId(cid);
+    return this.once(`${key}:${id}:${ids.join(',')}`, async () => {
+      const out: CanvasSubmission[] = [];
+      for (const part of chunk(ids, IDS_PER_REQUEST)) {
+        const q = part.map((a) => `assignment_ids[]=${assertId(a)}`).join('&');
+        out.push(...(await canvasGetAll<CanvasSubmission>(`/api/v1/courses/${id}/students/submissions?student_ids[]=all&enrollment_state=active&${q}&per_page=100`)).items);
+      }
+      return out;
+    });
+  }
+
+  private quizStats(cid: string, qid: string): Promise<QuizStats | null> {
+    const id = assertId(cid);
+    const q = assertId(qid);
+    return this.once(`qs:${id}:${q}`, async () => {
+      try {
+        const r = await canvasGet<{ quiz_statistics?: QuizStats[] }>(`/api/v1/courses/${id}/quizzes/${q}/statistics`);
+        return r?.quiz_statistics?.[0] ?? null;
+      } catch {
+        return null; // too many submissions for Canvas to summarize, or no access
+      }
+    });
+  }
+
+  async readiness(courses: TeacherCourse[]): Promise<Loaded<{ blank: AssignmentCount[]; hidden: AssignmentCount[] }>> {
+    const failed: TeacherCourse[] = [];
+    let partial = false;
+    const parts = await mapLimit(courses, PARALLEL, async (c) => {
+      try {
+        const m = await this.missing(c);
+        partial ||= m.partial;
+        return { blank: blankGrades(c, m.assignments, m.all, this.now()), hidden: notPosted(c, m.assignments, m.all) };
+      } catch {
+        failed.push(c);
+        return { blank: [], hidden: [] };
+      }
+    });
+    return { value: { blank: parts.flatMap((p) => p.blank), hidden: parts.flatMap((p) => p.hidden) }, failed, partial };
+  }
+
+  async snapshots(courses: TeacherCourse[]): Promise<Loaded<Snapshot[]>> {
+    const failed: TeacherCourse[] = [];
+    const out = await mapLimit(courses, PARALLEL, async (c) => {
+      try {
+        const [e, s] = await Promise.all([this.enrollments(c.id), this.sections(c.id).catch(() => [] as CanvasSection[])]);
+        return [snapshot(c, e, s, this.now())];
+      } catch {
+        failed.push(c);
+        return [];
+      }
+    });
+    return { value: out.flat(), failed, partial: false };
+  }
+
+  async turnIns(courses: TeacherCourse[]): Promise<Loaded<TurnIn[]>> {
+    const failed: TeacherCourse[] = [];
+    const out = await mapLimit(courses, PARALLEL, async (c) => {
+      try {
+        const [a, users] = await Promise.all([this.assignments(c.id), this.users(c.id)]);
+        const ids = dueSoonIds(a, this.now());
+        if (!ids.length) return [];
+        const subs = this.activeOnly(await this.subsFor(c.id, ids, 'soon'), users);
+        return turnIns(c, a, subs, users.length, this.now());
+      } catch {
+        failed.push(c);
+        return [];
+      }
+    });
+    return { value: out.flat(), failed, partial: false };
+  }
+
+  async results(courses: TeacherCourse[], days = 14): Promise<Loaded<Result[]>> {
+    const failed: TeacherCourse[] = [];
+    const out = await mapLimit(courses, PARALLEL, async (c) => {
+      try {
+        const [a, users] = await Promise.all([this.assignments(c.id), this.users(c.id)]);
+        const ids = recentIds(a, this.now(), days);
+        if (!ids.length) return [];
+        const subs = this.activeOnly(await this.subsFor(c.id, ids, 'res'), users);
+        const list = results(c, a, subs, this.now(), days);
+        for (const r of list.slice(0, 6)) if (r.quizId) r.hardest = hardest(await this.quizStats(c.id, r.quizId));
+        return list;
+      } catch {
+        failed.push(c);
+        return [];
+      }
+    });
+    return { value: out.flat().sort((x, y) => (y.dueAt?.getTime() ?? 0) - (x.dueAt?.getTime() ?? 0)), failed, partial: false };
+  }
+
+  /* 1.5 widget: the latest Canvas (classic) quiz graded in the last 14 days,
+     with every question's share of students who got it right, in question
+     order. When there's no classic quiz, the latest New Quiz (its question
+     data lives in its Reports, which Canvas doesn't share), else null. */
+  async quizCheck(courses: TeacherCourse[]): Promise<Loaded<{ result: Result; questions: Array<{ position: number; text: string; correct: number }> } | null>> {
+    const r = await this.results(courses);
+    const quiz = r.value.find((x) => x.quizId);
+    if (!quiz) {
+      const nq = r.value.find((x) => x.newQuiz);
+      return { value: nq ? { result: nq, questions: [] } : null, failed: r.failed, partial: false };
+    }
+    const stats = await this.quizStats(quiz.course.id, quiz.quizId!);
+    const questions = hardest(stats, 500).sort((a, b) => a.position - b.position);
+    return { value: { result: quiz, questions }, failed: r.failed, partial: false };
+  }
+
+  /* 1.5 widget: missing assignments in each class (active students only). */
+  async missingByClass(courses: TeacherCourse[]): Promise<Loaded<Array<{ course: TeacherCourse; missing: number; students: number }>>> {
+    const failed: TeacherCourse[] = [];
+    let partial = false;
+    const out = await mapLimit(courses, PARALLEL, async (c) => {
+      try {
+        const m = await this.missing(c);
+        partial ||= m.partial;
+        const active = new Set(m.users.map((u) => String(u.id)));
+        const subs = m.submissions.filter((x) => active.has(String(x.user_id)));
+        return [{ course: c, missing: subs.length, students: new Set(subs.map((x) => String(x.user_id))).size }];
+      } catch {
+        failed.push(c);
+        return [];
+      }
+    });
+    return { value: out.flat(), failed, partial };
+  }
+
   /* Grading coming in over the next 14 days (see buildForecast). */
-  async forecast(courses: TeacherCourse[]): Promise<Loaded<ForecastDay[]>> {
+  async forecast(courses: TeacherCourse[], days = 14): Promise<Loaded<ForecastDay[]>> {
     const failed: TeacherCourse[] = [];
     const data = await mapLimit(courses, PARALLEL, async (c) => {
       try {
@@ -308,19 +473,20 @@ export class Loader {
         return { course: c, assignments: [], students: 0 };
       }
     });
-    return { value: buildForecast(data, this.now()), failed, partial: false };
+    return { value: buildForecast(data, this.now(), days), failed, partial: false };
   }
 
-  async week(courses: TeacherCourse[]): Promise<Loaded<WeekDay[]>> {
+  async week(courses: TeacherCourse[], days = 7): Promise<Loaded<WeekDay[]>> {
     const failed: TeacherCourse[] = [];
     const data = await mapLimit(courses, PARALLEL, async (c) => {
       try {
-        return { course: c, assignments: await this.assignments(c.id) };
+        const [assignments, groups] = await Promise.all([this.assignments(c.id), this.groups(c.id).catch(() => undefined)]);
+        return { course: c, assignments, groups };
       } catch {
         failed.push(c);
         return { course: c, assignments: [] };
       }
     });
-    return { value: buildWeek(data, this.now()), failed, partial: false };
+    return { value: buildWeek(data, this.now(), days), failed, partial: false };
   }
 }

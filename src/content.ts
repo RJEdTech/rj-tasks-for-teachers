@@ -15,6 +15,9 @@ import { Panel } from './ui/panel';
 import { isStudentView, loadOwner, ownedKey } from './lib/acting';
 import { SidebarCard, cardSlot, inSlot, isShown, clearCardCache, moveTodoUp } from './ui/card';
 import { isOff, onOffChanged } from './lib/onOff';
+import { DashCards } from './ui/dashCards';
+import { CardLook } from './ui/cardLook';
+import { Widgets } from './ui/widgets';
 
 const ROLE_KEY = 'rjtt-teaches-v2'; // sessionStorage: {v: 0|1, t} per filter, this tab only
 const ROLE_TTL_MS = 60 * 60 * 1000; // re-check hourly, so a new semester shows up without closing the tab
@@ -104,6 +107,20 @@ function sendBadge(n: number | null): void {
   }
 }
 
+/* 1.5: Canvas's school logo at the top of the right sidebar can be hidden in
+   Settings, so My Classes sits at the top (Jason, Dec 2). Comes back at once
+   when the setting is turned on or RJ Tasks is switched off. */
+const LOGO_CLASS = 'rjtt-no-logo';
+export function applyLogo(show: boolean, off: boolean): void {
+  if (!document.getElementById('rjtt-logo-style')) {
+    const st = document.createElement('style');
+    st.id = 'rjtt-logo-style';
+    st.textContent = `html.${LOGO_CLASS} #right-side .ic-sidebar-logo { display: none !important; }`;
+    (document.head || document.documentElement).appendChild(st);
+  }
+  document.documentElement.classList.toggle(LOGO_CLASS, !show && !off);
+}
+
 export async function start(): Promise<{ panel: Panel; card: SidebarCard | null } | null> {
   if (!onAllowedOrigin() || window.top !== window) return null;
   // Student View isn't a teacher's view, and the button would cover Leave Student View.
@@ -118,8 +135,13 @@ export async function start(): Promise<{ panel: Panel; card: SidebarCard | null 
 
   const path = window.location.pathname;
   const courseId = courseIdFromPath(path);
+  let isOffNow = false;
+  applyLogo(settings.showSchoolLogo, false);
   const loader = new Loader();
   let card: SidebarCard | null = null;
+  let dash: DashCards | null = null;
+  let look: CardLook | null = null;
+  let widgets: Widgets | null = null;
 
   const setBadge = (n: number | null) => {
     panel.setBadge(n);
@@ -140,12 +162,30 @@ export async function start(): Promise<{ panel: Panel; card: SidebarCard | null 
       }
     },
     onClosed: () => card?.focusLast(),
-    onDataChanged: () => card?.refresh(),
+    onDataChanged: () => {
+      card?.refresh();
+      dash?.refresh();
+      widgets?.refresh();
+    },
   });
   document.documentElement.appendChild(panel.host);
 
   // The sidebar card, on the Dashboard and on home pages of this semester's classes.
   const kind = cardKind(path);
+
+  // 1.5: counts and due next on each class card on the Dashboard.
+  if (kind === 'dashboard') {
+    dash = new DashCards({
+      loader,
+      settings,
+      onOpen: (tab, id) => void panel.openAt(tab, id),
+    });
+    dash.start();
+    look = new CardLook(settings);
+    look.start();
+    widgets = new Widgets({ loader, settings, onOpen: (tab) => void panel.openAt(tab, 'all') });
+    widgets.start();
+  }
   if (kind) {
     let wanted = kind === 'dashboard';
     if (kind === 'course') {
@@ -228,6 +268,10 @@ export async function start(): Promise<{ panel: Panel; card: SidebarCard | null 
     panel.updateSettings(s);
     if (reload) clearCardCache();
     card?.updateSettings(s); // reloads only if something it shows changed
+    dash?.updateSettings(s);
+    applyLogo(s.showSchoolLogo, isOffNow);
+    look?.updateSettings(s);
+    widgets?.updateSettings(s);
     if (reload) showCachedBadge();
     placeButton();
   });
@@ -250,6 +294,11 @@ export async function start(): Promise<{ panel: Panel; card: SidebarCard | null 
       if (off) host.style.setProperty('display', 'none', 'important');
       else host.style.removeProperty('display');
     }
+    dash?.setOff(off);
+    isOffNow = off;
+    applyLogo(settings.showSchoolLogo, off);
+    look?.setOff(off);
+    widgets?.setOff(off);
     if (!off) {
       placeButton();
       showCachedBadge();

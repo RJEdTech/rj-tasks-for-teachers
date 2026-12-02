@@ -15,6 +15,7 @@ import { formatDayTime } from '../lib/dates';
 import { CSS } from './styles';
 import { append, clear, h, plural } from './dom';
 import { checkupView, failedNote, forecastView, gradingView, studentsView, weekView } from './views';
+import { GRADES_CSS, gradesView } from './gradesView';
 
 /* 'closed' in the shipped build; the test build uses 'open' so Playwright can see inside. */
 declare const SHADOW_MODE: 'open' | 'closed';
@@ -24,6 +25,7 @@ export const TAB_LABELS: Record<Tab, string> = {
   grade: 'To grade',
   checkup: 'Check-up',
   students: 'Students',
+  grades: 'Grades',
   week: 'Week',
 };
 
@@ -102,11 +104,11 @@ export class Panel {
   private applyStyles(): void {
     try {
       const sheet = new CSSStyleSheet();
-      sheet.replaceSync(CSS);
+      sheet.replaceSync(CSS + GRADES_CSS);
       this.root.adoptedStyleSheets = [sheet];
     } catch {
       const style = document.createElement('style');
-      style.textContent = CSS;
+      style.textContent = CSS + GRADES_CSS;
       this.root.appendChild(style);
     }
   }
@@ -141,7 +143,8 @@ export class Panel {
       prev.missingThreshold !== s.missingThreshold ||
       prev.hideNames !== s.hideNames ||
       prev.checksOff.join(',') !== s.checksOff.join(',') ||
-      prev.showDayColor !== s.showDayColor
+      prev.showDayColor !== s.showDayColor ||
+      prev.lookAhead !== s.lookAhead
     )
       void this.renderTab();
   }
@@ -187,6 +190,8 @@ export class Panel {
   private build(): void {
     const close = h('button', { class: 'close', type: 'button', 'aria-label': 'Close' }, '✕');
     close.addEventListener('click', () => this.close());
+    const gear = h('button', { class: 'gearbtn', type: 'button', title: 'Settings', 'aria-label': 'RJ Tasks for Teachers settings' }, '⚙');
+    gear.addEventListener('click', () => this.opts.openSettings());
 
     const tabs = h('div', { class: 'tabs', role: 'tablist', 'aria-label': 'Views' });
     this.tabBar = tabs;
@@ -213,7 +218,8 @@ export class Panel {
         'div',
         { class: 'mast' },
         h('div', { class: 'mark', 'aria-hidden': 'true' }, 'RJ'),
-        h('div', {}, h('h2', { id: 'rjtt-title', tabindex: '-1' }, PRODUCT_NAME), h('p', { class: 'tag' }, 'Grading · Check-up · Students · Week')),
+        h('div', {}, h('h2', { id: 'rjtt-title', tabindex: '-1' }, PRODUCT_NAME), h('p', { class: 'tag' }, 'Grading · Check-up · Students · Grades · Week')),
+        gear,
         close
       ),
       h('div', { class: 'scope' }, h('label', { for: 'rjtt-scope' }, 'Show'), h('select', { id: 'rjtt-scope' })),
@@ -364,10 +370,31 @@ export class Panel {
           },
         });
         note = failedNote(r.failed, r.partial);
+      } else if (this.tab === 'grades') {
+        const settle = <T>(p: Promise<{ value: T; failed: TeacherCourse[] }>) => p.then((x) => x).catch(() => null);
+        const [rd, sn, so, rs] = await Promise.all([
+          settle(this.loader.readiness(courses)),
+          settle(this.loader.snapshots(courses)),
+          settle(this.loader.turnIns(courses)),
+          settle(this.loader.results(courses)),
+        ]);
+        content = gradesView(
+          { blank: rd?.value.blank ?? null, hidden: rd?.value.hidden ?? null, snaps: sn?.value ?? null, soon: so?.value ?? null, results: rs?.value ?? null },
+          showCourse,
+          now,
+          this.namesShown,
+          () => {
+            this.namesShown = true;
+            this.renderTab();
+          }
+        );
+        const failed = [...new Set([...(rd?.failed ?? []), ...(sn?.failed ?? []), ...(rs?.failed ?? [])])];
+        note = failedNote(failed, false);
+        this.setCount('grades', (rd?.value.blank.length ?? 0) + (rd?.value.hidden.length ?? 0));
       } else {
         const [r, f, g] = await Promise.all([
-          this.loader.week(courses),
-          this.loader.forecast(courses).catch(() => null),
+          this.loader.week(courses, this.opts.settings.lookAhead),
+          this.loader.forecast(courses, Math.max(14, this.opts.settings.lookAhead)).catch(() => null),
           this.loader.toGrade(courses).catch(() => null),
         ]);
         content = h('div');

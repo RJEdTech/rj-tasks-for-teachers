@@ -1,10 +1,12 @@
+import { WIDGETS } from './widgetList';
+import { ThemeId, asThemeId } from './themes';
 /*
   Settings live in chrome.storage.sync (follows the teacher's Edge profile).
   "Ignored" check-up items are ids only and live in chrome.storage.local.
   No student names or grades are ever written to storage.
 */
-export type Section = 'grade' | 'checkup' | 'students' | 'week';
-export const SECTIONS: Section[] = ['grade', 'checkup', 'students', 'week'];
+export type Section = 'grade' | 'checkup' | 'students' | 'grades' | 'week';
+export const SECTIONS: Section[] = ['grade', 'checkup', 'students', 'grades', 'week'];
 
 /* Saved settings can be old or damaged: keep known sections once each, in
    the saved order, and add any missing ones at the end. */
@@ -28,6 +30,16 @@ export interface Settings {
   cardCollapsed: boolean; // the card's Hide button: just its header shows
   checksOff: string[]; // Check-up rules the teacher turned off
   showDayColor: boolean; // Red/White day line on the card, and on each day of the week
+  showGradesDue: boolean; // 1.5: when the grading period ends and grades are due, on the card
+  cardCounts: boolean; // 1.5: to grade, students missing work and due next on each Dashboard class card
+  cardSize: 'standard' | 'large' | 'xlarge'; // 1.5: Dashboard class card size
+  cardDepth: 'flat' | 'raised' | '3d'; // 1.5: Dashboard class card style
+  cardTheme: ThemeId; // 1.5: curated card colors (same list as RJ Tasks for Students)
+  lookAhead: 7 | 14 | 30; // 1.5: days ahead for the Week tab, Grading coming in (at least 14) and Due next on class cards
+  widgetsOn: boolean; // 1.5: the widget row below the class cards
+  widgetsOff: string[]; // 1.5: widgets turned off one by one
+  showCountdown: boolean; // 1.5: class days left before the next break, by Red and White
+  showSchoolLogo: boolean; // 1.5: Canvas's school logo at the top of the right sidebar
 }
 
 export const DEFAULTS: Settings = {
@@ -42,6 +54,16 @@ export const DEFAULTS: Settings = {
   cardCollapsed: false,
   checksOff: [],
   showDayColor: true,
+  showGradesDue: true,
+  cardCounts: true,
+  cardSize: 'standard',
+  cardDepth: 'flat',
+  cardTheme: 'canvas',
+  lookAhead: 7,
+  widgetsOn: false, // off until a teacher turns them on (Jason, Dec 2, 2026)
+  widgetsOff: [],
+  showCountdown: true,
+  showSchoolLogo: true,
 };
 
 const THRESHOLDS = [1, 2, 3, 4, 5];
@@ -70,6 +92,16 @@ export function clean(raw: unknown): Settings {
       ? r.checksOff.filter((x): x is string => typeof x === 'string' && /^[a-z_]{1,30}$/.test(x)).slice(0, 50)
       : [],
     showDayColor: typeof r.showDayColor === 'boolean' ? r.showDayColor : DEFAULTS.showDayColor,
+    showGradesDue: typeof r.showGradesDue === 'boolean' ? r.showGradesDue : DEFAULTS.showGradesDue,
+    cardCounts: typeof r.cardCounts === 'boolean' ? r.cardCounts : DEFAULTS.cardCounts,
+    cardSize: r.cardSize === 'large' || r.cardSize === 'xlarge' ? r.cardSize : 'standard',
+    cardDepth: r.cardDepth === 'raised' || r.cardDepth === '3d' ? r.cardDepth : 'flat',
+    cardTheme: asThemeId(r.cardTheme),
+    lookAhead: r.lookAhead === 14 || r.lookAhead === 30 ? r.lookAhead : 7,
+    widgetsOn: typeof r.widgetsOn === 'boolean' ? r.widgetsOn : false,
+    showCountdown: typeof r.showCountdown === 'boolean' ? r.showCountdown : true,
+    showSchoolLogo: typeof r.showSchoolLogo === 'boolean' ? r.showSchoolLogo : true,
+    widgetsOff: Array.isArray(r.widgetsOff) ? WIDGETS.map((w) => w.id as string).filter((x) => (r.widgetsOff as unknown[]).includes(x)) : [],
   };
 }
 
