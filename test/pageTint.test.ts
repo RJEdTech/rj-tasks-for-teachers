@@ -53,11 +53,14 @@ describe('page background tints', () => {
     expect(tintFor('soft')?.color).toBe('#f7f7f4');
   });
 
-  it('the CSS only touches Canvas page wrappers, on screen only, never teacher content', () => {
+  it('1.5.1: one even layer over the screen, on screen only, never catching clicks', () => {
     const css = tintCss('#f7f7f4');
     expect(css.startsWith('@media screen')).toBe(true);
-    expect(css).toContain(`html.${TINT_CLASS} #content`);
-    expect(css).not.toMatch(/user_content|img|iframe|video|table|\*/);
+    expect(css).toContain(`html.${TINT_CLASS}::after`);
+    expect(css).toContain('position: fixed');
+    expect(css).toContain('pointer-events: none');
+    expect(css).toContain('mix-blend-mode: multiply');
+    expect(css).not.toMatch(/user_content|img|iframe|video|table/);
   });
 });
 
