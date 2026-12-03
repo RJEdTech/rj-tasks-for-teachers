@@ -3,6 +3,7 @@
   Canvas's page scripts and styles can't reach inside it, and it can't
   restyle Canvas.
 */
+import { watchLang } from '../lib/i18n';
 import { isActingAs } from '../lib/acting';
 import { PD_COURSE_PATH, PRODUCT_NAME } from '../lib/constants';
 import { canvasLink } from '../lib/canvasApi';
@@ -73,6 +74,7 @@ export class Panel {
     this.host = document.createElement('div');
     this.host.setAttribute('data-rjtt', '');
     this.root = this.host.attachShadow({ mode: SHADOW_MODE });
+    watchLang(this.root);
     this.applyStyles();
     this.wrap = h('div', { class: 'wrap' });
     this.root.appendChild(this.wrap);
@@ -297,7 +299,7 @@ export class Panel {
     const sel = this.panel!.querySelector('select') as HTMLSelectElement;
     clear(sel);
     sel.append(h('option', { value: 'all' }, `All my classes (${this.courses.length})`));
-    for (const c of this.courses) sel.append(h('option', { value: c.id }, c.code === c.name ? c.name : `${c.code} · ${c.name}`));
+    for (const c of this.courses) sel.append(h('option', { value: c.id, translate: 'no' }, c.code === c.name ? c.name : `${c.code} · ${c.name}`));
     const cur = this.opts.currentCourseId;
     if (this.scope === 'all' && cur && this.courses.some((c) => c.id === cur)) this.scope = cur;
     if (this.scope !== 'all' && !this.courses.some((c) => c.id === this.scope)) this.scope = 'all';

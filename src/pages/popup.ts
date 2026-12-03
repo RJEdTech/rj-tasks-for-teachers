@@ -1,5 +1,19 @@
 import { FEEDBACK_FORM_URL, HOMEPAGE_URL } from '../lib/constants';
 import { isOff, onOffChanged, setOff } from '../lib/onOff';
+import { loadSettings } from '../lib/settings';
+import { resolveLang, startOnPage } from '../lib/i18n';
+
+// 1.6: the popup in the chosen language.
+void (async () => {
+  const s = await loadSettings();
+  let canvasLang = '';
+  try {
+    canvasLang = String((await chrome.storage.local.get('canvas_lang')).canvas_lang || '');
+  } catch {
+    /* not in an extension context */
+  }
+  startOnPage(resolveLang(s.uiLanguage, canvasLang));
+})();
 
 document.getElementById('open-settings')?.addEventListener('click', () => {
   void chrome.runtime.openOptionsPage();

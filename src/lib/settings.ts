@@ -42,6 +42,7 @@ export interface Settings {
   showSchoolLogo: boolean; // 1.5: Canvas's school logo at the top of the right sidebar
   showSpiritDays: boolean; // 1.5.2: spirit-week dress-up days under the Red/White line
   spiritPrevTheme: ThemeId | ''; // 1.5.2: the theme to go back to after "Try the Winter Spirit look"
+  uiLanguage: 'auto' | 'en' | 'es' | 'fr' | 'zh' | 'la'; // 1.6: RJ Tasks' own words; auto follows Canvas
 }
 
 export const DEFAULTS: Settings = {
@@ -68,6 +69,7 @@ export const DEFAULTS: Settings = {
   showSchoolLogo: true,
   showSpiritDays: true,
   spiritPrevTheme: '',
+  uiLanguage: 'auto',
 };
 
 const THRESHOLDS = [1, 2, 3, 4, 5];
@@ -107,6 +109,7 @@ export function clean(raw: unknown): Settings {
     showSchoolLogo: typeof r.showSchoolLogo === 'boolean' ? r.showSchoolLogo : true,
     showSpiritDays: typeof r.showSpiritDays === 'boolean' ? r.showSpiritDays : true,
     spiritPrevTheme: r.spiritPrevTheme ? asThemeId(r.spiritPrevTheme) : '',
+    uiLanguage: (['en', 'es', 'fr', 'zh', 'la'] as const).find((x) => x === r.uiLanguage) ?? 'auto',
     widgetsOff: Array.isArray(r.widgetsOff) ? WIDGETS.map((w) => w.id as string).filter((x) => (r.widgetsOff as unknown[]).includes(x)) : [],
   };
 }

@@ -28,13 +28,13 @@ export interface GradesData {
 const pd = (path: string, text: string) => h('a', { class: 'btn', href: canvasLink(path, {}), target: '_blank', rel: 'noopener' }, text);
 
 function code(c: TeacherCourse, show: boolean): HTMLElement | null {
-  return show ? h('span', { class: 'code' }, c.code) : null;
+  return show ? h('span', { class: 'code', translate: 'no' }, c.code) : null;
 }
 
 function people(list: Person[], namesShown: boolean, showCourse: boolean): HTMLElement {
   if (!namesShown) return h('span', {});
   const ul = h('ul', { class: 'names' });
-  for (const p of list) ul.append(h('li', {}, showCourse ? `${p.course.code}: ` : '', p.name, h('span', { class: 'meta inline' }, ` · ${p.detail}`)));
+  for (const p of list) ul.append(h('li', {}, showCourse ? `${p.course.code}: ` : '', h('span', { translate: 'no' }, p.name), h('span', { class: 'meta inline' }, ` · ${p.detail}`)));
   return ul;
 }
 
@@ -80,7 +80,7 @@ export function gradesView(d: GradesData, showCourse: boolean, now: Date, namesS
     );
     const ul = h('ul', { class: 'mini' });
     for (const b of blank.slice(0, 12))
-      ul.append(h('li', {}, code(b.course, showCourse), h('a', { href: canvasLink('/courses/:c/gradebook/speed_grader?assignment_id=:a', { c: b.course.id, a: b.assignmentId }) }, b.name), h('span', { class: 'meta inline' }, ` · ${b.n} blank${b.dueAt ? ` · due ${formatDay(b.dueAt)}` : ''}`)));
+      ul.append(h('li', {}, code(b.course, showCourse), h('a', { href: canvasLink('/courses/:c/gradebook/speed_grader?assignment_id=:a', { c: b.course.id, a: b.assignmentId }), translate: 'no' }, b.name), h('span', { class: 'meta inline' }, ` · ${b.n} blank${b.dueAt ? ` · due ${formatDay(b.dueAt)}` : ''}`)));
     if (blank.length > 12) ul.append(h('li', { class: 'meta' }, `${blank.length - 12} more`));
     row.append(ul, h('div', { class: 'actions' }, pd(PD_PAGES.absent, 'Student was absent? (PD)')));
     box.append(row);
@@ -90,7 +90,7 @@ export function gradesView(d: GradesData, showCourse: boolean, now: Date, namesS
     const row = h('div', { class: 'row fix' }, h('span', { class: 'title plain' }, `${plural(n, 'grade')} students can't see yet`), h('span', { class: 'meta' }, 'Graded, but the assignment posts grades manually and these haven’t been posted.'));
     const ul = h('ul', { class: 'mini' });
     for (const x of hidden.slice(0, 12))
-      ul.append(h('li', {}, code(x.course, showCourse), h('a', { href: canvasLink('/courses/:c/gradebook/speed_grader?assignment_id=:a', { c: x.course.id, a: x.assignmentId }) }, x.name), h('span', { class: 'meta inline' }, ` · ${x.n} not posted`)));
+      ul.append(h('li', {}, code(x.course, showCourse), h('a', { href: canvasLink('/courses/:c/gradebook/speed_grader?assignment_id=:a', { c: x.course.id, a: x.assignmentId }), translate: 'no' }, x.name), h('span', { class: 'meta inline' }, ` · ${x.n} not posted`)));
     row.append(ul, h('div', { class: 'actions' }, pd(PD_PAGES.notPosted, 'How to post grades (PD)')));
     box.append(row);
   }
@@ -134,7 +134,7 @@ export function gradesView(d: GradesData, showCourse: boolean, now: Date, namesS
           'li',
           {},
           code(t.course, showCourse),
-          h('a', { href: canvasLink('/courses/:c/assignments/:a', { c: t.course.id, a: t.assignmentId }) }, t.name),
+          h('a', { href: canvasLink('/courses/:c/assignments/:a', { c: t.course.id, a: t.assignmentId }), translate: 'no' }, t.name),
           h('span', { class: 'meta inline' }, ` · ${dayLabel(t.dueAt, now)} · ${t.turnedIn} of ${t.total} turned in (${pct}%)`)
         )
       );
@@ -157,7 +157,7 @@ export function gradesView(d: GradesData, showCourse: boolean, now: Date, namesS
     const c = code(r.course, showCourse);
     if (c) row.append(c);
     row.append(
-      h('a', { class: 'title', href: canvasLink('/courses/:c/assignments/:a', { c: r.course.id, a: r.assignmentId }) }, r.name),
+      h('a', { class: 'title', href: canvasLink('/courses/:c/assignments/:a', { c: r.course.id, a: r.assignmentId }), translate: 'no' }, r.name),
       h('span', { class: 'meta' }, `Average ${r.avg}% · median ${r.median}% · ${Math.round(r.under70 * 100)}% under 70 · ${r.graded} graded${r.dueAt ? ` · due ${formatDay(r.dueAt)}` : ''}`)
     );
     if (r.hardest?.length) {

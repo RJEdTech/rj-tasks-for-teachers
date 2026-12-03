@@ -21,6 +21,7 @@
   Read-only, from the same in-memory Loader as everything else, in a shadow
   root.
 */
+import { watchLang } from '../lib/i18n';
 import { canvasLink } from '../lib/canvasApi';
 import { ownedKey } from '../lib/acting';
 import { Settings } from '../lib/settings';
@@ -155,6 +156,7 @@ export class Widgets {
         this.host = document.createElement('div');
         this.host.id = HOST_ID;
         this.root = this.host.attachShadow({ mode: SHADOW_MODE });
+        watchLang(this.root);
       }
       const first = !this.host.isConnected;
       if (place(this.host) && first) void this.load();
@@ -318,7 +320,7 @@ export class Widgets {
       if (!list.length) return empty();
       const ul = h('ul');
       for (const x of list.slice(0, 4))
-        ul.append(h('li', {}, h('a', { href: canvasLink('/courses/:c/gradebook', { c: x.cid }) }, x.name), h('span', { class: 'small' }, `${x.code} · ${plural(x.n, 'grade')} hidden`)));
+        ul.append(h('li', {}, h('a', { href: canvasLink('/courses/:c/gradebook', { c: x.cid }), translate: 'no' }, x.name), h('span', { class: 'small' }, `${x.code} · ${plural(x.n, 'grade')} hidden`)));
       if (list.length > 4) ul.append(h('li', { class: 'small' }, `and ${list.length - 4} more`));
       return fill(list.length, false, 'grades', ul, h('a', { class: 'small', href: canvasLink(PD_PAGES.notPosted, {}), target: '_blank', rel: 'noopener' }, 'How to post grades (PD)'));
     }
@@ -350,7 +352,7 @@ export class Widgets {
     const pd = (path: string, label: string) => h('a', { class: 'small', href: canvasLink(path, {}), target: '_blank', rel: 'noopener' }, label);
     const pdLinks = h('p', { class: 'links' }, pd(PD_PAGES.quizData, 'Reading quiz data (PD)'), pd(PD_PAGES.fixQuestion, 'Fix or drop a question (PD)'));
     if (!q.name) return fill(null, true, 'grades', h('p', { class: 'quiet' }, 'No quiz or test graded in the last 14 days yet (at least 3 scores needed).'), pdLinks);
-    const title = h('p', { class: 'qtitle' }, h('a', { href: canvasLink('/courses/:c/assignments/:a', { c: q.cid, a: q.aid }) }, q.name), h('span', { class: 'small' }, `${q.code} · average ${q.avg}% · ${q.graded} graded`));
+    const title = h('p', { class: 'qtitle' }, h('a', { href: canvasLink('/courses/:c/assignments/:a', { c: q.cid, a: q.aid }), translate: 'no' }, q.name), h('span', { class: 'small' }, `${q.code} · average ${q.avg}% · ${q.graded} graded`));
     if (!q.qs.length) {
       const how = q.nq
         ? h('p', { class: 'small' }, "It's a New Quiz: its question data is in the quiz. ", h('a', { href: canvasLink('/courses/:c/assignments/:a', { c: q.cid, a: q.aid }) }, 'Open it, then Reports'))

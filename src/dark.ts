@@ -14,6 +14,7 @@
   with this page's address (no query string) filled in. Nothing is sent unless
   the person submits the form.
 */
+import { resolveLang, startOnCanvas, watchLang } from './lib/i18n';
 import { OFF_KEY, onOffChanged } from './lib/onOff';
 
 import { DARK_KEY } from './lib/constants';
@@ -23,6 +24,10 @@ const LIGHT_PAGES_KEY = 'dark_light_pages'; // chrome.storage.local, list of pat
 const MAX_LIGHT_PAGES = 300;
 const HIDE_BAR_KEY = 'rj-dark-bar-hidden'; // sessionStorage, this tab only
 const CLASS_NAME = 'rj-dark-canvas';
+
+/* 1.6: the bar's words follow the language chosen in RJ Tasks settings. */
+const langOf = (saved: unknown) =>
+  resolveLang((saved as { uiLanguage?: string } | undefined)?.uiLanguage, document.documentElement.lang);
 
 const FORM_URL = 'https://forms.cloud.microsoft/Pages/ResponsePage.aspx?id=4SwuQZc-CEClZjjFdYLisQzihhIB-7hPp9L3AOSeJONUMFQ0SlRPSTgwQkJCWDM4SkEzNzFPRFZDUi4u';
 const FORM_CHOICE_ID = 'r72d16c9e6f7c4827b3edbc412f9b16aa';
@@ -151,6 +156,7 @@ function start(): void {
     // stay clear of Canvas's Student View bar
     if (document.body.classList.contains('is-masquerading-or-student-view')) host.style.bottom = '56px';
     root.append(css, box);
+    watchLang(root);
     document.body.appendChild(host);
     bar = host;
   };
@@ -173,7 +179,8 @@ function start(): void {
     }
   };
 
-  chrome.storage.sync.get([DARK_KEY, OFF_KEY, PAGE_BG_KEY], (sync) => {
+  chrome.storage.sync.get([DARK_KEY, OFF_KEY, PAGE_BG_KEY, 'settings'], (sync) => {
+    startOnCanvas(langOf(sync.settings));
     enabled = sync[DARK_KEY] === true;
     tintId = sync[PAGE_BG_KEY] || 'white';
     off = sync[OFF_KEY] === true;
@@ -184,6 +191,7 @@ function start(): void {
     });
   });
   chrome.storage.onChanged.addListener((changes, area) => {
+    if (area === 'sync' && 'settings' in changes) startOnCanvas(langOf(changes.settings.newValue));
     if (area === 'sync' && DARK_KEY in changes) {
       enabled = changes[DARK_KEY].newValue === true;
       update();
