@@ -74,3 +74,22 @@ export function icon(shapes: Shape[], size = 15): SVGSVGElement {
   }
   return svg;
 }
+
+/*
+  1.5.2: small drawings (Winter Spirit Week). SVG elements are made with
+  createElementNS from fixed shapes in ui/spiritArt.ts; only drawing
+  attributes are allowed, never event handlers or links.
+*/
+const DRAW_NS = 'http://www.w3.org/2000/svg';
+const DRAW_ATTR =
+  /^(class|viewBox|width|height|d|points|x|y|x1|x2|y1|y2|cx|cy|r|rx|ry|fill|stroke|stroke-width|stroke-linecap|stroke-linejoin|transform|opacity|preserveAspectRatio|focusable|aria-hidden|data-[a-z-]+)$/;
+
+export function svg(tag: string, attrs: Record<string, string | number> = {}, ...children: (SVGElement | null)[]): SVGElement {
+  const el = document.createElementNS(DRAW_NS, tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (!DRAW_ATTR.test(k)) throw new Error('Refused attribute ' + k);
+    el.setAttribute(k, String(v));
+  }
+  for (const c of children) if (c) el.appendChild(c);
+  return el;
+}

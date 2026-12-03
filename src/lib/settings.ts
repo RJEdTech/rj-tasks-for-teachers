@@ -40,6 +40,8 @@ export interface Settings {
   widgetsOff: string[]; // 1.5: widgets turned off one by one
   showCountdown: boolean; // 1.5: class days left before the next break, by Red and White
   showSchoolLogo: boolean; // 1.5: Canvas's school logo at the top of the right sidebar
+  showSpiritDays: boolean; // 1.5.2: spirit-week dress-up days under the Red/White line
+  spiritPrevTheme: ThemeId | ''; // 1.5.2: the theme to go back to after "Try the Winter Spirit look"
 }
 
 export const DEFAULTS: Settings = {
@@ -64,6 +66,8 @@ export const DEFAULTS: Settings = {
   widgetsOff: [],
   showCountdown: true,
   showSchoolLogo: true,
+  showSpiritDays: true,
+  spiritPrevTheme: '',
 };
 
 const THRESHOLDS = [1, 2, 3, 4, 5];
@@ -101,6 +105,8 @@ export function clean(raw: unknown): Settings {
     widgetsOn: typeof r.widgetsOn === 'boolean' ? r.widgetsOn : false,
     showCountdown: typeof r.showCountdown === 'boolean' ? r.showCountdown : true,
     showSchoolLogo: typeof r.showSchoolLogo === 'boolean' ? r.showSchoolLogo : true,
+    showSpiritDays: typeof r.showSpiritDays === 'boolean' ? r.showSpiritDays : true,
+    spiritPrevTheme: r.spiritPrevTheme ? asThemeId(r.spiritPrevTheme) : '',
     widgetsOff: Array.isArray(r.widgetsOff) ? WIDGETS.map((w) => w.id as string).filter((x) => (r.widgetsOff as unknown[]).includes(x)) : [],
   };
 }

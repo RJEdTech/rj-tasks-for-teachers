@@ -23,6 +23,8 @@ import { GradingRow } from '../data/grading';
 import { WeekDay } from '../data/week';
 import { waitingFor } from '../lib/dates';
 import { DayColor, countdownByColor, dayColor, dayColorLine } from '../lib/rjDays';
+import { spiritLine, spiritStrip } from '../lib/spiritDays';
+import { lights, spiritIcon } from './spiritArt';
 import { gradesDue, gradesDueText, seniorCheck } from '../lib/rjGrading';
 import { CARD_CSS } from './styles';
 import { Shape, append, clear, h, icon, plural } from './dom';
@@ -416,6 +418,8 @@ export class SidebarCard {
     );
     const day = this.dayLine();
     if (day) this.wrap.append(day);
+    const spirit = this.spiritBox();
+    if (spirit) this.wrap.append(spirit);
     const due = this.gradesLine();
     if (due) this.wrap.append(due);
     const left = this.countdownLine();
@@ -521,6 +525,68 @@ export class SidebarCard {
     return h('p', { class: 'dayline' }, h('span', {}, 'Today is a ', pill(today)));
   }
 
+  /* 1.5.2: Winter Spirit Week under the Red/White line, the same box as RJ
+     Tasks for Students 2.2.1 (Jason: "let's do this for the teacher extension
+     too"). Holiday lights, a Mon–Fri strip with a drawing per day (today
+     ringed, the next school day tagged), today's and the next day's theme,
+     the week's events (the 2RW ones matter to 2RW teachers), light snow
+     (none with reduced motion) and "Try the Winter Spirit look", which
+     remembers the teacher's own card theme for "Back to my look". Nothing
+     shows outside an event. Shown even when the card is hidden. */
+  private spiritBox(): HTMLElement | null {
+    if (!this.opts.settings.showSpiritDays) return null;
+    const now = this.now();
+    const line = spiritLine(now);
+    if (!line) return null;
+    const { event, today, next } = line;
+    const box = h('section', { class: 'spirit', 'aria-label': `${event.name}, ${event.dates}` });
+    for (let i = 0; i < 6; i++) box.append(h('span', { class: `snow s${i}`, 'aria-hidden': 'true' }, '❄'));
+    box.append(lights());
+    box.append(h('div', { class: 'spirit-head' }, h('span', { class: 'spirit-name' }, event.name), h('span', { class: 'spirit-dates' }, event.dates)));
+    const strip = h('ol', { class: 'spirit-strip', 'aria-label': "This week's themes" });
+    for (const d of spiritStrip(event, now)) {
+      const li = h(
+        'li',
+        { class: d.when, title: `${d.weekday}: ${d.title}`, 'aria-current': d.when === 'today' ? 'date' : null },
+        d.when === 'today' || d.when === 'next' ? h('span', { class: 'spirit-tag', 'aria-hidden': 'true' }, d.when === 'today' ? 'Today' : 'Next') : null,
+        h('span', { class: 'sr' }, `${d.weekday}: ${d.title}`),
+        h('span', { 'aria-hidden': 'true' }, d.weekday)
+      );
+      const icon = spiritIcon(d.icon);
+      if (icon) li.insertBefore(icon, li.querySelector('.sr'));
+      strip.append(li);
+    }
+    box.append(strip);
+    const dayP = (label: string, d: { title: string; detail: string; required?: boolean }) =>
+      h(
+        'p',
+        { class: 'spirit-day' },
+        `${label}: `,
+        h('b', {}, d.title),
+        d.required ? h('span', { class: 'spirit-req' }, 'Required') : null,
+        h('span', { class: 'spirit-detail' }, d.detail)
+      );
+    if (today) box.append(dayP('Today', today));
+    if (next) box.append(dayP(next.label, next));
+    if (event.extras?.length) box.append(h('ul', { class: 'spirit-extras' }, ...event.extras.map((x) => h('li', {}, x))));
+    if (event.note) box.append(h('p', { class: 'spirit-note' }, event.note));
+    const s = this.opts.settings;
+    const on = s.cardTheme === 'winter_spirit';
+    const btn = h('button', { class: 'spirit-try', type: 'button' }, on ? 'Back to my look' : '🎄 Try the Winter Spirit look');
+    btn.addEventListener('click', () => {
+      const cur = this.opts.settings;
+      const next =
+        cur.cardTheme === 'winter_spirit'
+          ? { ...cur, cardTheme: cur.spiritPrevTheme && cur.spiritPrevTheme !== 'winter_spirit' ? cur.spiritPrevTheme : ('canvas' as const), spiritPrevTheme: '' as const }
+          : { ...cur, spiritPrevTheme: cur.cardTheme, cardTheme: 'winter_spirit' as const };
+      this.opts.settings = next;
+      btn.textContent = next.cardTheme === 'winter_spirit' ? 'Back to my look' : '🎄 Try the Winter Spirit look';
+      void saveSettings(next);
+    });
+    box.append(btn);
+    return box;
+  }
+
   /* "3rd grading period ends Fri, Dec 18 (in 16 days) · Grades due Wed,
      Jan 6", from the table inside the extension (lib/rjGrading.ts). Once
      the grading period ends it counts down to the grades due date, in red
@@ -558,12 +624,14 @@ export class SidebarCard {
   private message(msg: string): void {
     const head = this.wrap.querySelector('.head');
     const day = this.wrap.querySelector('.dayline');
+    const spirit = this.wrap.querySelector('.spirit');
     const due = this.wrap.querySelector('.gdue');
     const left = this.wrap.querySelector('.left');
     clear(this.wrap);
     this.sections.clear();
     if (head) this.wrap.append(head);
     if (day) this.wrap.append(day);
+    if (spirit) this.wrap.append(spirit);
     if (due) this.wrap.append(due);
     if (left) this.wrap.append(left);
     this.wrap.append(h('p', { class: 'muted pad' }, msg));

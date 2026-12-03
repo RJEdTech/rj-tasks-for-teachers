@@ -58,6 +58,10 @@ async function init(): Promise<void> {
   days.checked = settings.showDayColor;
   days.addEventListener('change', () => void save({ ...settings, showDayColor: days.checked }));
 
+  const spirit = document.getElementById('showSpiritDays') as HTMLInputElement;
+  spirit.checked = settings.showSpiritDays;
+  spirit.addEventListener('change', () => void save({ ...settings, showSpiritDays: spirit.checked }));
+
   const left = document.getElementById('showCountdown') as HTMLInputElement;
   left.checked = settings.showCountdown;
   left.addEventListener('change', () => void save({ ...settings, showCountdown: left.checked }));
@@ -148,6 +152,7 @@ async function init(): Promise<void> {
     set('showDayColor', s.showDayColor);
     set('showGradesDue', s.showGradesDue);
     set('showCountdown', s.showCountdown);
+    set('showSpiritDays', s.showSpiritDays);
     set('showSchoolLogo', s.showSchoolLogo);
     set('cardCounts', s.cardCounts);
     renderLook();
