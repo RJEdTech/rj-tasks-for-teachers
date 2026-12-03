@@ -1,12 +1,15 @@
 /*
-  Page background (1.5, same as RJ Tasks for Students 2.1; keep the two files the same): off unless chosen in Settings.
+  RJ Tasks for Students 2.1: page background (off unless chosen in Settings).
+  2.2: card washes (washFor, inkOn). Same file as RJ Tasks for Teachers
+  (src/lib/pageTint.ts there); keep the two the same.
 
-  A very light tint behind Canvas pages, to take the glare off pure white.
-  Jason (Dec 1): only backgrounds that never get in the way of what teachers
-  post, so it always appears exactly the way they made it.
-
-  - Only Canvas's own page wrappers get the tint. Anything a teacher colored
-    (text, tables, boxes) and every image keeps its own colors.
+  A very light tint over Canvas pages, to take the glare off pure white.
+  2.2 (Jason, Dec 2): one even layer over the whole screen, like Windows
+  Night light (a fixed layer that multiplies, so white becomes the tint and
+  dark text stays dark). The 2.1 way tinted Canvas's page wrappers one by one,
+  and every white panel it missed (toolbars, lists, the editor, the calendar)
+  showed as a seam ("janky"). Teacher images and colors warm very slightly,
+  the same way they do under Night light.
   - Every tint keeps at least 93% of the contrast any color has on white
     (MIN_KEPT), checked in tests/rj/pageTint.unit.test.ts; a tint that fails
     can't ship.
@@ -60,7 +63,9 @@ export function contrastKept(tint: string): number {
 }
 
 function hexOf(n: number[]): string {
-  return '#' + n.map((x) => Math.round(x).toString(16).padStart(2, '0')).join('');
+  return (
+    '#' + n.map((x) => Math.round(x).toString(16).padStart(2, '0')).join('')
+  );
 }
 
 function rgbOf(hex: string): number[] {
@@ -101,33 +106,11 @@ export function tintFor(id: unknown): Tint | null {
   return t && t.id !== 'white' ? t : null;
 }
 
-/* Canvas's own page wrappers (not teacher content). */
-const WRAPPERS = [
-  'body',
-  '#application',
-  '#wrapper',
-  '#main',
-  '#not_right_side',
-  '#content-wrapper',
-  '#content',
-  '#left-side',
-  '#right-side-wrapper',
-  '#right-side',
-  '.ic-Layout-wrapper',
-  '.ic-Layout-columns',
-  '.ic-Layout-contentWrapper',
-  '.ic-Layout-contentMain',
-  '.ic-app-main-content',
-  '.ic-app-nav-toggle-and-crumbs',
-  // Canvas's sticky Dashboard title bar and "Published Courses" headings (white at 95%)
-  '.ic-Dashboard-header__layout',
-  '.ic-DashboardCard__box__header',
-];
-
+/* One even layer over everything on screen (2.2). It never takes clicks,
+   never prints, and sits above Canvas so nothing is missed. */
 export function tintCss(color: string): string {
-  const sel = WRAPPERS.map((w) => `html.${TINT_CLASS} ${w}`).join(',\n');
   return `@media screen {
-html.${TINT_CLASS} { background-color: ${color} !important; --rjtt-tint: ${color}; }
-${sel} { background-color: ${color} !important; }
+html.${TINT_CLASS} { --rjtt-tint: ${color}; }
+html.${TINT_CLASS}::after { content: ''; position: fixed; inset: 0; z-index: 2147483647; pointer-events: none; background: ${color}; mix-blend-mode: multiply; }
 }`;
 }

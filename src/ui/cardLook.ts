@@ -22,7 +22,7 @@
 import { Settings } from '../lib/settings';
 import { cardLook } from '../lib/themes';
 import { DARK_KEY } from '../lib/constants';
-import { PAGE_BG_KEY, inkOn, tintFor, washFor } from '../lib/pageTint';
+import { inkOn, washFor } from '../lib/pageTint';
 
 const STYLE_ID = 'rjtt-card-look';
 const DARK = 'rj-dark-canvas'; // set by dark.ts
@@ -45,8 +45,8 @@ html.${DARK} { --rjtt-sh: 255, 255, 255; --rjtt-hi: 0, 0, 0; }
 ${C}.${THEMED} ${C}__header_hero, ${C}.${THEMED} ${C}__header-button-bg { background-color: var(--rjtt-fill) !important; }
 ${C}.${THEMED} ${C}__header-button { color: var(--rjtt-icon) !important; }
 ${C}.${THEMED} ${C}__header-title, ${C}.${THEMED} ${C}__header-title * { color: var(--rjtt-ink) !important; }
-/* a band of the theme color under the card top, so it shows on cards with a course picture too (the picture itself is never covered) */
-${C}.${THEMED} ${C}__header_content { border-top: 5px solid var(--rjtt-fill) !important; }
+/* a band of the theme color under the card top, only on cards with a teacher's picture (the picture itself is never covered); plain cards already show the color */
+${C}.${THEMED}:has(${C}__header_image) ${C}__header_content { border-top: 5px solid var(--rjtt-fill) !important; }
 
 /* card bodies follow the page background, with a wash of the card's theme color */
 ${C}.${WASHED}, ${C}.${WASHED} ${C}__header_content { background-color: var(--rjtt-card) !important; }
@@ -137,7 +137,6 @@ export class CardLook {
   }
 
   private dark = false;
-  private tint: string | null = null;
   private timer: number | undefined;
 
   updateSettings(s: Settings): void {
@@ -153,16 +152,14 @@ export class CardLook {
   /* Dark mode changes which icon color reads best on each theme color. */
   watchDark(): void {
     try {
-      chrome.storage.sync.get([DARK_KEY, PAGE_BG_KEY], (r) => {
+      chrome.storage.sync.get([DARK_KEY], (r) => {
         this.dark = r[DARK_KEY] === true;
-        this.tint = tintFor(r[PAGE_BG_KEY])?.color ?? null;
         this.paint();
       });
       chrome.storage.onChanged.addListener((c, area) => {
         if (area !== 'sync') return;
         if (DARK_KEY in c) this.dark = c[DARK_KEY].newValue === true;
-        if (PAGE_BG_KEY in c) this.tint = tintFor(c[PAGE_BG_KEY].newValue)?.color ?? null;
-        if (DARK_KEY in c || PAGE_BG_KEY in c) this.paint();
+        if (DARK_KEY in c) this.paint();
       });
     } catch {
       /* tests */
@@ -186,7 +183,9 @@ export class CardLook {
     const theme = this.off ? 'canvas' : this.settings.cardTheme;
     // Light mode only: dark mode flips the page and wins over backgrounds.
     const darkShown = document.documentElement.classList.contains(DARK);
-    const base = !this.off && !darkShown ? this.tint : null;
+    // 1.5.1: the page background is one even layer over the whole screen
+    // (lib/pageTint.ts), which tints the cards too, so washes start from white.
+    const base: string | null = null;
     document.querySelectorAll<HTMLElement>('.ic-DashboardCard').forEach((card, i) => {
       const look = cardLook(theme, i, this.dark);
       const wash = !this.off && !darkShown && (look || base) ? (look ? washFor(base ?? '#ffffff', look.fill) : base) : null;
