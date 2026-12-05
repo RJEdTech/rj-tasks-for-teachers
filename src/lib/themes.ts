@@ -39,6 +39,7 @@ export const THEME_IDS = [
   'ocean',
   'forest',
   'midnight',
+  'winter_spirit',
   'high_contrast',
 ] as const;
 export type ThemeId = (typeof THEME_IDS)[number];
@@ -144,6 +145,23 @@ export const THEMES: Record<ThemeId, Theme> = {
       '#134e4a',
       '#422006',
       '#1f2937',
+    ],
+  },
+  /* 2.2.1 / Teachers 1.5.2, for Winter Spirit Week (Kingston Smetana's idea):
+     Santa red, elf green, snow, silver and gold. Same readability checks as
+     every theme. */
+  winter_spirit: {
+    id: 'winter_spirit',
+    name: 'Winter Spirit',
+    hint: 'Santa red, elf green, snow, silver and gold.',
+    swatches: [
+      '#b3122e',
+      '#1b6b3a',
+      '#dfe9f3',
+      '#a37b12',
+      '#7a0f1f',
+      '#8fb8a0',
+      '#9aa3ad',
     ],
   },
   high_contrast: {

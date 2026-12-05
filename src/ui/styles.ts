@@ -220,6 +220,35 @@ button { font: inherit; color: inherit; }
 .day-pill { display: inline-block; padding: 0 7px; border-radius: 999px; font-size: 12px; line-height: 18px; font-weight: 700; white-space: nowrap; }
 .day-pill.red { color: #9b0d26; background: #fdecef; border: 1px solid #e8a3b0; }
 .day-pill.white { color: var(--ink); background: #fff; border: 1px solid #c7cdd1; }
+.spirit { position: relative; overflow: hidden; margin: 8px 0 2px; padding: 0 10px 9px; border-radius: 10px; font-size: 12px; line-height: 17px; color: var(--ink); background: linear-gradient(180deg, #fff6f6 0%, #f3faf5 100%); border: 1px solid #e4c9cc; }
+.spirit .lights { display: block; margin: 0 -10px; width: calc(100% + 20px); }
+.spirit .bulb { animation: rjtwinkle 1.6s ease-in-out infinite alternate; }
+.spirit .bulb.b1 { animation-delay: .4s; } .spirit .bulb.b2 { animation-delay: .8s; } .spirit .bulb.b3 { animation-delay: 1.2s; }
+@keyframes rjtwinkle { from { opacity: 1; } to { opacity: .45; } }
+.spirit-head { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; margin: 2px 0 6px; }
+.spirit-name { font-weight: 800; font-size: 14px; color: #a50f27; }
+.spirit-dates { font-weight: 700; font-size: 11px; color: #14632f; white-space: nowrap; }
+.spirit-strip { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; margin: 0 0 7px; padding: 0; list-style: none; }
+.spirit-strip li { position: relative; display: flex; flex-direction: column; align-items: center; padding: 4px 0 3px; border-radius: 8px; background: #fff; border: 1px solid #e5e7eb; font-size: 10.5px; font-weight: 700; line-height: 13px; }
+.spirit-strip li.past { opacity: .5; }
+.spirit-strip li.today { border: 2px solid #c8102e; box-shadow: 0 0 0 2px #fde2e4; }
+.spirit-strip li.next { border: 2px dashed #1b7a3e; }
+.spirit-tag { position: absolute; top: -7px; padding: 0 4px; border-radius: 6px; font-size: 8.5px; line-height: 12px; letter-spacing: .03em; text-transform: uppercase; color: #fff; background: #c8102e; }
+.spirit-strip li.next .spirit-tag { background: #1b7a3e; }
+.spirit .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.spirit-day { margin: 3px 0 0; }
+.spirit-detail { display: block; color: #4b5563; }
+.spirit-req { display: inline-block; margin-left: 4px; padding: 0 5px; border-radius: 6px; font-size: 10px; font-weight: 700; color: #8a0f22; background: #fde2e4; }
+.spirit-extras { margin: 6px 0 0; padding: 0 0 0 16px; color: #4b5563; }
+.spirit-note { margin: 5px 0 0; font-size: 11px; color: #6b7280; }
+.spirit-try { margin-top: 7px; padding: 3px 10px; border-radius: 999px; border: 1px solid #1b7a3e; background: #fff; color: #14632f; font: inherit; font-weight: 700; cursor: pointer; }
+.spirit-try:focus-visible { outline: 2px solid #0e68b3; outline-offset: 2px; }
+.spirit .snow { position: absolute; top: -10px; color: #9cc3e6; font-size: 10px; pointer-events: none; opacity: .8; animation: rjsnow linear infinite; }
+.spirit .snow.s0 { left: 8%; animation-duration: 9s; } .spirit .snow.s1 { left: 27%; animation-duration: 12s; animation-delay: 3s; }
+.spirit .snow.s2 { left: 46%; animation-duration: 10s; animation-delay: 6s; } .spirit .snow.s3 { left: 64%; animation-duration: 13s; animation-delay: 1.5s; }
+.spirit .snow.s4 { left: 82%; animation-duration: 11s; animation-delay: 4.5s; } .spirit .snow.s5 { left: 94%; animation-duration: 14s; animation-delay: 8s; }
+@keyframes rjsnow { from { transform: translateY(0) rotate(0deg); } to { transform: translateY(330px) rotate(200deg); } }
+@media (prefers-reduced-motion: reduce) { .spirit .snow { display: none; } .spirit .bulb { animation: none; } }
 .left { margin: 6px 0 0; font-size: 13px; line-height: 17px; color: var(--ink); }
 /* grading period and grades due: red only in the last week before grades are due */
 .gdue { display: flex; flex-direction: column; gap: 1px; margin: 8px 0 0; padding: 6px 8px; border-radius: 4px; background: #f3f4f5; font-size: 13px; line-height: 17px; color: var(--ink); }

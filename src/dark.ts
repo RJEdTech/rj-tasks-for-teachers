@@ -38,7 +38,7 @@ html.${CLASS_NAME} embed, html.${CLASS_NAME} object, html.${CLASS_NAME} canvas {
 html.${CLASS_NAME} img, html.${CLASS_NAME} iframe, html.${CLASS_NAME} embed, html.${CLASS_NAME} object { background: #fff !important; }
 html.${CLASS_NAME} img.equation_image { filter: none !important; background: transparent !important; }
 html.${CLASS_NAME} #header, html.${CLASS_NAME} .ic-app-header, html.${CLASS_NAME} .ic-DashboardCard__header_image,
-html.${CLASS_NAME} [data-rj-dark-bar] { filter: ${FLIP_BACK} !important; }
+html.${CLASS_NAME} [data-rj-dark-bar], html.${CLASS_NAME} [data-rj-keep-colors] { filter: ${FLIP_BACK} !important; }
 html.${CLASS_NAME} #header img, html.${CLASS_NAME} .ic-app-header img { filter: none !important; background: transparent !important; }
 }`;
 
