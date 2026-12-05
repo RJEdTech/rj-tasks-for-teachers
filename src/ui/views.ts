@@ -3,7 +3,7 @@ import { canvasLink } from '../lib/canvasApi';
 import { PD_HELP } from '../lib/constants';
 import { formatDay, formatDayTime, waitingFor, daysBetween } from '../lib/dates';
 import { GradingRow } from '../data/grading';
-import { Issue } from '../data/checkup';
+import { Issue, titleIsName } from '../data/checkup';
 import { StudentRow } from '../data/students';
 import { ForecastDay, WeekDay } from '../data/week';
 import { dayColor } from '../lib/rjDays';
@@ -13,7 +13,7 @@ import { h, plural } from './dom';
 const OLD_DAYS = 7;
 
 function codeChip(c: TeacherCourse, show: boolean): HTMLElement | null {
-  return show ? h('span', { class: 'code' }, c.code) : null;
+  return show ? h('span', { class: 'code', translate: 'no' }, c.code) : null;
 }
 
 export function failedNote(failed: TeacherCourse[], partial: boolean): HTMLElement | null {
@@ -52,7 +52,7 @@ export function gradingView(rows: GradingRow[], showCourse: boolean, now: Date):
         'div',
         { class: old ? 'row old' : 'row' },
         codeChip(r.course, showCourse),
-        h('a', { class: 'title', href }, r.name),
+        h('a', { class: 'title', href, translate: 'no' }, r.name),
         meta,
         h('div', { class: 'actions' }, h('a', { class: 'btn primary', href }, 'Open SpeedGrader'))
       )
@@ -107,7 +107,7 @@ export function checkupView(
           'div',
           { class: `row ${i.severity}`, 'data-rule': i.rule },
           codeChip(i.course, showCourse),
-          h('span', { class: 'title plain' }, i.title),
+          h('span', { class: 'title plain', translate: titleIsName(i.rule) ? 'no' : null }, i.title),
           h('span', { class: 'meta' }, i.detail),
           h(
             'div',
@@ -195,12 +195,12 @@ export function studentsView(opts: {
     }
     const list = h('ul');
     for (const m of r.missing)
-      list.append(h('li', {}, m.name, m.dueAt ? h('span', { class: 'meta' }, `Due ${formatDay(m.dueAt)}`) : null));
+      list.append(h('li', {}, h('span', { translate: 'no' }, m.name), m.dueAt ? h('span', { class: 'meta' }, `Due ${formatDay(m.dueAt)}`) : null));
     box.append(
       h(
         'details',
         { class: 'row' },
-        h('summary', {}, h('span', { class: 'plain' }, r.name), h('span', { class: 'meta' }, `${r.missing.length} missing`)),
+        h('summary', {}, h('span', { class: 'plain', translate: 'no' }, r.name), h('span', { class: 'meta' }, `${r.missing.length} missing`)),
         list,
         h(
           'div',
@@ -258,7 +258,7 @@ export function weekView(days: WeekDay[], showCourse: boolean, now: Date, showDa
             'span',
             {},
             showCourse ? h('span', { class: 'code' }, it.course.code) : null,
-            h('a', { href: canvasLink('/courses/:c/assignments/:a', { c: it.course.id, a: it.assignmentId }) }, it.name),
+            h('a', { href: canvasLink('/courses/:c/assignments/:a', { c: it.course.id, a: it.assignmentId }), translate: 'no' }, it.name),
             it.forWhom ? h('span', { class: 'meta' }, it.forWhom) : null
           ),
           (it.share ?? 0) >= 0.05 && it.scope !== 'some'
@@ -315,7 +315,7 @@ export function forecastView(days: ForecastDay[], courses: TeacherCourse[], wait
     }
     col.append(
       h('div', { class: 'well' }, stack),
-      h('span', { class: 'dl', 'aria-hidden': 'true' }, i === 0 ? 'Today' : LETTER.format(d.date)),
+      h('span', { class: 'dl', 'aria-hidden': 'true', 'data-rj-wd': i === 0 ? null : String(d.date.getDay()) }, i === 0 ? 'Today' : LETTER.format(d.date)),
       h('span', { class: 'sr' }, `${i === 0 ? 'Today' : SHORT_DAY.format(d.date)}: about ${plural(d.total, 'submission')}${parts ? `: ${parts}` : ''}`)
     );
     bars.append(col);

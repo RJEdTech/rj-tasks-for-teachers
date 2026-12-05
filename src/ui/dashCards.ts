@@ -20,6 +20,7 @@
   only), so going back to the Dashboard doesn't ask Canvas again. Nothing is
   kept while acting as another user (ownedKey).
 */
+import { watchLang } from '../lib/i18n';
 import { canvasLink } from '../lib/canvasApi';
 import { ownedKey } from '../lib/acting';
 import { Settings } from '../lib/settings';
@@ -309,6 +310,7 @@ export class DashCards {
       host = document.createElement('div');
       host.setAttribute(HOST_ATTR, id);
       const root = host.attachShadow({ mode: SHADOW_MODE });
+      watchLang(root);
       this.roots.set(host, root);
       card.appendChild(host);
     }
@@ -347,7 +349,7 @@ export class DashCards {
               'li',
               {},
               h('span', { class: label === 'Today' ? 'when today' : 'when' }, label),
-              h('a', { href: canvasLink('/courses/:c/assignments/:a', { c: id, a: item.assignmentId }), title: item.name }, item.name),
+              h('a', { href: canvasLink('/courses/:c/assignments/:a', { c: id, a: item.assignmentId }), title: item.name, translate: 'no' }, item.name),
               this.turnedIn(d, item.assignmentId)
             )
           );

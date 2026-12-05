@@ -1,0 +1,311 @@
+0	Problema con el modo oscuro: algo es difícil de leer o falta
+1	Modo oscuro
+2	Reportarlo
+3	Ocultar este mensaje por ahora
+4	Esta página está en modo claro.
+5	¿Algo difícil de leer?
+6	Volver al modo oscuro
+7	Mostrar esta página en modo claro
+8	Cada tarea en un módulo (RJ Baseline 1)
+9	Política de faltantes activada (RJ Baseline 2)
+10	Algo calificado cada semana (RJ Baseline 3)
+11	Calificación pendiente por 7+ días (RJ Baseline 3)
+12	Sin fecha de entrega
+13	Sin publicar pero con fecha de entrega
+14	Se bloquea antes de la fecha de entrega
+15	Se abre después de la fecha de entrega
+16	Fecha de entrega fuera de este semestre
+17	El total de la rúbrica no coincide con los puntos
+18	Los pesos de los grupos no suman 100%
+19	Pesos de grupos puestos pero desactivados
+20	Vale 0 puntos
+21	Vence a las 12:00 AM
+22	Vence en fin de semana
+23	Trabajo calificado en un grupo de 0%
+24	Muchos más puntos que el resto de su grupo
+25	Marcada para no contar en la nota final
+26	Dos tareas con el mismo nombre
+27	No tiene fecha de entrega, así que no aparecerá en el Por hacer, el calendario ni RJ Tasks de los estudiantes.
+28	Vale 0 puntos, así que no cambiará la nota de nadie.
+29	Pesos de los grupos de tareas
+30	1 tarea fuera de Módulos
+31	La política de faltantes está desactivada
+32	«Aplicar automáticamente la calificación para entregas faltantes» está desactivado. Actívalo en el Libro de calificaciones: Configuración (engranaje) → Políticas de entrega tardía. RJ Baseline 2.
+33	Calificación pendiente por 7+ días
+34	Nada calificado vence esta semana
+35	Nada calificado vence la próxima semana
+36	Tarea
+37	Examen
+38	Foro de discusión
+39	Hoy
+40	Mañana
+41	todavía sin actividad en Canvas
+42	Blanco (Canvas)
+43	Blanco suave
+44	Papel cálido
+45	Gris frío
+46	Rojo
+47	Blanco
+48	Semana de Espíritu de Invierno de RJ
+49	Lunes y de miércoles a viernes: el tema del día o el uniforme de siempre. Martes: uniforme de misa para todos.
+50	Almuerzo: actividades festivas y divertidas cada día
+51	Decoración de puertas de 2RW: se juzga el miércoles
+52	Colecta navideña de 2RW: comida, útiles escolares o regalitos, de lunes a viernes
+53	Blanco total del país de las maravillas invernal
+54	Vístete todo de blanco. Plata, brillos y hielo son un extra.
+55	Uniforme de misa con espíritu navideño
+56	El uniforme de misa es obligatorio para la Misa de la Inmaculada Concepción. Agrega un detalle navideño: corbata, calcetines, joyas o bufanda.
+57	Equipo Santa o Equipo Duende
+58	Vístete de rojo para el Equipo Santa o de verde para el Equipo Duende.
+59	Suéteres navideños
+60	¿Feo o no? Tú decides.
+61	Día de gemelos navideños
+62	Vístete igual que un amigo con ropa navideña.
+63	Colores de Canvas
+64	Los colores de tus clases en Canvas, sin cambios.
+65	RJ clásico
+66	Rojo RJ con colores escolares profundos.
+67	Pastel
+68	Colores suaves y claros.
+69	Neón
+70	Colores brillantes solo en la parte de arriba de las tarjetas.
+71	Atardecer
+72	Naranjas, rosas y morados cálidos.
+73	Océano
+74	Azules y verde azulado.
+75	Bosque
+76	Verdes y tonos tierra.
+77	Medianoche
+78	Colores oscuros y profundos.
+79	Espíritu de invierno
+80	Rojo Santa, verde duende, nieve, plata y oro.
+81	Alto contraste
+82	El contraste más fuerte, para la lectura más fácil.
+83	Revisión de exámenes
+84	Calificaciones por llegar
+85	Promedios de las clases
+86	Trabajo faltante por clase
+87	Calificaciones que los estudiantes no ven
+88	Guardado.
+89	No se pudo guardar. Inténtalo de nuevo.
+90	Orden restablecido: Por calificar, Revisión, Estudiantes, Calificaciones, Semana.
+91	Abre Canvas y haz clic una vez en Mis clases, y tus clases aparecerán aquí. (Si cambias «Solo las clases de este semestre», vuelve a abrir Mis clases para actualizar esta lista).
+92	RJ Baseline
+93	Problemas de configuración (por arreglar)
+94	Vale la pena revisar
+95	Por calificar
+96	Estudiantes
+97	Calificaciones
+98	Semana
+99	Tamaño de Canvas
+100	Grande
+101	Extragrande
+102	Plano
+103	Las tarjetas propias de Canvas
+104	Elevado
+105	Redondeado, sombra suave
+106	Sombra más profunda; se levanta cuando la señalas
+107	Todo
+108	Todas las secciones están apagadas en la configuración de RJ Tasks. Haz clic en Vista completa para verlo todo.
+109	No se pudo conectar con Canvas. Recarga la página para intentarlo de nuevo.
+110	Esta clase está apagada en la configuración de RJ Tasks.
+111	No hay clases este semestre. Las clases que apagaste en Configuración no se incluyen.
+112	Vista completa
+113	Mostrar el resumen de Mis clases
+114	Ocultar el resumen de Mis clases
+115	Mostrar
+116	Ocultar
+117	Configuración de RJ Tasks
+118	Configuración de RJ Tasks for Teachers
+119	Esta clase
+120	Mis clases
+121	Cargando…
+122	Configuración
+123	¿Preguntas?
+124	curso de desarrollo profesional en Canvas
+125	Secciones de Mis clases
+126	Hoy es
+127	Los temas de esta semana
+128	Siguiente
+129	Obligatorio
+130	Volver a mi estilo
+131	🎄 Prueba el estilo Espíritu de invierno
+132	No se pudo cargar. Recarga la página para intentarlo de nuevo.
+133	Nada pendiente. ¡Bien!
+134	No se encontraron problemas de configuración.
+135	Listo: sin notas en blanco, nada sin publicar, nadie por debajo de 60%.
+136	Entregas de cada uno de los próximos 7 días
+137	, un examen o proyecto grande
+138	, examen o proyecto grande
+139	Todo al día
+140	Lo próximo
+141	Antes de entregar las notas
+142	Sin notas en blanco, todo lo calificado está publicado y nadie está por debajo de 60%.
+143	Vencida, sin puntaje y sin nada entregado. Haz clic en la tarea para abrir SpeedGrader y escribe el puntaje, un 0 o Justificado.
+144	¿El estudiante estuvo ausente? (DP)
+145	Calificadas, pero la tarea publica las notas manualmente y estas no se han publicado.
+146	Cómo publicar calificaciones (DP)
+147	Su nota actual en Canvas es F. Las F al final de un periodo de calificaciones afectan la elegibilidad.
+148	Mostrar nombres
+149	Lista para el fin del trimestre (DP)
+150	Entregar notas en myRJ (DP)
+151	Resumen de la clase
+152	No se pudieron cargar las calificaciones de Canvas.
+153	Por sección
+154	Vence en los próximos 2 días: entregado hasta ahora
+155	Los nombres están ocultos por si compartes tu pantalla.
+156	Resultados recientes · últimos 14 días
+157	No se pudieron cargar los resultados recientes.
+158	Todavía no hay nada calificado de los últimos 14 días (se necesitan al menos 3 puntajes).
+159	Preguntas más difíciles
+160	Estadísticas del examen
+161	Abre el examen y luego Informes
+162	SpeedGrader
+163	Cómo leer los datos de tu examen (DP)
+164	Corregir una pregunta después (DP)
+165	Las calificaciones y los promedios son los números actuales de Canvas. Tus calificaciones oficiales son las que entregas en myRJ. El trabajo faltante y el justificado no se incluyen en Resultados recientes.
+166	Cerrar
+167	Vistas
+168	Actualizar
+169	Desarrollo Profesional de Regis Jesuit en Canvas
+170	Calificar · Revisión · Estudiantes · Calificaciones · Semana
+171	Cargando tus clases…
+172	No se pudo conectar con Canvas. Revisa que hayas iniciado sesión y haz clic en Actualizar.
+173	No apareces como profesor de ninguna clase actual de Canvas.
+174	No apareces como profesor de ninguna clase este semestre.
+175	Si te parece un error, revisa en Configuración las clases que apagaste.
+176	No se pudo cargar esto desde Canvas. Haz clic en Actualizar para intentarlo de nuevo.
+177	Lista copiada
+178	No se pudo copiar. Selecciona los nombres.
+179	Algunas listas eran muy largas, así que aquí podrían faltar algunos elementos.
+180	No hay nada por calificar.
+181	Abrir SpeedGrader
+182	Editar tarea
+183	Abrir Módulos
+184	Abrir el Libro de calificaciones
+185	Abrir tareas
+186	Ignorar
+187	Cómo hacerlo (DP)
+188	Por arreglar
+189	Mostrarlos de nuevo
+190	Revisa el RJ Baseline (todo en Módulos, política de faltantes activada, algo calificado cada semana, calificación al día) y descuidos de configuración: fechas de entrega faltantes o fuera del semestre, trabajo sin publicar que ya vence, fechas de apertura y bloqueo, rúbricas y puntos que no coinciden, pesos de grupos, nombres repetidos, y entregas en fin de semana o a las 12:00 AM.
+191	Mínimo de tareas faltantes
+192	Estudiantes con al menos
+193	Ningún estudiante en ese nivel. ¡Bien!
+194	Ocultar nombres
+195	Copiar lista
+196	Abrir calificaciones
+197	Cuenta la marca Faltante de Canvas más cualquier 0 que pusiste en trabajo en línea que nunca se entregó. El trabajo justificado no se cuenta.
+198	Un examen o proyecto grande: 5% o más de la nota de la clase. Los estudiantes ven este día con estrella.
+199	Entregas por día
+200	Estimado a partir de las fechas de entrega y el tamaño de la clase. No incluye los exámenes que Canvas califica por ti ni las extensiones para un solo estudiante. Se marca el inicio de cada semana; los fines de semana van sombreados.
+201	Widgets de RJ Tasks for Teachers
+202	Abrir
+203	Calificaciones actuales de Canvas. Las letras usan la escala de RJ.
+204	Tareas faltantes en este periodo de calificaciones.
+205	Cómo leer los datos del examen (DP)
+206	Corregir o anular una pregunta (DP)
+207	Todavía no hay exámenes calificados en los últimos 14 días (se necesitan al menos 3 puntajes).
+208	Es un New Quiz: sus datos por pregunta están en el examen.
+209	Ábrelo y luego Informes
+210	No hay exámenes de Canvas en los últimos 14 días, así que no hay datos por pregunta.
+211	Vuelve a mirar:
+212	Revisa la clave y la redacción, y si se enseñó. Luego vuelve a enseñarla, recalifícala o anúlala.
+213	Vuelve a enseñar:
+214	Todas las preguntas con 70% o más.
+215	% que acertó
+216	Listo
+217	Los cambios se guardan solos, y las pestañas de Canvas abiertas se actualizan por sí mismas. No hay botón de Guardar. Cuando termines, haz clic en Listo o cierra esta pestaña.
+218	Hazlo tuyo
+219	Tarjeta Mis clases
+220	Revisión
+221	Clases
+222	Mirar hacia adelante
+223	Días Rojos y Blancos, periodos de calificaciones
+224	Modo oscuro, fondo
+225	Dónde aparece
+226	Ayuda
+227	Cómo se ven tus tarjetas de clase y las páginas de Canvas. Haz clic para elegir; cambia enseguida en cada pestaña de Canvas abierta. Solo cambia el marco, nunca nada de lo que tú u otros profesores publican.
+228	Imágenes paso a paso
+229	Colores de las tarjetas
+230	Tamaño de las tarjetas
+231	Estilo de las tarjetas
+232	Fondo de página
+233	Cada color está probado para que se lea bien en modo claro y oscuro. Cada fondo conserva al menos el 93% del contraste de cada color, y los exámenes, SpeedGrader y el Libro de calificaciones siempre quedan en blanco.
+234	La tarjeta en la barra lateral derecha de Canvas y las pestañas de la vista completa siguen este orden. Desmarca una sección para quitarla de la tarjeta; se queda en la vista completa.
+235	Restablecer el orden
+236	Ocultar el resumen de la tarjeta (solo se ve su barra de título)
+237	Igual que el botón Ocultar de la tarjeta. No se carga nada de Canvas hasta que lo vuelvas a mostrar.
+238	Apaga cualquier revisión que no quieras. También puedes hacer clic en Ignorar en un solo elemento.
+239	Activar todas las revisiones
+240	Estudiantes a los que dar seguimiento
+241	Muestra a los estudiantes con al menos esta cantidad de tareas faltantes en este periodo de calificaciones.
+242	Ocultar los nombres de los estudiantes hasta que haga clic en «Mostrar nombres»
+243	Recomendado si alguna vez proyectas o compartes tu pantalla. Los nombres se ocultan otra vez cada vez que se cierra el panel. La tarjeta de la barra lateral nunca muestra nombres.
+244	Solo las clases de este semestre (recomendado)
+245	Tus clases académicas del 1.er o 2.º semestre actual. Se excluyen los cursos de DP, RaiderQuest, clubes, plantillas y espacios de prueba. Desmarca para incluir todos los cursos publicados de Canvas que enseñas.
+246	Desmarca una clase para excluirla también.
+247	Qué tan adelante mirar
+248	7 días
+249	2 semanas
+250	Un mes
+251	Para la vista Semana, Calificaciones por llegar (siempre al menos 2 semanas) y Lo próximo en cada tarjeta de clase. La franja semanal de la barra lateral siempre muestra los próximos 7 días.
+252	Mostrar los Días Rojos y Blancos
+253	En días de clase, la tarjeta Mis clases dice si hoy es Día Rojo o Blanco, y cada día de la semana lleva su etiqueta. Los días vienen del calendario de RJ en myRJ.
+254	Mostrar días de espíritu escolar
+255	Durante una semana de espíritu escolar (como la Semana de Espíritu de Invierno, del 7 al 11 de dic.), la tarjeta Mis clases muestra el tema de vestimenta de cada día y las actividades de la semana debajo del Día Rojo o Blanco.
+256	Mostrar los días de clase que quedan antes del descanso
+257	Cuántos Días Rojos y Blancos quedan antes del próximo descanso (los exámenes cuentan como parte de él), para que puedas repartir lo que falta. Del mismo calendario de RJ.
+258	Mostrar cuándo vencen las calificaciones
+259	La tarjeta Mis clases muestra cuándo termina este periodo de calificaciones y cuándo vencen sus notas en myRJ. Cuando termina, cuenta los días hasta la fecha límite, en rojo la última semana. Las fechas vienen del calendario de RJ en myRJ.
+260	Modo oscuro y fondo de página
+261	Modo oscuro para Canvas
+262	Pone Canvas en oscuro y deja las imágenes y los videos como se hicieron. Los exámenes, SpeedGrader y el Libro de calificaciones quedan claros. Si algo es difícil de leer en una página, usa la barra de abajo para volver esa página al modo claro o reportarlo.
+263	La tarjeta Mis clases está en la barra lateral derecha de Canvas, en tu Tablero (todas tus clases) y en la página de inicio de cada clase (esa clase).
+264	Widgets debajo de las tarjetas de clase
+265	Apagado hasta que lo actives. Una fila en el Tablero entre tus clases publicadas y sin publicar, con lo que la tarjeta Mis clases no muestra: revisión de exámenes, calificaciones por llegar, promedios de las clases, trabajo faltante por clase y calificaciones que los estudiantes no ven. Un widget sin nada que mostrar se oculta solo. Nunca muestra nombres de estudiantes.
+266	Números en cada tarjeta de clase del Tablero
+267	Debajo de cada tarjeta de clase: cuántas entregas esperan calificación, cuántos estudiantes tienen el trabajo faltante indicado arriba y las próximas dos tareas que vencen. Haz clic en un número para abrir esa clase en la vista completa. Solo números, nunca nombres. Se ve en la vista de tarjetas.
+268	Mostrar el logo de la escuela encima de Mis clases
+269	Canvas pone el logo de Regis Jesuit arriba en la barra lateral derecha. Apágalo para subir Mis clases al principio.
+270	Mostrar el botón flotante Mis clases en otras páginas de Canvas
+271	También aparece cuando tu ventana es demasiado estrecha para que Canvas muestre su barra lateral.
+272	Mostrarlo también en SpeedGrader y el Libro de calificaciones
+273	Apagado por defecto para que no tape los controles de calificación.
+274	Ayuda y preguntas
+275	¿Preguntas sobre Canvas? Empieza con el
+276	curso de Desarrollo Profesional de Regis Jesuit
+277	en Canvas.
+278	¿Algo no funciona, o tienes una idea para RJ Tasks for Teachers?
+279	Usa el formulario de comentarios
+280	(hay que iniciar sesión en RJ). Una captura de pantalla ayuda con los errores.
+281	RJ Tasks for Teachers lee tus clases de Canvas en tu navegador y nunca cambia nada allí. No se envía nada a ningún otro lugar.
+282	Privacidad y ayuda
+283	Para el Canvas de Regis Jesuit
+284	RJ Tasks está
+285	en
+286	Está apagado, así que Canvas se ve como sin él. Tu configuración está guardada. Vuelve a encenderlo aquí cuando quieras.
+287	Abre tu Tablero de Canvas y usa la tarjeta
+288	arriba en la barra lateral derecha. En otras páginas, haz clic en
+289	en la esquina inferior derecha.
+290	Abrir Canvas
+291	Reportar un error o pedir una función
+292	Solo lectura: nunca cambia nada en Canvas.
+293	Aproximadamente
+294	Secciones de la configuración
+295	Las traducciones son borradores. Si dominas el idioma y algo suena mal, envía una corrección con el formulario de comentarios en Ayuda.
+296	El idioma de RJ Tasks: esta página, la tarjeta Mis clases, la vista completa y los widgets. Los nombres y todo lo que tú o tus estudiantes escribieron en Canvas siempre quedan como se escribieron.
+297	Usa el idioma que elegiste en Canvas (Cuenta, Configuración, Idioma). Nunca se elige el latín por ti.
+298	Para practicar: latín, como se enseña en RJ.
+299	Seguir a Canvas
+300	Borrador
+301	Idioma
+302	desactivado
+303	3D
+304	todavía sin notas
+305	faltantes hasta ahora en este curso.
+306	1 o más faltantes
+307	2 o más faltantes
+308	3 o más faltantes (recomendado)
+309	4 o más faltantes
+310	5 o más faltantes

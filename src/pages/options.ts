@@ -6,6 +6,44 @@ import { DARK_KEY } from '../dark';
 import { THEMES, THEME_IDS, ThemeId } from '../lib/themes';
 import { PAGE_BG_KEY, TINTS } from '../lib/pageTint';
 import { WIDGETS } from '../lib/widgetList';
+import { LANG_NAMES, LangChoice, htmlLang, resolveLang, startOnPage } from '../lib/i18n';
+
+/* 1.6: Canvas's language, saved by the content script ("Follow Canvas"). */
+let canvasLang = '';
+const LANG_CHOICES: LangChoice[] = ['auto', 'en', 'es', 'fr', 'zh', 'la'];
+const LANG_HINT: Partial<Record<LangChoice, string>> = {
+  auto: 'Uses the language you picked in Canvas (Account, Settings, Language). Latin is never picked for you.',
+  la: 'For practice: Latin, as RJ teaches it.',
+};
+
+function applyLang(): void {
+  startOnPage(resolveLang(settings.uiLanguage, canvasLang));
+}
+
+function renderLang(): void {
+  const box = document.getElementById('langList');
+  if (!box) return;
+  clear(box);
+  for (const c of LANG_CHOICES) {
+    const input = h('input', { type: 'radio', name: 'uiLanguage', value: c }) as HTMLInputElement;
+    input.checked = settings.uiLanguage === c;
+    input.addEventListener('change', () => void save({ ...settings, uiLanguage: c }).then(applyLang));
+    const native = c === 'auto' ? 'Follow Canvas' : LANG_NAMES[c];
+    box.append(
+      h(
+        'label',
+        { class: 'lang' },
+        input,
+        ' ',
+        h('span', {},
+          c === 'auto' ? h('span', {}, native) : h('span', { translate: 'no', lang: htmlLang(c) }, native),
+          c !== 'auto' && c !== 'en' ? h('span', { class: 'draft' }, 'Draft') : null,
+          LANG_HINT[c] ? h('span', { class: 'help block' }, LANG_HINT[c]!) : null
+        )
+      )
+    );
+  }
+}
 
 let settings: Settings;
 const saved = document.getElementById('saved')!;
@@ -25,6 +63,13 @@ async function save(next: Settings): Promise<void> {
 
 async function init(): Promise<void> {
   settings = await loadSettings();
+  try {
+    canvasLang = String((await chrome.storage.local.get('canvas_lang')).canvas_lang || '');
+  } catch {
+    canvasLang = '';
+  }
+  renderLang();
+  applyLang();
 
   const th = document.getElementById('threshold')!;
   for (const n of [1, 2, 3, 4, 5]) {
@@ -156,6 +201,8 @@ async function init(): Promise<void> {
     set('showSchoolLogo', s.showSchoolLogo);
     set('cardCounts', s.cardCounts);
     renderLook();
+    renderLang();
+    applyLang();
     (document.getElementById('lookAhead') as HTMLSelectElement).value = String(s.lookAhead);
     set('widgetsOn', s.widgetsOn);
     renderWidgets();

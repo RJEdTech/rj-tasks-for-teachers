@@ -1,0 +1,311 @@
+0	Problème de mode sombre : quelque chose est difficile à lire ou manque
+1	Mode sombre
+2	Le signaler
+3	Masquer ce message pour l’instant
+4	Cette page est en mode clair.
+5	Quelque chose de difficile à lire ?
+6	Revenir au mode sombre
+7	Afficher cette page en mode clair
+8	Chaque devoir dans un module (RJ Baseline 1)
+9	Règle des travaux manquants activée (RJ Baseline 2)
+10	Un élément noté chaque semaine (RJ Baseline 3)
+11	Correction en attente depuis 7+ jours (RJ Baseline 3)
+12	Pas de date limite
+13	Non publié mais à rendre
+14	Se verrouille avant la date limite
+15	S’ouvre après la date limite
+16	Date limite hors de ce semestre
+17	Le total de la grille ne correspond pas aux points
+18	Les pondérations des groupes ne font pas 100 %
+19	Pondérations définies mais désactivées
+20	Vaut 0 point
+21	À rendre à 12:00 AM
+22	À rendre un week-end
+23	Travail noté dans un groupe à 0 %
+24	Bien plus de points que le reste de son groupe
+25	Réglé pour ne pas compter dans la note finale
+26	Deux devoirs avec le même nom
+27	Pas de date limite, donc il n’apparaîtra pas dans la liste À faire, le calendrier ou RJ Tasks des élèves.
+28	Vaut 0 point, donc il ne changera la note de personne.
+29	Pondérations des groupes de devoirs
+30	1 devoir hors des Modules
+31	La règle des travaux manquants est désactivée
+32	« Appliquer automatiquement une note pour les remises manquantes » est désactivé. Activez-le dans le Carnet de notes : Paramètres (roue dentée) → Règles de retard. RJ Baseline 2.
+33	Correction en attente depuis 7+ jours
+34	Rien de noté à rendre cette semaine
+35	Rien de noté à rendre la semaine prochaine
+36	Devoir
+37	Quiz
+38	Discussion
+39	Aujourd’hui
+40	Demain
+41	pas encore d’activité dans Canvas
+42	Blanc (Canvas)
+43	Blanc doux
+44	Papier chaud
+45	Gris froid
+46	Rouge
+47	Blanc
+48	Semaine de l’Esprit d’hiver RJ
+49	Lundi et mercredi–vendredi : le thème du jour ou la tenue habituelle. Mardi : tenue de messe pour tous.
+50	Déjeuner : des activités festives et amusantes chaque jour
+51	Décoration des portes de 2RW : jugée mercredi
+52	Collecte de Noël de 2RW : nourriture, fournitures scolaires ou petits cadeaux, lundi–vendredi
+53	Tout blanc au pays des merveilles d’hiver
+54	Habillez-vous tout en blanc. Argent, paillettes et glace en bonus.
+55	Tenue de messe avec l’esprit de Noël
+56	La tenue de messe est obligatoire pour la messe de l’Immaculée Conception. Ajoutez une touche de Noël : cravate, chaussettes, bijoux ou écharpe.
+57	Équipe Père Noël ou Équipe Lutin
+58	Portez du rouge pour l’Équipe Père Noël ou du vert pour l’Équipe Lutin.
+59	Pulls de Noël
+60	Moche ou pas ? À vous de voir.
+61	Journée des jumeaux de Noël
+62	Assortissez-vous à un ami en tenue de Noël.
+63	Couleurs de Canvas
+64	Les couleurs de vos cours dans Canvas, inchangées.
+65	RJ classique
+66	Rouge RJ avec des couleurs d’école profondes.
+67	Pastel
+68	Couleurs douces et claires.
+69	Néon
+70	Couleurs vives et lumineuses seulement en haut des cartes.
+71	Coucher de soleil
+72	Oranges, roses et violets chauds.
+73	Océan
+74	Bleus et bleu-vert.
+75	Forêt
+76	Verts et tons de terre.
+77	Minuit
+78	Couleurs sombres et profondes.
+79	Esprit d’hiver
+80	Rouge Père Noël, vert lutin, neige, argent et or.
+81	Contraste élevé
+82	Le contraste le plus fort, pour la lecture la plus facile.
+83	Bilan des quiz
+84	Corrections à venir
+85	Moyennes des cours
+86	Travail manquant par cours
+87	Notes que les élèves ne voient pas
+88	Enregistré.
+89	Impossible d’enregistrer. Réessayez.
+90	Ordre rétabli : À corriger, Bilan, Élèves, Notes, Semaine.
+91	Ouvrez Canvas et cliquez une fois sur Mes cours : vos cours apparaîtront ici. (Après avoir changé « Seulement les cours de ce semestre », rouvrez Mes cours pour actualiser cette liste.)
+92	RJ Baseline
+93	Problèmes de configuration (à corriger)
+94	À regarder
+95	À corriger
+96	Élèves
+97	Notes
+98	Semaine
+99	Taille de Canvas
+100	Grand
+101	Très grand
+102	Plat
+103	Les cartes de Canvas
+104	Surélevé
+105	Arrondi, ombre douce
+106	Ombre plus marquée, se soulève quand vous la pointez
+107	Tout
+108	Toutes les sections sont désactivées dans les réglages de RJ Tasks. Cliquez sur Vue complète pour tout voir.
+109	Impossible de joindre Canvas. Rechargez la page pour réessayer.
+110	Ce cours est désactivé dans les réglages de RJ Tasks.
+111	Aucun cours ce semestre. Les cours désactivés dans les Réglages sont exclus.
+112	Vue complète
+113	Afficher le résumé de Mes cours
+114	Masquer le résumé de Mes cours
+115	Afficher
+116	Masquer
+117	Réglages de RJ Tasks
+118	Réglages de RJ Tasks for Teachers
+119	Ce cours
+120	Mes cours
+121	Chargement…
+122	Réglages
+123	Des questions ?
+124	cours de formation Canvas
+125	Sections de Mes cours
+126	Aujourd’hui, c’est un
+127	Les thèmes de cette semaine
+128	Suivant
+129	Obligatoire
+130	Revenir à mon style
+131	🎄 Essayer le style Esprit d’hiver
+132	Chargement impossible. Rechargez la page pour réessayer.
+133	Rien en attente. Bravo.
+134	Aucun problème de configuration trouvé.
+135	Prêt : aucune note vide, rien de non publié, personne sous 60 %.
+136	Travaux à rendre chacun des 7 prochains jours
+137	, un contrôle ou grand projet
+138	, contrôle ou grand projet
+139	Tout est à jour
+140	À faire ensuite
+141	Avant la remise des notes
+142	Aucune note vide, tout ce qui est noté est publié, et personne n’est sous 60 %.
+143	En retard, sans note et rien de rendu. Cliquez sur le devoir pour ouvrir SpeedGrader, puis entrez la note, un 0 ou Excusé.
+144	L’élève était absent ? (formation)
+145	Notées, mais le devoir publie les notes manuellement et elles n’ont pas été publiées.
+146	Comment publier les notes (formation)
+147	Sa note actuelle dans Canvas est F. Les F en fin de période de notation affectent l’éligibilité.
+148	Afficher les noms
+149	Liste de fin de trimestre (formation)
+150	Remettre les notes dans myRJ (formation)
+151	Aperçu du cours
+152	Impossible de charger les notes de Canvas.
+153	Par section
+154	À rendre dans les 2 prochains jours : rendus jusqu’ici
+155	Les noms sont masqués au cas où votre écran est partagé.
+156	Résultats récents · 14 derniers jours
+157	Impossible de charger les résultats récents.
+158	Rien de noté sur les 14 derniers jours (au moins 3 notes nécessaires).
+159	Questions les plus difficiles
+160	Statistiques du quiz
+161	Ouvrez le quiz, puis Rapports
+162	SpeedGrader
+163	Lire les données de votre quiz (formation)
+164	Corriger une question après coup (formation)
+165	Les notes et moyennes sont les chiffres actuels de Canvas. Vos notes officielles sont celles que vous remettez dans myRJ. Le travail manquant et excusé n’est pas compté dans Résultats récents.
+166	Fermer
+167	Vues
+168	Actualiser
+169	Formation professionnelle de Regis Jesuit dans Canvas
+170	Correction · Bilan · Élèves · Notes · Semaine
+171	Chargement de vos cours…
+172	Impossible de joindre Canvas. Vérifiez que vous êtes connecté, puis cliquez sur Actualiser.
+173	Vous n’êtes inscrit comme professeur d’aucun cours Canvas actuel.
+174	Vous n’êtes inscrit comme professeur d’aucun cours ce semestre.
+175	Si cela semble faux, vérifiez dans les Réglages les cours que vous avez désactivés.
+176	Impossible de charger ceci depuis Canvas. Cliquez sur Actualiser pour réessayer.
+177	Liste copiée
+178	Copie impossible. Sélectionnez plutôt les noms.
+179	Certaines listes étaient très longues, donc quelques éléments peuvent manquer ici.
+180	Rien n’attend de correction.
+181	Ouvrir SpeedGrader
+182	Modifier le devoir
+183	Ouvrir les Modules
+184	Ouvrir le Carnet de notes
+185	Ouvrir les devoirs
+186	Ignorer
+187	Comment faire (formation)
+188	À corriger
+189	Les afficher de nouveau
+190	Vérifie la RJ Baseline (tout dans les Modules, règle des travaux manquants activée, un élément noté chaque semaine, correction à jour) ainsi que les oublis de configuration : dates limites manquantes ou hors semestre, travail non publié déjà à rendre, dates d’ouverture et de verrouillage, grilles et points qui ne correspondent pas, pondérations, noms en double, et remises le week-end ou à 12:00 AM.
+191	Nombre minimum de devoirs manquants
+192	Élèves avec au moins
+193	Aucun élève à ce niveau. Bravo.
+194	Masquer les noms
+195	Copier la liste
+196	Ouvrir les notes
+197	Compte l’indicateur Manquant de Canvas plus tout 0 que vous avez mis pour un travail en ligne jamais rendu. Le travail excusé n’est pas compté.
+198	Un contrôle ou grand projet : 5 % ou plus de la note du cours. Les élèves voient ce jour marqué d’une étoile.
+199	Remises par jour
+200	Estimé d’après les dates limites et la taille des cours. Exclut les quiz que Canvas note pour vous et les prolongations pour un seul élève. Les débuts de semaine sont marqués ; les week-ends sont grisés.
+201	Widgets de RJ Tasks for Teachers
+202	Ouvrir
+203	Notes actuelles de Canvas. Les lettres suivent le barème de RJ.
+204	Devoirs manquants sur cette période de notation.
+205	Lire les données d’un quiz (formation)
+206	Corriger ou annuler une question (formation)
+207	Aucun quiz ou contrôle noté sur les 14 derniers jours (au moins 3 notes nécessaires).
+208	C’est un New Quiz : ses données par question sont dans le quiz.
+209	Ouvrez-le, puis Rapports
+210	Aucun quiz Canvas sur les 14 derniers jours, donc pas de données par question à afficher.
+211	À revoir :
+212	Vérifiez le corrigé et la formulation, et si cela a été enseigné. Puis réenseignez, recorrigez ou annulez la question.
+213	À réenseigner :
+214	Toutes les questions à 70 % ou plus.
+215	% de bonnes réponses
+216	Terminé
+217	Les changements s’enregistrent tout seuls, et les onglets Canvas ouverts se mettent à jour d’eux-mêmes. Il n’y a pas de bouton Enregistrer. Quand vous avez fini, cliquez sur Terminé ou fermez cet onglet.
+218	À votre goût
+219	Carte Mes cours
+220	Bilan
+221	Cours
+222	Regarder en avant
+223	Jours Rouges et Blancs, périodes de notation
+224	Mode sombre, fond
+225	Où ça apparaît
+226	Aide
+227	L’apparence de vos cartes de cours et des pages Canvas. Cliquez pour choisir ; ça change tout de suite dans chaque onglet Canvas ouvert. Seul le cadre change, jamais ce que vous ou d’autres professeurs publiez.
+228	Images étape par étape
+229	Couleurs des cartes
+230	Taille des cartes
+231	Style des cartes
+232	Fond de page
+233	Chaque couleur est testée pour rester lisible en mode clair et sombre. Chaque fond garde au moins 93 % du contraste de chaque couleur, et les quiz, SpeedGrader et le Carnet de notes restent toujours blancs.
+234	La carte dans la barre latérale droite de Canvas et les onglets de la vue complète suivent cet ordre. Décochez une section pour l’enlever de la carte ; elle reste dans la vue complète.
+235	Rétablir l’ordre
+236	Masquer le résumé de la carte (seule sa barre de titre s’affiche)
+237	Comme le bouton Masquer de la carte. Rien ne se charge depuis Canvas tant que vous ne l’affichez pas de nouveau.
+238	Désactivez toute vérification que vous ne voulez pas. Vous pouvez aussi cliquer sur Ignorer pour un seul élément.
+239	Activer toutes les vérifications
+240	Élèves à suivre
+241	Lister les élèves ayant au moins ce nombre de devoirs manquants sur cette période de notation.
+242	Masquer les noms des élèves jusqu’à ce que je clique sur « Afficher les noms »
+243	Recommandé si vous projetez ou partagez parfois votre écran. Les noms se masquent de nouveau chaque fois que le panneau se ferme. La carte de la barre latérale n’affiche jamais de noms.
+244	Seulement les cours de ce semestre (recommandé)
+245	Vos cours du 1er ou 2e semestre en cours. Les cours de formation, RaiderQuest, clubs, modèles et bacs à sable sont exclus. Décochez pour inclure tous les cours Canvas publiés que vous enseignez.
+246	Décochez un cours pour l’exclure aussi.
+247	Jusqu’à quand regarder
+248	7 jours
+249	2 semaines
+250	Un mois
+251	Pour la vue Semaine, Corrections à venir (toujours au moins 2 semaines) et À faire ensuite sur chaque carte de cours. La bande de la semaine dans la barre latérale montre toujours les 7 prochains jours.
+252	Afficher les Jours Rouges et Blancs
+253	Les jours de cours, la carte Mes cours indique si aujourd’hui est un Jour Rouge ou Blanc, et chaque jour de la semaine est nommé. Les jours viennent du calendrier RJ dans myRJ.
+254	Afficher les jours de l’esprit d’école
+255	Pendant une semaine de l’esprit d’école (comme la Semaine de l’Esprit d’hiver, du 7 au 11 déc.), la carte Mes cours affiche le thème vestimentaire de chaque jour et les activités de la semaine sous le Jour Rouge ou Blanc.
+256	Afficher les jours de cours restants avant la pause
+257	Le nombre de Jours Rouges et Blancs restants avant la prochaine pause (les examens en font partie), pour répartir ce qui reste. Du même calendrier RJ.
+258	Afficher quand les notes sont dues
+259	La carte Mes cours indique quand cette période de notation se termine et quand ses notes sont dues dans myRJ. Après la fin, elle compte les jours jusqu’à l’échéance, en rouge la dernière semaine. Les dates viennent du calendrier RJ dans myRJ.
+260	Mode sombre et fond de page
+261	Mode sombre pour Canvas
+262	Met Canvas en sombre et laisse les images et les vidéos telles qu’elles ont été faites. Les quiz, SpeedGrader et le Carnet de notes restent clairs. Si quelque chose est difficile à lire sur une page, utilisez la barre en bas pour remettre cette page en mode clair ou le signaler.
+263	La carte Mes cours se trouve dans la barre latérale droite de Canvas, sur votre Tableau de bord (tous vos cours) et sur la page d’accueil de chaque cours (ce cours).
+264	Widgets sous les cartes de cours
+265	Désactivé tant que vous ne l’activez pas. Une rangée dans le Tableau de bord entre vos cours publiés et non publiés, avec ce que la carte Mes cours n’affiche pas : bilan des quiz, corrections à venir, moyennes des cours, travail manquant par cours et notes que les élèves ne voient pas. Un widget sans rien à montrer se masque. N’affiche jamais de noms d’élèves.
+266	Nombres sur chaque carte de cours du Tableau de bord
+267	Sous chaque carte de cours : combien de remises attendent une correction, combien d’élèves ont le nombre de travaux manquants choisi plus haut, et les deux prochains devoirs à rendre. Cliquez sur un nombre pour ouvrir ce cours dans la vue complète. Des nombres seulement, jamais de noms. S’affiche en vue Cartes.
+268	Afficher le logo de l’école au-dessus de Mes cours
+269	Canvas met le logo de Regis Jesuit en haut de la barre latérale droite. Désactivez ceci pour placer Mes cours en haut.
+270	Afficher le bouton flottant Mes cours sur les autres pages Canvas
+271	Il apparaît aussi quand votre fenêtre est trop étroite pour que Canvas affiche sa barre latérale.
+272	L’afficher aussi dans SpeedGrader et le Carnet de notes
+273	Désactivé par défaut pour ne pas cacher les commandes de notation.
+274	Aide et questions
+275	Des questions sur Canvas ? Commencez par le
+276	cours de formation professionnelle de Regis Jesuit
+277	dans Canvas.
+278	Quelque chose ne marche pas, ou une idée pour RJ Tasks for Teachers ?
+279	Utilisez le formulaire de commentaires
+280	(connexion RJ requise). Une capture d’écran aide pour les bugs.
+281	RJ Tasks for Teachers lit vos cours depuis Canvas dans votre navigateur et n’y change jamais rien. Rien n’est envoyé ailleurs.
+282	Confidentialité et aide
+283	Pour le Canvas de Regis Jesuit
+284	RJ Tasks est
+285	le
+286	C’est désactivé, donc Canvas s’affiche comme sans l’extension. Vos réglages sont enregistrés. Réactivez-le ici quand vous voulez.
+287	Ouvrez votre Tableau de bord Canvas et utilisez la carte
+288	en haut de la barre latérale droite. Sur les autres pages, cliquez sur
+289	en bas à droite.
+290	Ouvrir Canvas
+291	Signaler un bug ou demander une fonction
+292	Lecture seule : il ne change jamais rien dans Canvas.
+293	Environ
+294	Sections des réglages
+295	Les traductions sont des brouillons. Si vous parlez couramment la langue et que quelque chose sonne mal, envoyez une correction avec le formulaire de commentaires dans Aide.
+296	La langue de RJ Tasks : cette page, la carte Mes cours, la vue complète et les widgets. Les noms et tout ce que vous ou vos élèves avez écrit dans Canvas restent toujours tels qu’écrits.
+297	Utilise la langue choisie dans Canvas (Compte, Paramètres, Langue). Le latin n’est jamais choisi pour vous.
+298	Pour s’entraîner : le latin, tel qu’on l’enseigne à RJ.
+299	Suivre Canvas
+300	Brouillon
+301	Langue
+302	désactivé
+303	3D
+304	pas encore de notes
+305	manquants jusqu’ici dans ce cours.
+306	1 manquant ou plus
+307	2 manquants ou plus
+308	3 manquants ou plus (recommandé)
+309	4 manquants ou plus
+310	5 manquants ou plus

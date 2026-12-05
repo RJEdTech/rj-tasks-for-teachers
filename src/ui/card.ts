@@ -13,6 +13,8 @@
   to the Dashboard doesn't ask Canvas for everything again. Sections load one
   after another, not all at once, and Students (the heaviest) goes last.
 */
+import { titleIsName } from '../data/checkup';
+import { watchLang } from '../lib/i18n';
 import { ownedKey } from '../lib/acting';
 import { canvasLink } from '../lib/canvasApi';
 import { PD_COURSE_PATH } from '../lib/constants';
@@ -33,7 +35,7 @@ import type { Tab } from './panel';
 declare const SHADOW_MODE: 'open' | 'closed';
 
 const TOP_ROWS = 3;
-const CACHE_PREFIX = 'rjtt-card-v1:';
+const CACHE_PREFIX = 'rjtt-card-v2:'; // 1.6: items say whether their title is a name
 const CACHE_TTL_MS = 5 * 60 * 1000;
 const DAY_LETTER = new Intl.DateTimeFormat('en-US', { weekday: 'narrow' });
 const DAY_NAME = new Intl.DateTimeFormat('en-US', { weekday: 'long', month: 'short', day: 'numeric' });
@@ -85,7 +87,7 @@ export interface GradeSummary {
 export interface CheckupSummary {
   fix: number;
   check: number;
-  top: Array<{ code: string; title: string }>;
+  top: Array<{ code: string; title: string; name?: boolean }>;
 }
 export interface StudentsSummary {
   n: number;
@@ -197,6 +199,7 @@ export class SidebarCard {
     this.host = document.createElement('div');
     this.host.setAttribute('data-rjtt-card', '');
     this.root = this.host.attachShadow({ mode: SHADOW_MODE });
+    watchLang(this.root);
     try {
       const sheet = new CSSStyleSheet();
       sheet.replaceSync(CARD_CSS);
@@ -345,7 +348,7 @@ export class SidebarCard {
         summary.checkup = {
           fix: fix.length,
           check: r.value.length - fix.length,
-          top: fix.slice(0, 2).map((i) => ({ code: i.course.code, title: i.title })),
+          top: fix.slice(0, 2).map((i) => ({ code: i.course.code, title: i.title, name: titleIsName(i.rule) })),
         };
       }],
       ['grades', async () => {
@@ -689,7 +692,7 @@ export class SidebarCard {
         h(
           'li',
           {},
-          h('a', { href }, r.name),
+          h('a', { href, translate: 'no' }, r.name),
           h('span', { class: 'small' }, `${showCourse ? `${r.code} · ` : ''}${r.count} to grade${r.oldest ? ` · waiting ${waitingFor(new Date(r.oldest), now)}` : ''}`)
         )
       );
@@ -710,7 +713,7 @@ export class SidebarCard {
       return body;
     }
     body.append(h('p', { class: 'line' }, [c.fix ? `${c.fix} to fix` : '', c.check ? `${c.check} worth a look` : ''].filter(Boolean).join(' · ')));
-    for (const i of c.top) body.append(h('p', { class: 'small' }, showCourse ? `${i.code}: ` : '', i.title));
+    for (const i of c.top) body.append(h('p', { class: 'small' }, showCourse ? h('span', { translate: 'no' }, `${i.code}: `) : '', i.name ? h('span', { translate: 'no' }, i.title) : i.title));
     return body;
   }
 
@@ -747,7 +750,7 @@ export class SidebarCard {
             class: d.flagged ? 'flag' : d.n ? 'some' : '',
             title: `${name}${color ? `, ${color} Day` : ''}: ${plural(d.n, 'assignment')}${d.flagged ? ', a test or big project' : ''}`,
           },
-          h('span', { class: 'd', 'aria-hidden': 'true' }, i === 0 ? 'Today' : DAY_LETTER.format(date)),
+          h('span', { class: 'd', 'aria-hidden': 'true', 'data-rj-wd': i === 0 ? null : String(date.getDay()) }, i === 0 ? 'Today' : DAY_LETTER.format(date)),
           color ? h('span', { class: `c${color === 'Red' ? ' red' : ''}`, 'aria-hidden': 'true' }, color) : null,
           h('span', { class: 'n', 'aria-hidden': 'true' }, String(d.n)),
           d.flagged ? h('span', { class: 'star', 'aria-hidden': 'true' }, '★') : null,

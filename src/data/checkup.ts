@@ -74,6 +74,13 @@ export type IssueLink =
   | { kind: 'modules' }
   | { kind: 'gradebook' };
 
+/* 1.6: these rules title an issue with our own words, which get translated;
+   every other rule's title is an assignment or group name, which never is. */
+const OWN_TITLE: string[] = ['weights_total', 'weights_off', 'not_in_module', 'missing_policy', 'grading_waiting', 'weekly_graded'];
+export function titleIsName(rule: string): boolean {
+  return !OWN_TITLE.includes(rule);
+}
+
 export interface Issue {
   key: string; // stable id used for "Ignore"
   course: TeacherCourse;

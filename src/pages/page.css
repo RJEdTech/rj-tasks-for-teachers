@@ -86,3 +86,8 @@ fieldset { scroll-margin-top: 12px; }
   .tile { background: #1d1f24; border-color: #33363d; }
   .tile-hint { color: #a9adb4; }
 }
+
+/* 1.6: Language */
+.lang-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 8px 16px; margin: 8px 0; }
+.lang-list .lang { display: flex; gap: 6px; align-items: flex-start; }
+.lang-list .draft { margin-left: 6px; font-size: 11px; font-weight: 700; padding: 1px 6px; border-radius: 9px; background: #fef3c7; color: #78350f; }

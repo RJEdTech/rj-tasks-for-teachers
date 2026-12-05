@@ -1,0 +1,311 @@
+0	Vitium modi obscuri: aliquid difficile lectu est aut deest
+1	Modus obscurus
+2	Nuntia
+3	Hunc nuntium nunc cela
+4	Haec pagina in modo claro est.
+5	Aliquid difficile lectu?
+6	Redi ad modum obscurum
+7	Ostende hanc paginam in modo claro
+8	Omne pensum in modulo (RJ Baseline 1)
+9	Regula deficientium accensa (RJ Baseline 2)
+10	Aliquid notatum quaque hebdomade (RJ Baseline 3)
+11	Notatio VII+ dies exspectat (RJ Baseline 3)
+12	Nullus dies reddendi
+13	Non propositum sed reddendum
+14	Clauditur ante diem reddendi
+15	Aperitur post diem reddendi
+16	Dies reddendi extra hoc semestre
+17	Summa rubricae cum punctis non congruit
+18	Pondera generum non efficiunt 100%
+19	Pondera generum posita sed exstincta
+20	0 puncta valet
+21	Reddendum hora 12:00 AM
+22	Reddendum fine hebdomadis
+23	Opus notatum in genere 0%
+24	Puncta multo plura quam cetera sui generis
+25	Positum ne in notam finalem numeretur
+26	Duo pensa eodem nomine
+27	Nullus dies reddendi, itaque in Faciendis, fastis aut RJ Tasks discipulorum non apparebit.
+28	0 puncta valet, itaque nullius notam mutabit.
+29	Pondera generum pensorum
+30	1 pensum extra Modulos
+31	Regula deficientium exstincta est
+32	«Automatically apply grade for missing submissions» exstinctum est. Accende in Gradebook: Settings (rota) → Late Policies. RJ Baseline 2.
+33	Notatio VII+ dies exspectat
+34	Nihil notatum hac hebdomade reddendum
+35	Nihil notatum proxima hebdomade reddendum
+36	Pensum
+37	Probatio
+38	Disputatio
+39	Hodie
+40	Cras
+41	nondum actio in Canvas
+42	Albus (Canvas)
+43	Album molle
+44	Charta calida
+45	Cinereum frigidum
+46	Ruber
+47	Albus
+48	Hebdomas Spiritus Hiemalis RJ
+49	Lunae et Mercurii–Veneris: argumentum diei aut vestitus solitus. Martis: Vestis Missae pro omnibus.
+50	Prandium: cotidie ludi festi et iocosi
+51	Ornatus ianuarum 2RW: die Mercurii iudicatur
+52	Collatio Natalis 2RW: cibus, instrumenta scholae aut parva dona, Lunae–Veneris
+53	Dies totus albus hiemis mirabilis
+54	Totus albus vestire. Argentum, scintillae et glacies sunt praemium.
+55	Vestis Missae cum hilaritate Natalis
+56	Vestis Missae necessaria est pro Missa Immaculatae Conceptionis. Adde unum signum Natalis: vinculum colli, tibialia, ornamenta aut fascia colli.
+57	Turma Nicolai aut Turma Elforum
+58	Rubrum gere pro Turma Nicolai aut viride pro Turma Elforum.
+59	Tunicae Natalis
+60	Foeda an non? Tu iudica.
+61	Dies Geminorum Natalis
+62	Vestire similiter ac amicus vestibus festis.
+63	Colores Canvas
+64	Colores classium tuarum ex Canvas, immutati.
+65	RJ antiquum
+66	Ruber RJ cum coloribus scholae profundis.
+67	Pastellum
+68	Colores molles et clari.
+69	Neon
+70	Colores clari et fulgentes tantum in summis chartis.
+71	Occasus
+72	Aurantii, rosei et purpurei calidi.
+73	Oceanus
+74	Caerulei et cyanei.
+75	Silva
+76	Virides et colores terrae.
+77	Media nox
+78	Colores obscuri et profundi.
+79	Spiritus hiemalis
+80	Ruber Nicolai, viridis elfi, nix, argentum et aurum.
+81	Magna distinctio
+82	Distinctio fortissima, ad lectionem facillimam.
+83	Recognitio probationum
+84	Notanda venientia
+85	Mediae classium
+86	Opus deficiens per classes
+87	Notae quas discipuli non vident
+88	Servatum.
+89	Servari non potuit. Iterum conare.
+90	Ordo restitutus: Notanda, Inspectio, Discipuli, Notae, Hebdomas.
+91	Aperi Canvas et semel preme Classes meas, et classes tuae hic apparebunt. (Postquam «Tantum classes huius semestris» mutaveris, Classes meas iterum aperi ut hic index renovetur.)
+92	RJ Baseline
+93	Vitia ordinationis (corrigenda)
+94	Inspicere dignum
+95	Notanda
+96	Discipuli
+97	Notae
+98	Hebdomas
+99	Magnitudo Canvas
+100	Magnum
+101	Maximum
+102	Planum
+103	Chartae ipsius Canvas
+104	Elatum
+105	Rotundum, umbra mollis
+106	Umbra profundior, surgit cum eam monstras
+107	Omnia
+108	Omnes partes in optionibus RJ Tasks exstinctae sunt. Preme Conspectum plenum ut omnia videas.
+109	Canvas attingi non potuit. Paginam renova ut iterum coneris.
+110	Haec classis in optionibus RJ Tasks exstincta est.
+111	Nullae classes hoc semestri. Classes quas in Optionibus exstinxisti omittuntur.
+112	Conspectus plenus
+113	Ostende summarium Classium mearum
+114	Cela summarium Classium mearum
+115	Ostende
+116	Cela
+117	Optiones RJ Tasks
+118	Optiones RJ Tasks for Teachers
+119	Haec classis
+120	Classes meae
+121	Oneratur…
+122	Optiones
+123	Quaestiones?
+124	cursus institutionis Canvas
+125	Partes Classium mearum
+126	Hodie est
+127	Argumenta huius hebdomadis
+128	Proximum
+129	Necessarium
+130	Redi ad formam meam
+131	🎄 Experire formam Spiritus hiemalis
+132	Onerari non potuit. Paginam renova ut iterum coneris.
+133	Nihil exspectat. Bene.
+134	Nulla vitia ordinationis inventa.
+135	Paratum: nullae notae vacuae, nihil non propositum, nemo infra 60%.
+136	Reddenda quoque ex proximis VII diebus
+137	, probatio aut opus magnum
+138	, probatio aut opus magnum
+139	Omnia perfecta
+140	Proxime reddenda
+141	Antequam notae debentur
+142	Nullae notae vacuae, omnia notata proposita sunt, et nemo infra 60% est.
+143	Dies praeteriit, sine nota et nihil redditum. Preme pensum ut SpeedGrader aperias, deinde notam, 0 aut Excused inscribe.
+144	Discipulus aberat? (PD)
+145	Notata, sed pensum notas manu proponit et hae nondum propositae sunt.
+146	Quomodo notae proponantur (PD)
+147	Nota eius praesens in Canvas F est. F in fine temporis notandi idoneitatem afficiunt.
+148	Ostende nomina
+149	Index finis quadrimestris (PD)
+150	Notas in myRJ reddere (PD)
+151	Imago classis
+152	Notae ex Canvas onerari non potuerunt.
+153	Per sectiones
+154	Reddenda proximis II diebus: adhuc reddita
+155	Nomina celantur ne scrinium tuum communicetur.
+156	Eventus recentes · ultimi XIV dies
+157	Eventus recentes onerari non potuerunt.
+158	Nihil adhuc notatum ex ultimis XIV diebus (saltem III notae opus sunt).
+159	Quaestiones difficillimae
+160	Statistica probationis
+161	Aperi probationem, deinde Reports
+162	SpeedGrader
+163	Data probationis tuae legere (PD)
+164	Quaestionem postea corrigere (PD)
+165	Notae et mediae sunt numeri praesentes Canvas. Notae tuae publicae sunt quas in myRJ reddis. Opus deficiens et excusatum ex Eventibus recentibus omittitur.
+166	Claude
+167	Conspectus
+168	Renova
+169	Institutio professionalis Regis Jesuit in Canvas
+170	Notanda · Inspectio · Discipuli · Notae · Hebdomas
+171	Classes tuae onerantur…
+172	Canvas attingi non potuit. Fac ut nomen inscripseris, deinde preme Renova.
+173	Non es magister ullius classis Canvas praesentis.
+174	Non es magister ullius classis hoc semestri.
+175	Si id falsum videtur, in Optionibus classes quas exstinxisti inspice.
+176	Hoc ex Canvas onerari non potuit. Preme Renova ut iterum coneris.
+177	Index exscriptus
+178	Exscribi non potuit. Potius nomina selige.
+179	Quidam indices longissimi erant, itaque pauca hic deesse possunt.
+180	Nihil notandum exspectat.
+181	Aperi SpeedGrader
+182	Muta pensum
+183	Aperi Modulos
+184	Aperi Gradebook
+185	Aperi pensa
+186	Neglege
+187	Quomodo (PD)
+188	Corrigenda
+189	Iterum ostende
+190	RJ Baseline inspicit (omnia in Modulis, regula deficientium accensa, aliquid notatum quaque hebdomade, notatio cotidiana) et errores ordinationis: dies reddendi deficientes aut extra semestre, opus non propositum quod iam reddendum est, dies aperiendi et claudendi, rubricae et puncta non congruentia, pondera generum, nomina iterata, et reddenda fine hebdomadis aut hora 12:00 AM.
+191	Minimus numerus pensorum deficientium
+192	Discipuli cum saltem
+193	Nulli discipuli in eo gradu. Bene.
+194	Cela nomina
+195	Exscribe indicem
+196	Aperi notas
+197	Numerat signum Missing Canvas et quamque 0 quam inscripsisti pro opere interretiali numquam reddito. Opus excusatum non numeratur.
+198	Probatio aut opus magnum: 5% aut plus notae classis. Discipuli hunc diem stella notatum vident.
+199	Reddenda per dies
+200	Aestimatum ex diebus reddendi et magnitudine classis. Omittit probationes quas Canvas pro te notat et prorogationes unius discipuli. Initia hebdomadum notantur; fines hebdomadum obumbrantur.
+201	Instrumenta RJ Tasks for Teachers
+202	Aperi
+203	Notae praesentes Canvas. Litterae scalam RJ sequuntur.
+204	Pensa deficientia hoc tempore notandi.
+205	Data probationis legere (PD)
+206	Quaestionem corrigere aut delere (PD)
+207	Nulla probatio notata ultimis XIV diebus (saltem III notae opus sunt).
+208	New Quiz est: data quaestionum in probatione sunt.
+209	Aperi eam, deinde Reports
+210	Nulla probatio Canvas ultimis XIV diebus, itaque nulli numeri quaestionum ostendendi sunt.
+211	Iterum inspice:
+212	Inspice clavem et verba, et num doctum sit. Deinde iterum doce, iterum nota aut dele.
+213	Iterum doce:
+214	Omnis quaestio 70% aut melior.
+215	% qui recte responderunt
+216	Factum
+217	Mutationes per se servantur, et paginae Canvas apertae per se renovantur. Nullum est puga Serva. Cum finieris, preme Factum aut hanc paginam claude.
+218	Fac tuum
+219	Charta Classium mearum
+220	Inspectio
+221	Classes
+222	Prospice
+223	Dies Rubri et Albi, tempora notandi
+224	Modus obscurus, fundus
+225	Ubi appareat
+226	Auxilium
+227	Quomodo chartae classium et paginae Canvas appareant. Preme ut eligas; statim in omni pagina Canvas aperta mutatur. Tantum margo mutatur, numquam quidquam quod tu aut alii magistri proponunt.
+228	Imagines gradatim
+229	Colores chartarum
+230	Magnitudo chartae
+231	Forma chartae
+232	Fundus paginae
+233	Quisque color probatus est ut legi possit in modo claro et obscuro. Quisque fundus saltem 93% distinctionis cuiusque coloris servat, et probationes, SpeedGrader et Gradebook semper alba manent.
+234	Charta in latere dextro Canvas et paginae in conspectu pleno hunc ordinem sequuntur. Remove notam a parte ut ex charta omittatur; in conspectu pleno manet.
+235	Ordinem restitue
+236	Cela summarium chartae (tantum titulus apparet)
+237	Idem ac puga Cela in charta. Nihil ex Canvas oneratur donec iterum ostendis.
+238	Exstingue quamlibet inspectionem quam non vis. Etiam Neglege in singulo elemento premere potes.
+239	Omnes inspectiones accende
+240	Discipuli inspiciendi
+241	Enumera discipulos qui saltem hunc numerum pensorum deficientium hoc tempore notandi habent.
+242	Cela nomina discipulorum donec «Ostende nomina» premo
+243	Commendatur si umquam scrinium proicis aut communicas. Nomina iterum celantur quotiens tabula clauditur. Charta lateris numquam nomina ostendit.
+244	Tantum classes huius semestris (commendatur)
+245	Classes academicae tuae in semestri I aut II praesenti. Cursus PD, RaiderQuest, sodalitates, exemplaria et cursus probandi omittuntur. Remove notam ut omnes cursus Canvas propositos quos doces includas.
+246	Remove notam a classe ut ea quoque omittatur.
+247	Quam longe prospicere
+248	VII dies
+249	II hebdomades
+250	Mensis
+251	Pro conspectu Hebdomadis, Notandis venientibus (semper saltem II hebdomades) et Proxime reddendis in quaque charta classis. Fascia hebdomadis in latere semper proximos VII dies ostendit.
+252	Ostende Dies Rubros et Albos
+253	Diebus scholae charta Classium mearum dicit utrum hodie dies Ruber an Albus sit, et quisque dies hebdomadis nominatur. Dies ex fastis RJ in myRJ veniunt.
+254	Ostende dies spiritus
+255	Per hebdomadem spiritus (ut Hebdomas Spiritus Hiemalis, a VII ad XI Dec.), charta Classium mearum argumentum vestitus cuiusque diei et eventus hebdomadis sub Die Rubro aut Albo ostendit.
+256	Ostende dies scholae ante ferias reliquos
+257	Quot dies Rubri et Albi ante proximas ferias supersint (examina pars earum numerantur), ut quae restant disponas. Ex eisdem fastis RJ.
+258	Ostende quando notae debeantur
+259	Charta Classium mearum ostendit quando hoc tempus notandi finiatur et quando notae eius in myRJ debeantur. Postquam finitum est, dies ad terminum numerat, rubro ultima hebdomade. Dies ex fastis RJ in myRJ veniunt.
+260	Modus obscurus et fundus paginae
+261	Modus obscurus pro Canvas
+262	Canvas obscurat et imagines et pelliculas relinquit ut factae sunt. Probationes, SpeedGrader et Gradebook clara manent. Si quid in pagina difficile lectu est, tabella in ima pagina utere ut illam paginam ad modum clarum reducas aut nunties.
+263	Charta Classium mearum in latere dextro Canvas est, in Tabula tua (omnes classes) et in prima pagina cuiusque classis (illa classis).
+264	Instrumenta sub chartis classium
+265	Exstinctum donec accendis. Ordo in Tabula inter classes propositas et non propositas, cum iis quae charta Classium mearum non ostendit: recognitio probationum, notanda venientia, mediae classium, opus deficiens per classes, et notae quas discipuli non vident. Instrumentum sine re ostendenda se celat. Numquam nomina discipulorum ostendit.
+266	Numeri in quaque charta classis in Tabula
+267	Sub quaque charta classis: quot reddita notam exspectent, quot discipuli opus deficiens supra statutum habeant, et duo proxima pensa reddenda. Preme numerum ut illam classem in conspectu pleno aperias. Tantum numeri, numquam nomina. In Card View apparet.
+268	Ostende signum scholae supra Classes meas
+269	Canvas signum Regis Jesuit in summo latere dextro ponit. Hoc exstingue ut Classes meae in summum moveantur.
+270	Ostende pugam fluitantem Classes meae in aliis paginis Canvas
+271	Etiam apparet cum fenestra tua nimis angusta est ut Canvas latus suum ostendat.
+272	Etiam in SpeedGrader et Gradebook ostende
+273	Solito exstinctum ne instrumenta notandi tegat.
+274	Auxilium et quaestiones
+275	Quaestiones de Canvas? Incipe a
+276	cursu Institutionis Professionalis Regis Jesuit
+277	in Canvas.
+278	Aliquid non operatur, aut consilium pro RJ Tasks for Teachers?
+279	Forma responsorum utere
+280	(nomen RJ inscribendum est). Imago scrinii in vitiis adiuvat.
+281	RJ Tasks for Teachers classes tuas ex Canvas in navigatro tuo legit et ibi numquam quidquam mutat. Nihil alio mittitur.
+282	Secretum et auxilium
+283	Pro Canvas Regis Jesuit
+284	RJ Tasks est
+285	in
+286	Exstinctum est, itaque Canvas apparet ut sine eo. Optiones tuae servatae sunt. Hic quandocumque iterum accende.
+287	Aperi Tabulam Canvas et utere charta
+288	in summo latere dextro. In aliis paginis preme
+289	in angulo dextro imo.
+290	Aperi Canvas
+291	Nuntia vitium aut pete novam facultatem
+292	Tantum legere: numquam quidquam in Canvas mutat.
+293	Circiter
+294	Partes optionum
+295	Interpretationes exemplaria sunt. Si linguam bene calles et quid male sonat, correctionem per formam responsorum in Auxilio mitte.
+296	Lingua RJ Tasks: haec pagina, charta Classium mearum, conspectus plenus et instrumenta. Nomina et quidquid tu aut discipuli tui in Canvas scripsistis semper manent ut scripta sunt.
+297	Lingua utitur quam in Canvas elegisti (Account, Settings, Language). Lingua Latina numquam pro te eligitur.
+298	Ad exercendum: lingua Latina, ut in RJ docetur.
+299	Sequere Canvas
+300	Exemplar
+301	Lingua
+302	exstinctum
+303	3D
+304	nondum notae
+305	desunt adhuc in hoc cursu.
+306	1 aut plura desunt
+307	2 aut plura desunt
+308	3 aut plura desunt (commendatur)
+309	4 aut plura desunt
+310	5 aut plura desunt

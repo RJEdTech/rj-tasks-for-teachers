@@ -6,6 +6,7 @@
   - the floating My Classes button on other pages, or wherever the sidebar
     is hidden (narrow windows).
 */
+import { resolveLang, startOnCanvas } from './lib/i18n';
 import { canvasGetAll, onAllowedOrigin } from './lib/canvasApi';
 import { CanvasCourse } from './lib/types';
 import { isShownCourse } from './data/courses';
@@ -127,6 +128,14 @@ export async function start(): Promise<{ panel: Panel; card: SidebarCard | null 
   if (isStudentView()) return null;
   await loadOwner();
   let settings = await loadSettings();
+  // 1.6: RJ Tasks' own words in the teacher's language (Canvas's by default).
+  const langFor = (s: Settings) => resolveLang(s.uiLanguage, document.documentElement.lang);
+  startOnCanvas(langFor(settings));
+  try {
+    void chrome.storage.local.set({ canvas_lang: document.documentElement.lang || '' });
+  } catch {
+    /* extension reloaded: nothing to save */
+  }
   try {
     if (!(await teachesSomething(settings))) return null;
   } catch {
@@ -263,6 +272,7 @@ export async function start(): Promise<{ panel: Panel; card: SidebarCard | null 
   });
 
   onSettingsChanged((s) => {
+    startOnCanvas(langFor(s));
     const reload = filterKey(s) !== filterKey(settings) || s.missingThreshold !== settings.missingThreshold;
     settings = s;
     panel.updateSettings(s);
