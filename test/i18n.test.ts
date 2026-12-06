@@ -85,3 +85,22 @@ describe('shadow roots', () => {
     startOnPage('en', document.body);
   });
 });
+
+/* 1.6.1 speed: dark.js carries its own small copy of the dark-bar words. */
+import { BAR_PHRASES, BAR_TEXT, barLang, barText } from '../src/lib/i18n/darkBar';
+import { TABLES as ALL_TABLES, resolveLang as resolveAll } from '../src/lib/i18n';
+
+describe('dark-mode bar phrases (dark.js copy)', () => {
+  it('match the main language tables exactly', () => {
+    for (const lang of ['es', 'fr', 'zh', 'la'] as const)
+      for (const p of BAR_PHRASES) expect(BAR_TEXT[lang][p]).toBe(ALL_TABLES[lang].strings[p]);
+  });
+  it('pick the language the same way as the main engine', () => {
+    for (const choice of [undefined, 'auto', 'en', 'es', 'fr', 'zh', 'la', 'xx'])
+      for (const locale of [null, '', 'en', 'es-MX', 'fr-CA', 'zh-Hans', 'zh_TW', 'de'])
+        expect(barLang(choice, locale)).toBe(resolveAll(choice, locale));
+  });
+  it('English stays English', () => {
+    expect(barText('en', 'Report it')).toBe('Report it');
+  });
+});

@@ -132,7 +132,11 @@ export async function start(): Promise<{ panel: Panel; card: SidebarCard | null 
   const langFor = (s: Settings) => resolveLang(s.uiLanguage, document.documentElement.lang);
   startOnCanvas(langFor(settings));
   try {
-    void chrome.storage.local.set({ canvas_lang: document.documentElement.lang || '' });
+    // 1.6.1 speed: save only when it changed, not on every page.
+    const lang = document.documentElement.lang || '';
+    void chrome.storage.local.get('canvas_lang').then((had) => {
+      if (had.canvas_lang !== lang) void chrome.storage.local.set({ canvas_lang: lang });
+    });
   } catch {
     /* extension reloaded: nothing to save */
   }
