@@ -247,6 +247,8 @@ export class SidebarCard {
       s.missingThreshold,
       s.cardHidden.join(','),
       s.checksOff.slice().sort().join(','),
+      // 1.8: which assignments Links students can't open looks at
+      s.linksWholeCourse ? 'course' : s.lookAhead,
     ].join('|');
   }
 
@@ -343,11 +345,15 @@ export class SidebarCard {
         summary.week = summarizeWeek(r.value);
       }],
       ['checkup', async () => {
-        const r = await L.checkup(courses, await loadIgnored(), s.checksOff, all);
+        // 1.8: the card checks links in assignments and Modules, not page bodies (kept light)
+        const r = await L.checkup(courses, await loadIgnored(), s.checksOff, all, {
+          linkPages: false,
+          linkDays: s.linksWholeCourse ? null : s.lookAhead,
+        });
         const fix = r.value.filter((i) => i.severity === 'fix');
         summary.checkup = {
           fix: fix.length,
-          check: r.value.length - fix.length,
+          check: r.value.filter((i) => i.severity === 'check').length,
           top: fix.slice(0, 2).map((i) => ({ code: i.course.code, title: i.title, name: titleIsName(i.rule) })),
         };
       }],

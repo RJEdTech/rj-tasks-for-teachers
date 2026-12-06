@@ -44,6 +44,7 @@ export interface Settings {
   spiritPrevTheme: ThemeId | ''; // 1.5.2: the theme to go back to after "Try the Winter Spirit look"
   uiLanguage: 'auto' | 'en' | 'es' | 'fr' | 'zh' | 'la'; // 1.6: RJ Tasks' own words; auto follows Canvas
   markupCheck: boolean; // 1.7: Grades tab lists students who haven't opened SpeedGrader markup (off by default)
+  linksWholeCourse: boolean; // 1.8: Links students can't open checks every assignment due from today on, not just the look-ahead
 }
 
 export const DEFAULTS: Settings = {
@@ -72,6 +73,7 @@ export const DEFAULTS: Settings = {
   spiritPrevTheme: '',
   uiLanguage: 'auto',
   markupCheck: false, // only for teachers who mark up papers (Jason, Dec 6, 2026)
+  linksWholeCourse: false,
 };
 
 const THRESHOLDS = [1, 2, 3, 4, 5];
@@ -113,6 +115,7 @@ export function clean(raw: unknown): Settings {
     spiritPrevTheme: r.spiritPrevTheme ? asThemeId(r.spiritPrevTheme) : '',
     uiLanguage: (['en', 'es', 'fr', 'zh', 'la'] as const).find((x) => x === r.uiLanguage) ?? 'auto',
     markupCheck: typeof r.markupCheck === 'boolean' ? r.markupCheck : false,
+    linksWholeCourse: typeof r.linksWholeCourse === 'boolean' ? r.linksWholeCourse : false,
     widgetsOff: Array.isArray(r.widgetsOff) ? WIDGETS.map((w) => w.id as string).filter((x) => (r.widgetsOff as unknown[]).includes(x)) : [],
   };
 }

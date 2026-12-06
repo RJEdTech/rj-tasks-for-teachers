@@ -7,7 +7,11 @@ Run:  python3 -I server.py [port]     (default 8444, HTTPS with cert.pem/key.pem
 Browser: --host-resolver-rules="MAP rjhs.instructure.com:443 127.0.0.1:8444"
 GET /__as_student switches the session to a student (no classes taught).
 Any non-GET request is recorded and answered 405; GET /__writes lists them.
+GET /__link_status?mode=ok|stale|broken|missing switches Ed Tech's link status
+page (1.8, Links students can't open). Hosts in it are made up or public
+facts about dead services; nothing about the real filter's setup.
 """
+import base64
 import json
 import re
 import ssl
@@ -23,6 +27,8 @@ TZ = ZoneInfo("America/Denver")
 WRITES = []
 API_COUNT = [0]
 ITEM_FETCHES = []
+LINK_MODE = ["ok"]
+PAGE_FETCHES = []
 
 
 def now():
@@ -44,31 +50,46 @@ def assignments_for(cid):
         "omit_from_final_grade": False, "needs_grading_count": kw.get("ngc", 0),
         "html_url": f"https://rjhs.instructure.com/courses/{cid}/assignments/{i}",
         **({"rubric_settings": {"points_possible": kw["rubric"]}, "use_rubric_for_grading": True} if "rubric" in kw else {}),
+        "description": kw.get("desc"),
     }
     if cid == "101":  # ALGEBRA 1, weighted
         return [
-            A(1001, "Unit 2 Test", day(-12), points=100, group="g2"),
+            A(1001, "Unit 2 Test", day(-12), points=100, group="g2",
+              desc='<p><a href="https://past-unit.example/review">already past</a></p>'),
             A(1002, "HW 2.4 Factoring", day(-9)),
             A(1003, "HW 2.5 Quadratics", day(-6)),
             A(1004, "HW 2.6 Review", day(-2)),
-            A(1005, "Unit 3 Quiz", day(1, 8, 0), points=30, group="g2"),
-            A(1006, "HW 3.1", day(1), rubric=8),  # rubric totals 8, assignment worth 10
+            # 1.8 links: a blocked teacher site (asked Ed Tech already), a YouTube video
+            # YouTube blocks, a link that loads, and Canvas's own links (never checked)
+            A(1005, "Unit 3 Quiz", day(1, 8, 0), points=30, group="g2",
+              desc='<p>Review <a href="https://www.mrhalehistory.example/algebra?unit=3&amp;part=2">Mr. Hale&#39;s notes</a>.</p>'),
+            A(1006, "HW 3.1", day(1), rubric=8,  # rubric totals 8, assignment worth 10
+              desc='<p><iframe src="https://www.youtube.com/embed/Abc123XYZ_-" title="video"></iframe> '
+                   'See https://en.wikipedia.org/wiki/Quadratic_equation. '
+                   '<a href="https://rjhs.instructure.com/courses/101/files/55">worksheet</a> '
+                   '<img src="https://rjhs.instructuremedia.com/thumb.png"></p>'),
             A(1007, "Exit ticket", day(2), group="g3"),  # 0% group
-            A(1008, "Project proposal", None),  # no due date
-            A(1009, "Unit 3 Test", day(2), published=False, points=100, group="g2"),  # unpublished, due soon
-            A(1010, "HW 3.2", day(5, 0, 0)),  # 12:00 AM
+            A(1008, "Project proposal", None,  # no due date
+              desc='<p>Use <a href="https://never-checked.example/project-ideas">this list</a>.</p>'),
+            A(1009, "Unit 3 Test", day(2), published=False, points=100, group="g2",  # unpublished, due soon
+              desc='<p><a href="https://unpublished-only.example/">not seen yet</a></p>'),
+            # a Google Sites page Ed Tech opened (URL-prefix entry) and one it hasn't
+            A(1010, "HW 3.2", day(5, 0, 0),  # 12:00 AM
+              desc='<p><a href="https://sites.google.com/view/rj-algebra/unit3">our class site</a> and '
+                   '<a href="https://sites.google.com/view/other-teacher/notes">another site</a></p>'),
             A(1011, "Warm-up log", day(3), points=0),  # 0 points
             # due next week for the class, but one student has an extension to tomorrow
             A(1012, "Essay draft", day(6), all_dates=[
                 {"base": True, "due_at": day(6)},
                 {"title": "1 student", "set_type": "ADHOC", "set_id": None, "due_at": day(1)},
-            ]),
+            ], desc='<p>Watch <a href="https://web.microsoftstream.com/video/0000-demo">the lecture</a>.</p>'),
         ]
     if cid == "102":  # GEOMETRY, unweighted, section dates (+ a copied duplicate)
         return [
             A(2001, "Proofs worksheet", day(-4)),
             A(2002, "Lab: Triangles", day(3), lock_at=day(3, 15, 0)),  # locks before due
-            A(2003, "Chapter 4 Test", day(4), points=100, all_dates=[
+            A(2003, "Chapter 4 Test", day(4), points=100,
+              desc='<p><a href="https://mrhalehistory.example/geometry">Mr. Hale</a></p>', all_dates=[
                 {"base": False, "title": "Period 3", "set_type": "CourseSection", "set_id": "s3", "due_at": day(4)},
                 {"base": False, "title": "Period 5", "set_type": "CourseSection", "set_id": "s5", "due_at": day(5)},
             ]),
@@ -102,8 +123,12 @@ def modules_for(cid):
     module whose items Canvas leaves out (fetched separately). 103: none."""
     if cid == "101":
         ids = [a["id"] for a in assignments_for("101") if a["id"] != "1008"]
-        return [{"id": "501", "name": "Unit 2-3", "published": True,
-                 "items": [{"id": f"i{x}", "type": "Assignment", "content_id": x, "published": True} for x in ids]}]
+        items = [{"id": f"7{x}", "type": "Assignment", "content_id": x, "published": True} for x in ids]
+        # 1.8: a page and a module link, plus an unpublished link students can't see
+        items += [{"id": "8801", "type": "Page", "title": "Unit 3 resources", "page_url": "unit-3-resources", "published": True},
+                  {"id": "8802", "type": "ExternalUrl", "title": "Podcast episode", "external_url": "https://open.spotify.com/episode/demo123", "published": True},
+                  {"id": "8803", "type": "ExternalUrl", "title": "Draft link", "external_url": "https://draft-link.example/", "published": False}]
+        return [{"id": "501", "name": "Unit 2-3", "published": True, "items": items}]
     if cid == "102":
         return [{"id": "502", "name": "Chapter 4", "published": True, "items_count": 99}]
     return []
@@ -113,6 +138,49 @@ def module_items_for(cid, mid):
     if cid == "102" and mid == "502":
         return [{"id": f"j{a['id']}", "type": "Assignment", "content_id": a["id"], "published": True} for a in assignments_for("102")]
     return []
+
+
+def link_status_json(generated):
+    return {
+        "version": 1,
+        "generated_at": generated,
+        "hosts": {
+            "mrhalehistory.example": {"status": "blocked", "reason": "uncategorized", "checked": day(0)[:10]},
+            "sites.google.com": {"status": "blocked", "reason": "whole_site_blocked_page_open"},
+            "open.spotify.com": {"status": "blocked", "reason": "streaming"},
+            "web.microsoftstream.com": {"status": "dead", "reason": "service_retired"},
+            "www.uncivil.show": {"status": "dead", "reason": "site_gone", "replacement": "https://podcasts.example/uncivil"},
+            "claude.ai": {"status": "some", "reason": "ai_restricted_students", "alternative": "chatgpt"},
+            "en.wikipedia.org": {"status": "loads"},
+            "past-unit.example": {"status": "blocked"},
+            "unpublished-only.example": {"status": "blocked"},
+            "draft-link.example": {"status": "blocked"},
+        },
+        "urls": {"sites.google.com/view/rj-algebra": {"status": "loads", "reason": "opened", "opened": day(-1)[:10]}},
+        "videos": {"Abc123XYZ_-": {"status": "blocked", "reason": "youtube_video", "alternative": "studio"}},
+        "requests": {"mrhalehistory.example": {"state": "received", "date": day(-1)[:10]}},
+    }
+
+
+def link_status_page():
+    mode = LINK_MODE[0]
+    if mode == "missing":
+        return None
+    gen = day(-6 if mode == "stale" else 0, 6, 30)
+    b64 = base64.b64encode(json.dumps(link_status_json(gen)).encode()).decode()
+    if mode == "broken":
+        b64 = b64[:40] + "!!" + b64[40:]
+    chunks = "</p>\n<p>".join(b64[i:i + 76] for i in range(0, len(b64), 76))
+    body = ("<h2>Student link status</h2><p>Ed Tech updates this page every school morning.</p>"
+            f"<p>RJ-LINK-STATUS-BEGIN</p>\n<p>{chunks}</p>\n<p>RJ-LINK-STATUS-END</p>")
+    return {"url": "student-link-status", "title": "Student link status", "body": body}
+
+
+PAGES = {("101", "unit-3-resources"): {"url": "unit-3-resources", "title": "Unit 3 resources", "body":
+    '<p>Try <a href="https://claude.ai/public/artifacts/demo">this practice tool</a> and the old '
+    '<a href="https://www.uncivil.show/">Uncivil podcast</a>. '
+    '<a href="https://www.regisjesuit.com/academics">RJ</a> '
+    '<svg xmlns="http://www.w3.org/2000/svg"></svg></p>'}}
 
 
 def users_for(cid):
@@ -314,6 +382,9 @@ class Handler(BaseHTTPRequestHandler):
             return self.json({"n": API_COUNT[0], "item_fetches": ITEM_FETCHES, "markup_calls": len(MARKUP_CALLS)})
         if p == "/__writes":
             return self.json(WRITES)
+        if p == "/__link_status":
+            LINK_MODE[0] = q.get("mode", ["ok"])[0]
+            return self.json({"mode": LINK_MODE[0], "page_fetches": PAGE_FETCHES})
         if p == "/":
             # like Canvas's Card View: .ic-DashboardCard with its own link to the class
             cards = "".join(f'<div class="card ic-DashboardCard"><div class="hero" style="background:{c}"></div><a class="ic-DashboardCard__link" href="/courses/{i}">{n}</a></div>'
@@ -355,6 +426,11 @@ class Handler(BaseHTTPRequestHandler):
             cid, rest = parts[4], "/".join(parts[5:])
             if rest == "assignments":
                 return self.json(assignments_for(cid))
+            if rest.startswith("pages/"):
+                PAGE_FETCHES.append(f"{cid}/{rest}")
+                page = link_status_page() if (cid, rest) == ("5414", "pages/student-link-status") else PAGES.get((cid, rest[6:]))
+                if page:
+                    return self.json(page)
             if rest == "modules":
                 return self.json(modules_for(cid))
             if rest.startswith("modules/") and rest.endswith("/items"):

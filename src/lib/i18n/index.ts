@@ -174,6 +174,21 @@ function fmtMonthDay(tb: Table, mi: number, day: string): string {
   return tb === TABLES.zh ? `${month}${day}日` : `${day} ${month}`;
 }
 
+/* 1.8: add phrases only one bundle needs (contentOnly.ts, Links students can't
+   open), so the settings page and popup don't carry them. Their patterns go
+   first: they are specific, and the table ends with catch-alls. */
+export function extendTables(
+  extra: Record<Exclude<Lang, 'en'>, { strings: Record<string, string>; patterns: [string, string][] }>
+): void {
+  for (const lang of Object.keys(extra) as Exclude<Lang, 'en'>[]) {
+    const tb = TABLES[lang];
+    for (const [k, v] of Object.entries(extra[lang].strings)) if (!(k in tb.strings)) tb.strings[k] = v;
+    const have = new Set(tb.patterns.map(([re]) => re));
+    tb.patterns.unshift(...extra[lang].patterns.filter(([re]) => !have.has(re)));
+    compiled.delete(lang);
+  }
+}
+
 /* Translate one piece of text, or return it unchanged. */
 export function tr(text: string, lang: Lang = current): string {
   if (lang === 'en' || !text) return text;

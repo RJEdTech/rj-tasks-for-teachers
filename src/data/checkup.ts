@@ -4,13 +4,16 @@
 
   "fix"   — almost certainly a mistake (no due date, locks before due, ...)
   "check" — often intended, worth a look (0 points, midnight due time, ...)
+  "info"  — 1.8, links only: not checked yet, or opened by Ed Tech. Listed,
+            never counted as a problem.
 */
 import { CanvasAssignment, CanvasAssignmentGroup, CanvasModule, TeacherCourse } from '../lib/types';
 import { addDays, dayKey, formatDay, formatDayTime, isLocalMidnight, parse, startOfDay } from '../lib/dates';
 import { datesOf, dueDates, isGraded } from './assignments';
 import { whoFor } from './week';
+import type { LinkFinding } from './links';
 
-export type Severity = 'fix' | 'check';
+export type Severity = 'fix' | 'check' | 'info';
 export type Rule =
   | 'no_due_date'
   | 'unpublished_due'
@@ -30,7 +33,8 @@ export type Rule =
   | 'not_in_module'
   | 'missing_policy'
   | 'weekly_graded'
-  | 'grading_waiting';
+  | 'grading_waiting'
+  | 'student_links';
 
 /* Every check, for the settings page (each can be turned off). */
 export const RULE_INFO: Array<{ rule: Rule; label: string; group: 'baseline' | 'fix' | 'check' }> = [
@@ -46,6 +50,7 @@ export const RULE_INFO: Array<{ rule: Rule; label: string; group: 'baseline' | '
   { rule: 'rubric_points', label: "Rubric total doesn't match the points", group: 'fix' },
   { rule: 'weights_total', label: "Group weights don't add up to 100%", group: 'fix' },
   { rule: 'weights_off', label: 'Group weights set but turned off', group: 'fix' },
+  { rule: 'student_links', label: "Links students can't open", group: 'fix' },
   { rule: 'zero_points', label: 'Worth 0 points', group: 'check' },
   { rule: 'midnight_due', label: 'Due at 12:00 AM', group: 'check' },
   { rule: 'weekend_due', label: 'Due on a weekend', group: 'check' },
@@ -92,6 +97,8 @@ export interface Issue {
   sortDate: number;
   /* RJ Baseline item this rule checks, if any (shown in the detail) */
   baseline?: number;
+  /* 1.8: Links students can't open — the link, its status and where it appears */
+  found?: LinkFinding;
 }
 
 const WEIGHT_TOLERANCE = 0.05; // three groups at 33.33% must not trip it
@@ -248,7 +255,7 @@ export function runCheckup(
 }
 
 export function sortIssues(issues: Issue[]): Issue[] {
-  const sev = (s: Severity) => (s === 'fix' ? 0 : 1);
+  const sev = (s: Severity) => (s === 'fix' ? 0 : s === 'check' ? 1 : 2);
   return [...issues].sort(
     (a, b) =>
       sev(a.severity) - sev(b.severity) ||

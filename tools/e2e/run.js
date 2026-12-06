@@ -448,6 +448,69 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   t = await waitBody(/ignored/);
   check('Check-up: Ignore hides an item and offers to show it again', (await $('.body .row[data-rule="zero_points"]').count()) === 0 && /1 item ignored/.test(t));
 
+  // ---------- 1.8: Links students can't open ----------
+  const linkCtl = async (mode) => JSON.parse(((await (await ctx.request.get(`https://127.0.0.1:${PORT}/__link_status?mode=${mode}`)).text()) || '').replace(/^while\(1\);/, ''));
+  const refreshPanel = async (re) => {
+    await page.locator(`${host} >> css=.foot button`, { hasText: 'Refresh' }).click();
+    return waitBody(re);
+  };
+  await $('.links').first().waitFor({ timeout: 8000 }).catch(() => undefined);
+  const linksText = ((await $('.links').first().textContent().catch(() => '')) || '').replace(/\s+/g, ' ');
+  const statuses = await $('.links .link').evaluateAll((els) => els.map((e) => `${e.getAttribute('data-status')}|${e.querySelector('.url')?.textContent}`));
+  const statusOf = (re) => (statuses.find((x) => re.test(x)) || '').split('|')[0];
+  check('Links: section shows the status list date and the teacher-laptop note once',
+    /Status list updated \w{3}, \w{3} \d{1,2}\./.test(linksText) && (linksText.match(/teacher laptops use a different filter/g) || []).length === 1 && !/hasn't been updated recently/.test(linksText), linksText.slice(0, 200));
+  check('Links: blocked host from the list', statusOf(/mrhalehistory\.example\/algebra/) === 'blocked', statuses.join(' ; '));
+  check('Links: one item per link per class (same host in GEOMETRY is its own item)', statuses.filter((x) => /mrhalehistory/.test(x)).length === 2);
+  check('Links: URL-prefix entry wins over its blocked host', statusOf(/rj-algebra/) === 'opened' && statusOf(/other-teacher/) === 'blocked');
+  check('Links: YouTube video id is looked up (YouTube blocks it)', statusOf(/youtube\.com\/embed\/Abc123XYZ_-/) === 'blocked');
+  check('Links: dead links (retired service, site gone)', statusOf(/microsoftstream/) === 'dead' && statusOf(/uncivil/) === 'dead');
+  check('Links: a page in Modules and a module link are checked', statusOf(/claude\.ai/) === 'some' && statusOf(/open\.spotify\.com/) === 'blocked');
+  check('Links: no match is Not checked yet, never fine', statusOf(/never-checked\.example/) === 'unknown');
+  check('Links: loading links are counted, not listed', !statuses.some((x) => /wikipedia/.test(x)) && /\d+ of \d+ links load for students\./.test(linksText), linksText.match(/\d+ of \d+ links[^.]*\./)?.[0]);
+  check('Links: Canvas, Studio, RJ, w3.org, past-due, unpublished and hidden module items are skipped',
+    !statuses.some((x) => /instructure|regisjesuit|w3\.org|past-unit|unpublished-only|draft-link/.test(x)), statuses.join(' ; '));
+  const firstDue = await $('.links .link').first().getAttribute('data-status');
+  check('Links: sorted soonest due first (Unit 3 Quiz, tomorrow 8 AM), then Blocked before Dead on the same due date',
+    /mrhalehistory\.example\/algebra/.test(statuses[0] || '') && firstDue === 'blocked' && /youtube/.test(statuses[1] || '') && /microsoftstream/.test(statuses[2] || ''), statuses.slice(0, 3).join(' ; '));
+  const linkHrefs = await $('.links a').evaluateAll((els) => els.map((a) => a.href));
+  check('Links: every link in the section goes to RJ Canvas (outside addresses are text only)', linkHrefs.length > 0 && linkHrefs.every((h) => h.startsWith(BASE + '/')), linkHrefs.filter((h) => !h.startsWith(BASE + '/')).join(', '));
+  const hale = page.locator(`${host} >> css=.links .link`, { hasText: 'mrhalehistory.example/algebra' });
+  check('Links: a request Ed Tech has shows its state instead of the button', /Asked \d+\/\d+: Ed Tech has your request\./.test(await hale.textContent()) && (await hale.locator('a', { hasText: 'Ask Ed Tech' }).count()) === 0);
+  const unknown = page.locator(`${host} >> css=.links .link`, { hasText: 'never-checked.example' });
+  check('Links: Ask Ed Tech button opens the PD request page, with text ready to copy above it',
+    (await unknown.locator('a', { hasText: 'Ask Ed Tech to open this' }).getAttribute('href')) === `${BASE}/courses/5414/pages/ask-ed-tech-to-open-a-link` &&
+      /Course: ALGEBRA 1 \(Algebra 1\)\nAssignment: Project proposal\nLink: https:\/\/never-checked\.example\/project-ideas/.test((await unknown.locator('pre.copytext').textContent()) || ''));
+  const dead = page.locator(`${host} >> css=.links .link`, { hasText: 'uncivil' });
+  check('Links: replacement is copyable text, not a link; dead links get no Ask button',
+    /podcasts\.example\/uncivil/.test((await dead.locator('code').allTextContents()).join(' ')) && (await dead.locator('a[href*="podcasts.example"]').count()) === 0 && (await dead.locator('a', { hasText: 'Ask Ed Tech' }).count()) === 0);
+  const pageRow = page.locator(`${host} >> css=.links .link`, { hasText: 'claude.ai' });
+  check('Links: "some" says most of the class can, names no one, and shows the alternative',
+    /Most of the class can\./.test(await pageRow.textContent()) && /ChatGPT is open for most students\./.test(await pageRow.textContent()) &&
+      (await pageRow.locator('.where a').getAttribute('href')) === `${BASE}/courses/101/modules/items/8801`);
+  check('Links: YouTube fix points to Canvas Studio and its PD page',
+    (await page.locator(`${host} >> css=.links .link`, { hasText: 'Abc123XYZ_-' }).locator('a', { hasText: 'How to' }).getAttribute('href')) === `${BASE}/courses/5414/pages/put-a-youtube-video-in-canvas-studio`);
+  check('Links: no filter jargon in the panel', !/categor|polic(y|ies) (?!is off)|securly/i.test(linksText));
+  const pf = (await linkCtl('ok')).page_fetches;
+  check('Links: reads the status page and module pages only', pf.includes('5414/pages/student-link-status') && pf.includes('101/pages/unit-3-resources') && pf.every((x) => /^(5414\/pages\/student-link-status|\d+\/pages\/[a-z0-9-]+)$/.test(x)), pf.join(','));
+  await $('.links h3').first().scrollIntoViewIfNeeded().catch(() => undefined);
+  await page.screenshot({ path: path.join(OUT, '2b-links.png') });
+  await $('.links .link[data-status="unknown"]').first().scrollIntoViewIfNeeded().catch(() => undefined);
+  await page.screenshot({ path: path.join(OUT, '2c-links-ask.png') });
+
+  await linkCtl('stale');
+  t = await refreshPanel(/Links students/);
+  check('Links: a list more than 4 days old says so', /This list hasn't been updated recently; results may be out of date\./.test(t));
+  await linkCtl('broken');
+  t = await refreshPanel(/Links students/);
+  check('Links: an unreadable list is one line linked to the PD course, nothing listed',
+    /Link status isn't available right now\./.test(t) && (await $('.links .link').count()) === 0 && (await $('.links .unavailable a').getAttribute('href')) === `${BASE}/courses/5414`);
+  await linkCtl('missing');
+  t = await refreshPanel(/Links students/);
+  check('Links: a missing page (or not enrolled) is the same, never "loads"', /Link status isn't available right now\./.test(t) && !/load for students/.test(t));
+  await linkCtl('ok');
+  await refreshPanel(/Links students/);
+
   // ---------- Students ----------
   await tab('students');
   t = await waitBody(/missing this grading period/);
@@ -596,7 +659,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   check('settings: Done closes the tab', doneTab.isClosed());
   check('settings: jump links to each section', (await opt.locator('nav.jump a').count()) === 12); // 1.7: + Markup
   check('settings: Red and White days switch, on by default', await opt.locator('#showDayColor').isChecked());
-  check('settings: every Check-up check has its own switch', (await opt.locator('#checks input[type=checkbox]').count()) === 19);
+  check('settings: every Check-up check has its own switch', (await opt.locator('#checks input[type=checkbox]').count()) === 20);
   await opt.locator('#classes label', { hasText: 'ADVISEMENT' }).locator('input').uncheck();
   await opt.waitForSelector('#saved:has-text("Saved")');
   await opt.screenshot({ path: path.join(OUT, '6-settings.png'), fullPage: true });

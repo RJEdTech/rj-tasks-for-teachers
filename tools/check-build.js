@@ -10,6 +10,9 @@
   - mentions any outside host other than its own homepage/feedback links
     in the popup/settings pages
   - is missing its LICENSE
+  - (1.8, Links students can't open) reads any PD-course page but Ed Tech's
+    status list, reads other pages by anything looser than a plain slug, or
+    names the web filter product anywhere a teacher could see it
 
   node tools/check-build.js build
 */
@@ -71,6 +74,20 @@ for (const f of fs.readdirSync(dir).filter((f) => /\.(js|html)$/.test(f))) {
     fail(`${f}: unexpected URL ${raw.slice(0, 80)}`);
   }
 }
+
+// 1.8: Links students can't open. The only PD-course (5414) endpoint is the
+// status page, at its exact path; other course pages are read by plain slug.
+{
+  const pd = content.match(/\\\/courses\\\/5414\\\/[^/]*?(?:\\\/[^/]*?)*\$\//g) || [];
+  if (!content.includes('/^\\/api\\/v1\\/courses\\/5414\\/pages\\/student-link-status$/'))
+    fail("content.js: the link-status endpoint must be pinned to /api/v1/courses/5414/pages/student-link-status");
+  if (pd.length !== 1) fail(`content.js: expected exactly one course 5414 endpoint, found ${pd.length}`);
+  const pages = content.match(/\/pages\/\$\{[A-Z_]+\}/g) || [];
+  if (pages.length !== 1 || !/\(\?!5414\/\)\$\{ID\}\/pages\/\$\{SLUG\}/.test(content) || !content.includes("SLUG = \"[a-z0-9-]{1,200}\""))
+    fail('content.js: course pages must be read by plain slug ([a-z0-9-]) only, never in the PD course');
+}
+for (const f of fs.readdirSync(dir).filter((f) => /\.(js|html)$/.test(f)))
+  if (/securly/i.test(fs.readFileSync(path.join(dir, f), 'utf8'))) fail(`${f}: names the web filter product (keep filter internals out)`);
 
 if (problems.length) {
   console.error('Build check FAILED:\n - ' + problems.join('\n - '));

@@ -309,3 +309,74 @@
 308	3 aut plura desunt (commendatur)
 309	4 aut plura desunt
 310	5 aut plura desunt
+311	Nexus quos discipuli aperire non possunt
+312	Discipulis aperitur
+313	Quidam discipuli hoc aperire non possunt.
+314	In computatris scholae obstructum
+315	Hic nexus nemini operatur
+316	Nondum inspectum.
+317	Discipuli quibus severiora scholae instituta sunt id aperire non possunt. Plerique classis possunt.
+318	Nullus discipulus id adhuc aperuit, itaque nescimus. Roga Ed Tech et inspiciemus.
+319	Filtrum hunc situm nondum agnoscit.
+320	Roga Ed Tech ut id aperiat; plerumque celeriter fit.
+321	Hoc genus inscriptionis interretialis discipulis obstruitur (quaedam hospitia gratuita et quaedam terminationes dominii per totam scholam obstruuntur).
+322	Roga Ed Tech ut hunc situm aperiat.
+323	YouTube hoc video discipulis obstruit.
+324	Adde video in Canvas Studio et inde conecte vel insere. Si in Studio adhuc non ludit, cum Screencast-O-Matic (cum sono) id inscribe et inscriptionem insere.
+325	Officia video et musicae fluentis discipulis obstruuntur.
+326	In classe id lude, aut discipuli instrumento suo uti possunt. Podcasta plerumque aperiri possunt: roga Ed Tech.
+327	Hic situs colloquii AI discipulis obstruitur.
+328	Vide alternativam probatam, aut roga Ed Tech.
+329	Discipuli quibus AI restringitur hoc aperire non possunt; ceteri classis possunt.
+330	Da illis discipulis aliam viam (PDF aut paginam Canvas), aut roga Ed Tech.
+331	Instrumenta scribendi quae opus discipulorum rescribunt discipulis obstruuntur.
+332	Discipulos ad Microsoft Editor in Word et Edge dirige.
+333	Situs ludorum per classem obstruuntur.
+334	Si ad classem pertinet, roga Ed Tech; unam paginam aut certum tempus aperire possumus.
+335	Media socialia discipulis obstruuntur.
+336	Roga Ed Tech ut certum articulum aut paginam aperiat, non totum situm.
+337	Situs obstruitur, sed certae paginae apertae sunt.
+338	Haec pagina non est ex illis: roga Ed Tech ut eam aperiat.
+339	Pagina aperitur, sed discipuli in murum inscriptionis aut ingressus incidunt.
+340	Inspice num discipuli rationes habeant, aut elige paginam quae nulla eget.
+341	Hic situs iam non exstat.
+342	Nexum substitue. Si Ed Tech invenit quo migraverit, hic ostenditur.
+343	Officium post hunc nexum clausum est (exempli gratia vetus Microsoft Stream, aut Stitcher).
+344	Fasciculum ex OneDrive aut SharePoint iterum communica, aut nexum substitue.
+345	Hic nexus nunc alio mittit (exempli gratia ad paginam principalem spectaculi pro episodio).
+346	Substitue eum pagina ipsius episodii.
+347	Consulto discipulis obstructum.
+348	Roga Ed Tech si eo ad classem eges.
+349	Filtrum scholae hunc situm in computatris discipulorum obstruit.
+350	Roga Ed Tech ut id aperiat, aut alium nexum elige.
+351	Haec pagina iam non aperitur.
+352	Nexum substitue.
+353	Da illis discipulis aliam viam, aut roga Ed Tech.
+354	ChatGPT plerisque discipulis patet.
+355	Microsoft Editor (in Word et Edge inclusus) est corrector scripturae probatus.
+356	Utere Raider Randomizer ad nomina eligenda (RJ factum; indices classium domi manent).
+357	Pone video in Canvas Studio.
+358	Latrunculi sunt ludus permissus otio in classe.
+359	Nitro Type ad dactylographiam exercendam permittitur.
+360	Si ipse inspicis, non disces: computatra magistrorum alio filtro utuntur quam computatra discipulorum. Filtrum scholae etiam domi computatra discipulorum sequitur, itaque in schola obstructum etiam domi in illo computatro obstructum est.
+361	Ed Tech petitiones quoque mane scholae inspicit. Situs aperti hic post proximam renovationem ut «Ab Ed Tech apertum» ostenduntur.
+362	Status nexuum nunc praesto non est.
+363	Hic index nuper non renovatus est; eventus fortasse obsoleti sunt.
+364	Ab Ed Tech apertum.
+365	Quid faciendum:
+366	Alternativa probata:
+367	Ed Tech hanc inscriptionem pro ea invenit:
+368	Pagina
+369	Nexus moduli
+370	Ubi apparet
+371	Textus pro Ed Tech (in formulam exscribe):
+372	Exscribe
+373	Exscriptum
+374	Exscribi non potuit
+375	Roga Ed Tech ut aperiat
+376	Nulli nexus externi in pensis et paginis inspectis inventi.
+377	Inspicit praecepta pensorum (intra spatium prospectus tui reddenda, aut totum cursum in Optionibus), paginas in Modulis et nexus Modulis additos. Nondum inspiciuntur: nuntii, responsa disputationum, quaestiones probationum et syllabus.
+378	Nexus quos discipuli aperire non possunt: quae pensa
+379	Reddenda intra «Quam longe prospicere»
+380	Totus cursus
+381	Pensa ab hodie reddenda, et quae nullum diem reddendi habent. Paginae et nexus in Modulis semper inspiciuntur. Eventus ex inspectione computatrorum discipulorum quam Ed Tech quoque mane scholae facit veniunt.

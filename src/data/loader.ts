@@ -3,7 +3,8 @@
   written to disk: results live in memory and are gone when the tab closes
   or the teacher clicks Refresh.
 */
-import { assertId, canvasGet, canvasGetAll, mapLimit } from '../lib/canvasApi';
+import { assertId, assertSlug, canvasGet, canvasGetAll, mapLimit } from '../lib/canvasApi';
+import { LINK_STATUS_API } from '../lib/constants';
 import {
   CanvasAssignment,
   CanvasAssignmentGroup,
@@ -22,6 +23,7 @@ import { MAX_CHECKS, MarkupRow, UploadToCheck, gradedUploads, markupRows, upload
 import { buildQueue, countWaiting, GradingRow, queueFromCounts, sortQueue } from './grading';
 import { addDays } from '../lib/dates';
 import { activeWeeksOf, Issue, runCheckup, sortIssues } from './checkup';
+import { findLinks, isStale, LinkFinding, linkIssues, linkSources, pageSlugs, parseStatusPage, StatusList } from './links';
 import { buildStudents, chunk, countsAsMissing, currentPeriod, pastDueIds, StudentRow } from './students';
 import { byId } from './assignments';
 import { buildForecast, buildWeek, ForecastDay, WeekDay } from './week';
@@ -46,6 +48,26 @@ import {
 const PARALLEL = 3;
 const MAX_MODULE_FETCHES = 30; // modules whose items Canvas left out, fetched one by one
 const IDS_PER_REQUEST = 20;
+const MAX_LINK_PAGES = 40; // 1.8: page bodies read per class for Links students can't open
+
+/* 1.8: what Check-up says above the link items. */
+export interface LinksMeta {
+  /* false: Ed Tech's status list couldn't be read (not enrolled in the PD
+     course, page missing, bad markers or JSON). Nothing is listed then. */
+  available: boolean;
+  generatedAt: number | null;
+  stale: boolean; // more than 4 days old
+  found: number; // links found, one per link per class
+  loads: number; // of those, how many load for students
+}
+
+export interface CheckupOptions {
+  /* read the bodies of pages in Modules (the full view does; the sidebar
+     card doesn't, to keep the Dashboard light) */
+  linkPages?: boolean;
+  /* assignments due within this many days; null = whole course */
+  linkDays?: number | null;
+}
 
 export interface Loaded<T> {
   value: T;
@@ -228,10 +250,22 @@ export class Loader {
 
   /* `allCourses`: every class shown to this teacher, so a one-class view
      still knows which weeks are breaks. */
-  async checkup(courses: TeacherCourse[], ignored: Set<string>, off: string[] = [], allCourses: TeacherCourse[] = courses): Promise<Loaded<Issue[]>> {
+  async checkup(
+    courses: TeacherCourse[],
+    ignored: Set<string>,
+    off: string[] = [],
+    allCourses: TeacherCourse[] = courses,
+    opts: CheckupOptions = {}
+  ): Promise<Loaded<Issue[]> & { links?: LinksMeta }> {
     const skip = new Set(off);
     const failed: TeacherCourse[] = [];
     const now = this.now();
+    // 1.8: Ed Tech's status list first. Unreadable → nothing is classified.
+    const wantLinks = !skip.has('student_links');
+    const list = wantLinks ? await this.linkStatus() : null;
+    let partial = false;
+    let found = 0;
+    let loads = 0;
     // Weeks with anything due in any of this teacher's classes (breaks have none).
     const lists = await Promise.all(allCourses.map((c) => this.assignments(c.id).catch(() => [] as CanvasAssignment[])));
     const activeWeeks = activeWeeksOf(lists);
@@ -245,13 +279,89 @@ export class Loader {
           skip.has('missing_policy') ? null : this.soft(`lp:${c.id}`, () => this.missingPolicyOn(c.id)),
           skip.has('grading_waiting') ? null : this.soft(`w7:${c.id}`, () => this.waiting7(c)),
         ]);
-        return runCheckup(c, a, g, now, { modules, missingPolicyOn, waiting7, activeWeeks }).filter((i) => !skip.has(i.rule));
+        const issues = runCheckup(c, a, g, now, { modules, missingPolicyOn, waiting7, activeWeeks }).filter((i) => !skip.has(i.rule));
+        if (list) {
+          try {
+            const r = await this.courseLinks(c, list, now, opts);
+            partial ||= r.partial;
+            found += r.findings.length;
+            loads += r.findings.filter((f) => f.status === 'loads').length;
+            issues.push(...linkIssues(c, r.findings));
+          } catch {
+            partial = true;
+          }
+        }
+        return issues;
       } catch {
         failed.push(c);
         return [];
       }
     });
-    return { value: sortIssues(all.flat().filter((i) => !ignored.has(i.key))), failed, partial: false };
+    const links: LinksMeta | undefined = !wantLinks
+      ? undefined
+      : list
+        ? { available: true, generatedAt: list.generatedAt, stale: isStale(list, now), found, loads }
+        : { available: false, generatedAt: null, stale: false, found: 0, loads: 0 };
+    return { value: sortIssues(all.flat().filter((i) => !ignored.has(i.key))), failed, partial, links };
+  }
+
+  /* ---------- 1.8: Links students can't open ---------- */
+
+  /* Ed Tech's status list, once per panel session (Refresh reads it again).
+     Any error, a missing page or a bad body is null: "isn't available",
+     never "loads". */
+  linkStatus(): Promise<StatusList | null> {
+    return this.once('linkstatus', async () => {
+      try {
+        const r = await canvasGet<{ body?: unknown }>(LINK_STATUS_API);
+        return parseStatusPage(r?.body);
+      } catch {
+        return null;
+      }
+    });
+  }
+
+  /* One page's body (HTML as a string; only searched with regular expressions). */
+  private pageBody(cid: string, slug: string): Promise<string | null> {
+    const id = assertId(cid);
+    const sl = assertSlug(slug);
+    return this.once(`pg:${id}:${sl}`, async () => {
+      try {
+        const r = await canvasGet<{ body?: unknown }>(`/api/v1/courses/${id}/pages/${sl}`);
+        return typeof r?.body === 'string' ? r.body : '';
+      } catch {
+        return null;
+      }
+    });
+  }
+
+  private async courseLinks(
+    c: TeacherCourse,
+    list: StatusList,
+    now: Date,
+    opts: CheckupOptions
+  ): Promise<{ findings: LinkFinding[]; partial: boolean }> {
+    const assignments = await this.assignments(c.id);
+    let partial = false;
+    let modules: CanvasModule[] | null = null;
+    try {
+      modules = await this.modules(c.id);
+    } catch {
+      partial = true; // pages and module links couldn't be read for this class
+    }
+    const pages = new Map<string, string | null>();
+    if (opts.linkPages && modules) {
+      const slugs = pageSlugs(modules);
+      if (slugs.length > MAX_LINK_PAGES) partial = true;
+      const read = slugs.slice(0, MAX_LINK_PAGES);
+      const bodies = await mapLimit(read, 2, (sl) => this.pageBody(c.id, sl));
+      read.forEach((sl, i) => {
+        if (bodies[i] === null) partial = true;
+        pages.set(sl, bodies[i]);
+      });
+    }
+    const days = opts.linkDays === undefined ? 7 : opts.linkDays;
+    return { findings: findLinks(linkSources(assignments, modules, pages, now, days), list, now), partial };
   }
 
   private async period(cid: string): Promise<CanvasGradingPeriod | null> {
