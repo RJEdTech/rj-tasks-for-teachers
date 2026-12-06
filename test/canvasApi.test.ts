@@ -1,6 +1,7 @@
 import { vi } from 'vitest';
 import {
   assertId,
+  assertSlug,
   canvasGet,
   canvasGetAll,
   canvasLink,
@@ -138,5 +139,35 @@ describe('ids and links', () => {
     });
     expect(out).toEqual([10, 20, 30, 40, 50, 60]);
     expect(peak).toBe(2);
+  });
+});
+
+describe('1.7: Links students can\'t open', () => {
+  it("reads Ed Tech's status page, and only that page, in the PD course", () => {
+    expect(resolveApiUrl('/api/v1/courses/5414/pages/student-link-status').pathname).toBe('/api/v1/courses/5414/pages/student-link-status');
+    for (const p of [
+      '/api/v1/courses/5414/pages/ask-ed-tech-to-open-a-link',
+      '/api/v1/courses/5414/pages/student-link-status/revisions',
+      '/api/v1/courses/5414/pages',
+      '/api/v1/courses/5414/front_page',
+    ])
+      expect(() => resolveApiUrl(p), p).toThrow();
+  });
+  it('reads module pages in other classes by plain slug only', () => {
+    expect(resolveApiUrl('/api/v1/courses/101/pages/unit-3-resources').pathname).toBe('/api/v1/courses/101/pages/unit-3-resources');
+    expect(resolveApiUrl('/api/v1/courses/54140/pages/x').pathname).toBe('/api/v1/courses/54140/pages/x');
+    for (const p of [
+      '/api/v1/courses/101/pages',
+      '/api/v1/courses/101/pages/Unit_3',
+      '/api/v1/courses/101/pages/a%2Fb',
+      '/api/v1/courses/101/pages/x/revisions',
+      '/api/v1/courses/101/discussion_topics',
+      '/api/v1/courses/101/announcements',
+    ])
+      expect(() => resolveApiUrl(p), p).toThrow();
+  });
+  it('assertSlug accepts a-z, 0-9 and - only', () => {
+    expect(assertSlug('unit-3-resources')).toBe('unit-3-resources');
+    for (const bad of ['', 'Unit-3', 'a/b', '../x', 'a b', 'x?y=1', null, 'a'.repeat(201)]) expect(() => assertSlug(bad), String(bad)).toThrow();
   });
 });

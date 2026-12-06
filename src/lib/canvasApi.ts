@@ -8,11 +8,14 @@
   3. Only the exact Canvas API endpoints listed in ENDPOINTS. Pagination
      "next" links from Canvas are re-checked against the same list.
   4. Redirects are refused, cookies stay same-origin, nothing is cached.
-  5. Ids placed into paths must be plain digits.
+  5. Ids placed into paths must be plain digits; page slugs (1.7) must be
+     a-z, 0-9 and - only.
 */
 import { ALLOWED_ORIGINS } from './constants';
 
 const ID = '\\d{1,20}';
+/* 1.7: a Canvas page's url slug, as a module item gives it */
+const SLUG = '[a-z0-9-]{1,200}';
 const ENDPOINTS: RegExp[] = [
   /^\/api\/v1\/courses$/,
   // 1.2.1: whose session this is, so saved summaries stay with their owner
@@ -31,6 +34,8 @@ const ENDPOINTS: RegExp[] = [
   new RegExp(`^/api/v1/courses/${ID}/enrollments$`),
   new RegExp(`^/api/v1/courses/${ID}/sections$`),
   new RegExp(`^/api/v1/courses/${ID}/quizzes/${ID}/statistics$`),
+  /^\/api\/v1\/courses\/5414\/pages\/student-link-status$/, // 1.7: Links students can't open (Ed Tech's status list, this one page only)
+  new RegExp(`^/api/v1/courses/(?!5414/)${ID}/pages/${SLUG}$`), // 1.7: Links students can't open (pages that are module items; never the PD course)
 ];
 
 export class CanvasApiError extends Error {
@@ -50,6 +55,13 @@ export function onAllowedOrigin(): boolean {
 export function assertId(id: unknown): string {
   const s = String(id ?? '');
   if (!/^\d{1,20}$/.test(s)) throw new CanvasApiError('Rejected invalid id');
+  return s;
+}
+
+/* 1.7: throws unless `slug` is a plain Canvas page slug (a-z, 0-9 and -). */
+export function assertSlug(slug: unknown): string {
+  const s = String(slug ?? '');
+  if (!/^[a-z0-9-]{1,200}$/.test(s)) throw new CanvasApiError('Rejected invalid page slug');
   return s;
 }
 

@@ -120,6 +120,11 @@ async function init(): Promise<void> {
   wOn.addEventListener('change', () => void save({ ...settings, widgetsOn: wOn.checked }).then(renderWidgets));
   renderWidgets();
 
+  // 1.7: Links students can't open
+  const linksScope = document.getElementById('linksScope') as HTMLSelectElement;
+  linksScope.value = settings.linksWholeCourse ? 'course' : 'ahead';
+  linksScope.addEventListener('change', () => void save({ ...settings, linksWholeCourse: linksScope.value === 'course' }));
+
   const ahead = document.getElementById('lookAhead') as HTMLSelectElement;
   ahead.value = String(settings.lookAhead);
   ahead.addEventListener('change', () => void save({ ...settings, lookAhead: Number(ahead.value) as Settings['lookAhead'] }));
@@ -204,6 +209,7 @@ async function init(): Promise<void> {
     renderLang();
     applyLang();
     (document.getElementById('lookAhead') as HTMLSelectElement).value = String(s.lookAhead);
+    (document.getElementById('linksScope') as HTMLSelectElement).value = s.linksWholeCourse ? 'course' : 'ahead';
     set('widgetsOn', s.widgetsOn);
     renderWidgets();
     document.querySelectorAll<HTMLInputElement>('#threshold input').forEach((r) => (r.checked = Number(r.value) === s.missingThreshold));

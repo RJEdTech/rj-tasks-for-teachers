@@ -15,7 +15,7 @@ By default it only reads **this semester's academic classes**: courses in RJ's c
 | Tab | What it does |
 |---|---|
 | **To grade** | Every assignment with submissions waiting, oldest wait first, across all sections. It shows late, resubmitted and quiz answers to review. One click opens SpeedGrader. |
-| **Check-up** | The **RJ Baseline** (every assignment in a module, missing policy on, a graded item every week, grading kept current) plus setup slips: no due date or one outside the semester, unpublished work that's due, open/lock dates around the due date, rubric totals that don't match the points, group weights that don't add up or are switched off, 0% groups, 0-point work, work set not to count, points typos, duplicate names, weekend and 12:00 AM due times. Each item links to the fix (and to the PD how-to where there is one) and has **Ignore**. Every check can be turned off in Settings. |
+| **Check-up** | The **RJ Baseline** (every assignment in a module, missing policy on, a graded item every week, grading kept current) plus setup slips: no due date or one outside the semester, unpublished work that's due, open/lock dates around the due date, rubric totals that don't match the points, group weights that don't add up or are switched off, 0% groups, 0-point work, work set not to count, points typos, duplicate names, weekend and 12:00 AM due times. Each item links to the fix (and to the PD how-to where there is one) and has **Ignore**. Every check can be turned off in Settings. **Links students can't open** (1.7): see below. |
 | **Students** | Students with at least N missing assignments this grading period (N is 3 by default). It counts Canvas's Missing flag plus any 0 entered for online work that was never turned in, since Canvas drops the flag once a grade is typed. Names stay hidden until **Show names** is clicked, and hide again when the panel closes, in case the screen is projected. **Copy list** gives plain text for an email. |
 | **Red and White days** | Under the card's heading on school days: "Today is a Red Day" (today only; the days alternate). Each day in the Week strip and the Week tab is labeled too. The year's days ship inside the extension (`src/lib/rjDays.ts`), taken from myRJ's RED DAY and WHITE DAY calendars, so nothing is fetched. Exam days, breaks and retreats show no color. Can be turned off in Settings. Refresh the table each summer with `tools/rj-days/`. |
 | **Grades due** | Under the card's heading: when this grading period ends (the 3rd and 6th also say they end the semester) and when its grades are due in myRJ (10 a.m. the Wednesday after the next grading period starts). After it ends, it counts down to the due date, in red the last week. From the seniors' last day to graduation it also reminds teachers to report any failing senior. The dates ship inside the extension (`src/lib/rjGrading.ts`), read from myRJ's School Days calendar; nothing is fetched. Can be turned off in Settings. |
@@ -28,6 +28,19 @@ By default it only reads **this semester's academic classes**: courses in RJ's c
 | **Countdown** | Class days left before the next break, as Red and White days. |
 | **Week** | **Grading coming in**: a 14-day chart of about how many submissions land on you each day (class size × due dates, leaving out work Canvas grades for you), so you can plan grading time. Below it, what's due from your classes each of the next 7 days, with a ★ on tests and big projects (5% or more of the class grade, the same days students see starred). Canvas doesn't let teachers see other teachers' courses, so this covers your classes only. |
 
+### Links students can't open (1.7)
+
+Teachers can't test their own links, because teacher laptops use a different, looser filter than student laptops. Ed Tech checks student filtering every school morning and publishes the results as a status list: the Canvas page `student-link-status` in the Regis Jesuit Professional Development course. This Check-up rule reads that list and tells each teacher which of their links won't work for students, why, and what to do.
+
+- **What's checked:** outside links in assignment instructions (published; due from today through the look-ahead, or the whole course if chosen in Settings, plus undated ones), in published pages in Modules, and in links added to Modules. Canvas, Canvas Studio, RJ's own site and w3.org are skipped.
+- **Not checked in v1:** announcements, discussion posts and replies, quiz questions, and the syllabus. (A graded discussion's or quiz's own instructions are checked, because Canvas stores them with the assignment.)
+- **How a link is matched:** a YouTube link by its 11-character video id (playlists and channels are "Not checked yet"); then the longest "urls" prefix (host without `www.` plus path); then the host exactly, then without `www.`. No match is **Not checked yet**, never "fine".
+- **What the teacher sees:** one item per link per class: Blocked on school laptops, This link doesn't work for anyone, Some students can't open this, Not checked yet, or Opened by Ed Tech (for 14 days after Ed Tech opens it). Each item shows where the link appears (each place a Canvas link) with its due date, sorted soonest due first. Items also show Ed Tech's reason and fix, an approved alternative or a replacement address (as text to copy, never a link), and an **Ask Ed Tech to open this** button. The button opens the request page in the PD course, with text ready to copy above it. A request Ed Tech already has shows its state instead. Links that load are counted, not listed.
+- **Freshness and errors:** "Status list updated <date>." A list more than 4 days old says results may be out of date. If the page can't be read (not enrolled, page missing, bad markers or JSON), one line says "Link status isn't available right now," linked to the PD course.
+- The sidebar card counts these too, but to keep the Dashboard light it doesn't open page bodies, so its count can be lower than the full view's.
+
+The list's format is a contract with Ed Tech. See `src/data/links.ts` and the fixture in `tools/mock-canvas/server.py`.
+
 Settings lets each teacher reorder the four views, choose which appear on the sidebar card, hide the card's summary, and turn individual checks off. The card, panel and settings link to the **Regis Jesuit Professional Development** course in Canvas for questions.
 
 **On/off switch:** at the top of the toolbar popup. Off hides the card, the My Classes button and dark mode right away, with no reload, puts OFF on the toolbar icon, and nothing runs on new pages until it's turned back on. Settings are kept. It's paused, not uninstalled.
@@ -38,7 +51,8 @@ The card and button only appear for people who teach or TA a class this semester
 
 See [SECURITY.md](SECURITY.md). In short:
 
-- The only browser permission is `storage`. The content script runs on `https://rjhs.instructure.com/*` only, top frame only.
+- The only browser permission is `storage`.
+- Outside addresses (1.7) are shown as text, never as links. Ed Tech's status list is read as text and validated field by field. The content script runs on `https://rjhs.instructure.com/*` only, top frame only.
 - **GET only.** `src/lib/canvasApi.ts` is the only code that touches the network. It can send only GET requests, and only to a short list of Canvas API endpoints.
 - The panel lives in a **closed shadow root** and is built only from text nodes, so a student name or assignment title can never run as code.
 - No third-party runtime code at all, no remote code, no analytics. Nothing about students is written to storage.
@@ -63,12 +77,15 @@ python3 -I server.py 8444 &
 cd ../.. && E2E=1 node tools/build.js && node tools/e2e/run.js build-e2e e2e-shots
 ```
 
+`GET /__link_status?mode=ok|stale|broken|missing` on the mock switches Ed Tech's status page for the link checks.
+
 The e2e build differs from the shipped build in one way: its shadow root is open, so the test can look inside the panel.
 
 | Path | What |
 |---|---|
 | `src/lib/canvasApi.ts` | The only network code. GET only, endpoint allowlist. |
 | `src/data/checkup.ts` | Check-up rules. Each one is narrow on purpose. |
+| `src/data/links.ts`, `src/ui/linksView.ts` | Links students can't open: link extraction, Ed Tech's status list, matching, and the Check-up section. |
 | `src/data/grading.ts`, `students.ts`, `week.ts` | The other three tabs, as pure functions. |
 | `src/data/dueNext.ts`, `src/ui/dashCards.ts` | Counts and Due next on each Dashboard class card. |
 | `src/lib/rjGrading.ts` | Grading periods and grades-due dates (refresh each summer from myRJ). |

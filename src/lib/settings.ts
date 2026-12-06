@@ -43,6 +43,7 @@ export interface Settings {
   showSpiritDays: boolean; // 1.5.2: spirit-week dress-up days under the Red/White line
   spiritPrevTheme: ThemeId | ''; // 1.5.2: the theme to go back to after "Try the Winter Spirit look"
   uiLanguage: 'auto' | 'en' | 'es' | 'fr' | 'zh' | 'la'; // 1.6: RJ Tasks' own words; auto follows Canvas
+  linksWholeCourse: boolean; // 1.7: Links students can't open checks every assignment due from today on, not just the look-ahead
 }
 
 export const DEFAULTS: Settings = {
@@ -70,6 +71,7 @@ export const DEFAULTS: Settings = {
   showSpiritDays: true,
   spiritPrevTheme: '',
   uiLanguage: 'auto',
+  linksWholeCourse: false,
 };
 
 const THRESHOLDS = [1, 2, 3, 4, 5];
@@ -110,6 +112,7 @@ export function clean(raw: unknown): Settings {
     showSpiritDays: typeof r.showSpiritDays === 'boolean' ? r.showSpiritDays : true,
     spiritPrevTheme: r.spiritPrevTheme ? asThemeId(r.spiritPrevTheme) : '',
     uiLanguage: (['en', 'es', 'fr', 'zh', 'la'] as const).find((x) => x === r.uiLanguage) ?? 'auto',
+    linksWholeCourse: typeof r.linksWholeCourse === 'boolean' ? r.linksWholeCourse : false,
     widgetsOff: Array.isArray(r.widgetsOff) ? WIDGETS.map((w) => w.id as string).filter((x) => (r.widgetsOff as unknown[]).includes(x)) : [],
   };
 }

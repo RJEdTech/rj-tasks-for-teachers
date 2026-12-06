@@ -146,7 +146,8 @@ export class Panel {
       prev.hideNames !== s.hideNames ||
       prev.checksOff.join(',') !== s.checksOff.join(',') ||
       prev.showDayColor !== s.showDayColor ||
-      prev.lookAhead !== s.lookAhead
+      prev.lookAhead !== s.lookAhead ||
+      prev.linksWholeCourse !== s.linksWholeCourse
     )
       void this.renderTab();
   }
@@ -340,10 +341,14 @@ export class Panel {
         if (this.scope === 'all' && token === this.renderToken) this.onGradeTotal?.(total);
       } else if (this.tab === 'checkup') {
         const ignored = await loadIgnored();
-        const r = await this.loader.checkup(courses, ignored, this.opts.settings.checksOff, this.courses);
+        const st = this.opts.settings;
+        const r = await this.loader.checkup(courses, ignored, st.checksOff, this.courses, {
+          linkPages: true,
+          linkDays: st.linksWholeCourse ? null : st.lookAhead,
+        });
         const ids = new Set(courses.map((c) => c.id));
         const ignoredHere = [...ignored].filter((k) => ids.has(k.split(':')[0])).length;
-        content = checkupView(r.value, ignoredHere, showCourse, (i) => this.ignore(i), () => this.unignore(courses));
+        content = checkupView(r.value, ignoredHere, showCourse, (i) => this.ignore(i), () => this.unignore(courses), r.links);
         note = failedNote(r.failed, r.partial);
         this.setCount('checkup', r.value.filter((i) => i.severity === 'fix').length);
       } else if (this.tab === 'students') {

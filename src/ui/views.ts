@@ -9,6 +9,8 @@ import { ForecastDay, WeekDay } from '../data/week';
 import { dayColor } from '../lib/rjDays';
 import { TeacherCourse } from '../lib/types';
 import { h, plural } from './dom';
+import type { LinksMeta } from '../data/loader';
+import { linksSection } from './linksView';
 
 const OLD_DAYS = 7;
 
@@ -83,12 +85,14 @@ export function checkupView(
   ignoredHere: number,
   showCourse: boolean,
   onIgnore: (i: Issue) => void,
-  onUnignore: () => void
+  onUnignore: () => void,
+  links?: LinksMeta
 ): HTMLElement {
   const box = h('div');
+  // 1.7: link items count toward "to fix" / "worth a look", but are listed in their own section
   const fix = issues.filter((i) => i.severity === 'fix');
   const check = issues.filter((i) => i.severity === 'check');
-  if (!issues.length) {
+  if (!fix.length && !check.length) {
     box.append(h('p', { class: 'empty' }, 'No setup problems found.'));
   } else {
     const bits: string[] = [];
@@ -120,8 +124,10 @@ export function checkupView(
       );
     }
   };
-  section('To fix', fix);
-  section('Worth a look', check);
+  const setup = (l: Issue[]) => l.filter((i) => i.rule !== 'student_links');
+  section('To fix', setup(fix));
+  section('Worth a look', setup(check));
+  if (links) box.append(linksSection(links, issues.filter((i) => i.rule === 'student_links'), showCourse, onIgnore));
   if (ignoredHere) {
     const again = h('button', { class: 'linkbtn', type: 'button' }, 'Show them again');
     again.addEventListener('click', onUnignore);

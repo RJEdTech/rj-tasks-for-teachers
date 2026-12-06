@@ -37,7 +37,17 @@ export const PD_HELP: Record<string, string> = {
   points_typo: '/courses/5414/pages/a-grade-total-looks-wrong-what-to-check',
   omitted: '/courses/5414/pages/a-grade-total-looks-wrong-what-to-check',
   duplicate_name: '/courses/5414/pages/everything-in-my-course-shows-up-twice',
+  // 1.7: Links students can't open (chosen by each link's status, not by rule)
+  link_blocked: '/courses/5414/pages/why-is-this-link-blocked-for-students',
+  link_dead: '/courses/5414/pages/fix-a-link-that-doesnt-work-for-anyone',
+  youtube_video: '/courses/5414/pages/put-a-youtube-video-in-canvas-studio',
+  ask_ed_tech: '/courses/5414/pages/ask-ed-tech-to-open-a-link',
 };
+
+/* 1.7: Links students can't open. Ed Tech's morning run rewrites this page in
+   the PD course every school day (teachers are enrolled there, so they can
+   read it). It is the only page in that course the extension may read. */
+export const LINK_STATUS_API = '/api/v1/courses/5414/pages/student-link-status';
 
 /* How-tos for the 1.5 views (same PD course). */
 export const PD_PAGES = {

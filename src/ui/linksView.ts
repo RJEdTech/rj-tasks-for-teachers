@@ -1,0 +1,181 @@
+/*
+  1.7: Check-up's "Links students can't open" section. Renders already-loaded
+  data; no network here.
+
+  Outside addresses (the teacher's link, Ed Tech's replacement) are shown as
+  text to copy, never as links: the extension links only to RJ Canvas, and
+  every href here goes through canvasLink().
+*/
+import { canvasLink } from '../lib/canvasApi';
+import { PD_COURSE_PATH, PD_HELP } from '../lib/constants';
+import { formatDay } from '../lib/dates';
+import type { Issue } from '../data/checkup';
+import type { LinksMeta } from '../data/loader';
+import {
+  ALTERNATIVES,
+  canAsk,
+  compareFindings,
+  dayOf,
+  LinkFinding,
+  LinkPlace,
+  reasonFor,
+  SOME_LINE,
+  STATUS_LABEL,
+  UNKNOWN_LINE,
+} from '../data/links';
+import { TeacherCourse } from '../lib/types';
+import { h } from './dom';
+
+export const TOP_NOTE =
+  "Checking this yourself won't tell you: teacher laptops use a different filter from student laptops. The school filter also follows student laptops home, so blocked at school means blocked at home on that laptop.";
+export const ASK_NOTE =
+  "Ed Tech checks requests every school morning. Opened sites show here as 'Opened by Ed Tech' after the next update.";
+export const UNAVAILABLE = "Link status isn't available right now.";
+export const STALE = "This list hasn't been updated recently; results may be out of date.";
+
+const PLACE_LABEL: Record<LinkPlace['kind'], string> = { assignment: 'Assignment', page: 'Page', module_item: 'Module link' };
+
+/* 12/5 */
+function md(day: string): string {
+  const d = dayOf(day);
+  return `${d.getMonth() + 1}/${d.getDate()}`;
+}
+
+function placeHref(course: TeacherCourse, p: LinkPlace): string {
+  if (p.kind === 'assignment') return canvasLink('/courses/:c/assignments/:a/edit', { c: course.id, a: p.id });
+  if (p.kind === 'page') return canvasLink('/courses/:c/modules/items/:i', { c: course.id, i: p.id });
+  return canvasLink('/courses/:c/modules#context_module_item_:i', { c: course.id, i: p.id });
+}
+
+function helpKey(f: LinkFinding): string | null {
+  if (f.openedRecently) return null;
+  if (f.status === 'dead') return 'link_dead';
+  if (f.entry?.reason === 'youtube_video') return 'youtube_video';
+  return 'link_blocked';
+}
+
+export function requestLine(f: LinkFinding): string | null {
+  const r = f.request;
+  if (!r) return null;
+  const asked = `Asked ${md(r.date)}`;
+  switch (r.state) {
+    case 'received':
+      return `${asked}: Ed Tech has your request.`;
+    case 'opened':
+      return f.entry?.opened ? `${asked}: opened ${md(f.entry.opened)}` : `${asked}: opened`;
+    case 'wont_open':
+      return `${asked}: Ed Tech can't open this one for students.`;
+    default:
+      return `${asked}: Ed Tech found the right link.`;
+  }
+}
+
+/* The text a teacher pastes into Ed Tech's request form. Kept in English. */
+export function askText(f: LinkFinding, course: TeacherCourse): string {
+  const lines = [`Course: ${course.code === course.name ? course.name : `${course.code} (${course.name})`}`];
+  for (const p of f.places)
+    lines.push(`${PLACE_LABEL[p.kind]}: ${p.title || '(untitled)'}${p.due !== null ? ` (due ${formatDay(new Date(p.due))})` : ''}`);
+  lines.push(`Link: ${f.url}`);
+  return lines.join('\n');
+}
+
+function copyButton(text: string): HTMLElement {
+  const b = h('button', { class: 'btn', type: 'button' }, 'Copy');
+  b.addEventListener('click', () => {
+    navigator.clipboard
+      .writeText(text)
+      .then(() => (b.textContent = 'Copied'))
+      .catch(() => (b.textContent = "Couldn't copy"));
+  });
+  return b;
+}
+
+export function statusLine(f: LinkFinding): string {
+  if (f.openedRecently) return f.entry?.opened ? `Opened by Ed Tech ${formatDay(dayOf(f.entry.opened))}.` : 'Opened by Ed Tech.';
+  return STATUS_LABEL[f.status];
+}
+
+function findingRow(i: Issue, f: LinkFinding, showCourse: boolean, onIgnore: (i: Issue) => void): HTMLElement {
+  const row = h('div', { class: `link ${i.severity}`, 'data-rule': 'student_links', 'data-status': f.openedRecently ? 'opened' : f.status });
+  if (showCourse) row.append(h('span', { class: 'code', translate: 'no' }, i.course.code));
+  row.append(h('span', { class: 'title plain' }, statusLine(f)), h('code', { class: 'url', translate: 'no' }, f.url));
+
+  if (f.status === 'some') row.append(h('span', { class: 'meta' }, SOME_LINE));
+  if (f.status === 'unknown') row.append(h('span', { class: 'meta' }, UNKNOWN_LINE));
+  const reason = f.openedRecently ? null : reasonFor(f);
+  if (reason?.why) row.append(h('span', { class: 'meta' }, reason.why));
+  if (reason?.fix) row.append(h('span', { class: 'meta' }, h('b', {}, 'What to do:'), ' ', h('span', {}, reason.fix)));
+  const alt = f.entry?.alternative ? ALTERNATIVES[f.entry.alternative] : null;
+  if (alt) row.append(h('span', { class: 'meta' }, h('b', {}, 'Approved alternative:'), ' ', h('span', {}, alt)));
+  if (f.entry?.replacement && !f.openedRecently)
+    row.append(
+      h('span', { class: 'meta' }, h('b', {}, 'Ed Tech found this address instead:')),
+      h('div', { class: 'copyrow' }, h('code', { class: 'url', translate: 'no' }, f.entry.replacement), copyButton(f.entry.replacement))
+    );
+
+  const where = h('ul', { class: 'where', 'aria-label': 'Where it appears' });
+  for (const p of f.places)
+    where.append(
+      h(
+        'li',
+        {},
+        h('span', { class: 'kind' }, PLACE_LABEL[p.kind]),
+        ' ',
+        h('a', { href: placeHref(i.course, p), translate: 'no' }, p.title || '(untitled)'),
+        p.due !== null ? h('span', { class: 'due' }, ` due ${formatDay(new Date(p.due))}`) : null
+      )
+    );
+  row.append(where);
+
+  const actions = h('div', { class: 'actions' });
+  const req = requestLine(f);
+  if (req) {
+    row.append(h('p', { class: 'meta req' }, req));
+  } else if (!f.openedRecently && canAsk(f)) {
+    const text = askText(f, i.course);
+    row.append(
+      h('p', { class: 'meta' }, h('b', {}, 'Text for Ed Tech (copy it into the form):')),
+      h('pre', { class: 'copytext', translate: 'no' }, text),
+      h('p', { class: 'meta' }, ASK_NOTE)
+    );
+    actions.append(
+      copyButton(text),
+      h('a', { class: 'btn primary', href: canvasLink(PD_HELP.ask_ed_tech, {}), target: '_blank', rel: 'noopener' }, 'Ask Ed Tech to open this')
+    );
+  }
+  const help = helpKey(f);
+  if (help && PD_HELP[help]) actions.append(h('a', { class: 'btn', href: canvasLink(PD_HELP[help], {}), target: '_blank', rel: 'noopener' }, 'How to (PD)'));
+  const ignore = h('button', { class: 'btn', type: 'button' }, 'Ignore');
+  ignore.addEventListener('click', () => onIgnore(i));
+  actions.append(ignore);
+  row.append(actions);
+  return row;
+}
+
+export function countLine(meta: LinksMeta): string {
+  if (!meta.found) return 'No outside links found in the assignments and pages checked.';
+  if (meta.loads === meta.found) return `${meta.found} ${meta.found === 1 ? 'link' : 'links'} checked, all load for students.`;
+  return `${meta.loads} of ${meta.found} links load for students.`;
+}
+
+export function linksSection(meta: LinksMeta, items: Issue[], showCourse: boolean, onIgnore: (i: Issue) => void): HTMLElement {
+  const box = h('section', { class: 'links', 'data-rule': 'student_links' }, h('h3', {}, "Links students can't open"));
+  if (!meta.available) {
+    box.append(h('p', { class: 'note unavailable' }, h('a', { href: canvasLink(PD_COURSE_PATH, {}) }, UNAVAILABLE)));
+    return box;
+  }
+  if (meta.generatedAt !== null) box.append(h('p', { class: 'note listdate' }, `Status list updated ${formatDay(new Date(meta.generatedAt))}.`));
+  if (meta.stale) box.append(h('p', { class: 'flag stale', role: 'status' }, STALE));
+  box.append(h('p', { class: 'note' }, TOP_NOTE), h('p', { class: 'summary linkcount' }, countLine(meta)));
+  // Soonest due, then Blocked, Dead, Some students, Not checked yet (across classes)
+  const sorted = items.filter((i) => i.found).sort((a, b) => compareFindings(a.found!, b.found!) || a.course.code.localeCompare(b.course.code));
+  for (const i of sorted) box.append(findingRow(i, i.found!, showCourse, onIgnore));
+  box.append(
+    h(
+      'p',
+      { class: 'note' },
+      'Checks assignment instructions (due in your look-ahead, or the whole course in Settings), pages in Modules and links added to Modules. Not checked yet: announcements, discussion replies, quiz questions and the syllabus.'
+    )
+  );
+  return box;
+}
