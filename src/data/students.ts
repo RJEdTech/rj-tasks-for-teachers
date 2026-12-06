@@ -88,6 +88,7 @@ export interface StudentRow {
   userId: string;
   name: string;
   sortableName: string;
+  email?: string | null; // 1.8: for the Email buttons (only if Canvas shares it)
   missing: MissingItem[];
 }
 
@@ -114,7 +115,7 @@ export function buildStudents(
     seen.add(once);
     let row = rows.get(uid);
     if (!row) {
-      row = { course, userId: uid, name: u.name, sortableName: u.sortable_name || u.name, missing: [] };
+      row = { course, userId: uid, name: u.name, sortableName: u.sortable_name || u.name, email: schoolEmail(u.email) ?? schoolEmail(u.login_id), missing: [] };
       rows.set(uid, row);
     }
     row.missing.push({
@@ -130,6 +131,12 @@ export function buildStudents(
       missing: [...r.missing].sort((x, y) => (x.dueAt?.getTime() ?? 0) - (y.dueAt?.getTime() ?? 0)),
     }))
     .sort((a, b) => b.missing.length - a.missing.length || a.sortableName.localeCompare(b.sortableName));
+}
+
+/* 1.8: only a plain address Canvas gave us: the email, else the login (RJ
+   logins are the school email). Never guessed from a name. */
+export function schoolEmail(v: unknown): string | null {
+  return typeof v === 'string' && /^[^\s@<>,;"?&]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/.test(v) ? v : null;
 }
 
 /* Plain-text list for pasting into an email or advisor note. */

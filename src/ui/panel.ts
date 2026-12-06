@@ -347,9 +347,19 @@ export class Panel {
         note = failedNote(r.failed, r.partial);
         this.setCount('checkup', r.value.filter((i) => i.severity === 'fix').length);
       } else if (this.tab === 'students') {
-        const r = await this.loader.students(courses, this.opts.settings.missingThreshold);
+        const [r, ba] = await Promise.all([
+          this.loader.students(courses, this.opts.settings.missingThreshold),
+          this.loader.missingAssignments(courses).catch(() => null),
+        ]);
         this.lastStudents = r.value;
         content = studentsView({
+          byAssignment: ba ? ba.value : null,
+          onCopyText: (text, status) => {
+            void navigator.clipboard
+              ?.writeText(text)
+              .then(() => this.setStatus(status))
+              .catch(() => this.setStatus("Couldn't copy the addresses."));
+          },
           rows: r.value,
           courses,
           threshold: this.opts.settings.missingThreshold,

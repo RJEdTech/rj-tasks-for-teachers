@@ -48,6 +48,15 @@ export function safeLink(href: string): string {
   }
 }
 
+/* 1.8: the one exception to safeLink: a mailto: link made by data/email.ts
+   (Email buttons). It only opens a new message in the teacher's own mail app.
+   Anything else becomes '#'. */
+export function mailLink(text: string, href: string, cls = 'btn'): HTMLElement {
+  const a = h('a', { class: cls }, text);
+  a.setAttribute('href', /^mailto:[^\s<>"]*$/.test(href) && href.length < 8000 ? href : '#');
+  return a;
+}
+
 export function plural(n: number, one: string, many = one + 's'): string {
   return `${n} ${n === 1 ? one : many}`;
 }

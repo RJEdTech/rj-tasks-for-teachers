@@ -456,7 +456,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   await page.screenshot({ path: path.join(OUT, '3-students-hidden.png') });
   await $('.privacy button').click();
   t = await waitBody(/Hide names/);
-  const names = await $('.body details summary .plain').allTextContents();
+  const names = await $('.body details.student summary .plain').allTextContents();
   check(
     'Students: most missing first; auto-graded missing work and typed-in zeros count; excused and dropped do not',
     names.length === 4 && /Test$/.test(names[0]) && names[1] === 'Casey Ellis' && names[2] === 'Gray Ito' && names[3] === 'Harper Jones' && !/Dropped/.test(t),
@@ -464,16 +464,31 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   );
   const imgs = await page.evaluate(() => document.querySelector('div[data-rjtt]').shadowRoot.querySelectorAll('img').length);
   check('Students: a name containing HTML shows as text, not an image', imgs === 0 && /<img src=x/.test(t));
-  const gradesHref = await $('.body details a').nth(1).getAttribute('href');
+  const gradesHref = await $('.body details.student a').nth(1).getAttribute('href');
   check('Students: links to the student grades page', gradesHref === `${BASE}/courses/101/grades/9002`, gradesHref);
-  await $('.body details').nth(1).click();
+  await $('.body details.student').nth(1).click();
   await $('.body .actions button:has-text("Copy list")').click();
   await sleep(200);
   const clip = await page.evaluate(() => navigator.clipboard.readText()).catch(() => '');
   check('Students: Copy list gives plain text', /^ALGEBRA 1 · Algebra 1\n.*Casey Ellis \(3 missing\): HW 2.4 Factoring; HW 2.5 Quadratics; HW 2.6 Review/s.test(clip), clip.slice(0, 80));
+  // 1.8: Email buttons (Outlook, nothing sent by RJ Tasks)
+  const caseyMail = await $('.body details.student').nth(1).locator('a[href^="mailto:"]').getAttribute('href');
+  const cm = decodeURIComponent(caseyMail || '');
+  check('Email: one student, To them, listing their own missing work', /^mailto:ellisst29@student\.regisjesuit\.com\?/.test(cm) && /subject=Missing work in Algebra 1/.test(cm) && /Hi Casey,/.test(cm) && /- HW 2\.4 Factoring \(due /.test(cm) && /- HW 2\.6 Review/.test(cm) && !/bcc=/.test(cm), cm.slice(0, 260));
+  check('Email: no button for a student Canvas has no address for', (await $('.body details.student').nth(0).locator('a[href^="mailto:"]').count()) === 0);
+  t = await bodyText();
+  check('Email: By assignment lists everyone missing each assignment', /By assignment/.test(t) && /HW 2\.4 Factoring\s*4 students missing/.test(t), t.slice(t.indexOf('By assignment'), t.indexOf('By assignment') + 300));
+  const hw24 = $('.body details.assignment[data-aid="101:1002"]');
+  await hw24.locator('summary').click();
+  const bccHref = decodeURIComponent((await hw24.locator('a[href^="mailto:"]').getAttribute('href')) || '');
+  const bccLabel = await hw24.locator('a[href^="mailto:"]').textContent();
+  check('Email: everyone missing HW 2.4 in BCC, none in To', /^mailto:\?bcc=/.test(bccHref) && /ellisst29@/.test(bccHref) && /jonesst29@/.test(bccHref) && /itost29@/.test(bccHref) && /subject=Missing: HW 2\.4 Factoring \(Algebra 1\)/.test(bccHref) && bccLabel === 'Email the 3', `${bccLabel} ${bccHref.slice(0, 200)}`);
+  check('Email: says who has no address', /1 student without an email in Canvas isn’t in the email/.test(await hw24.textContent()));
+  check('Email: links are only mailto or this Canvas site', await page.evaluate(() => [...document.querySelector('div[data-rjtt]').shadowRoot.querySelectorAll('a[href]')].every((a) => a.href.startsWith('mailto:') || a.href.startsWith(location.origin) || a.getAttribute('href') === '#' || a.href.startsWith('https://'))));
+  await page.screenshot({ path: path.join(OUT, '3-students-email.png') });
   await $('.body select').selectOption('4');
-  for (let i = 0; i < 30 && (await $('.body details').count()) !== 1; i++) await sleep(100);
-  check('Students: threshold change narrows the list', (await $('.body details').count()) === 1 && !/Harper/.test(await bodyText()));
+  for (let i = 0; i < 30 && (await $('.body details.student').count()) !== 1; i++) await sleep(100);
+  check('Students: threshold change narrows the list', (await $('.body details.student').count()) === 1 && !/Harper/.test((await $('.body details.student').allTextContents()).join(' ')));
   await $('.body select').selectOption('3');
   await waitBody(/missing this grading period/);
 

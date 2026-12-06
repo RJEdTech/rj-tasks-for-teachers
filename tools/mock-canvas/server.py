@@ -117,8 +117,18 @@ def module_items_for(cid, mid):
 
 def users_for(cid):
     base = {"101": 0, "102": 100, "103": 200}.get(cid, 900)
-    return [{"id": str(9000 + base + i), "name": n, "sortable_name": ", ".join(reversed(n.split(" ", 1)))}
-            for i, n in enumerate(NAMES)]
+    out = []
+    for i, n in enumerate(NAMES):
+        u = {"id": str(9000 + base + i), "name": n, "sortable_name": ", ".join(reversed(n.split(" ", 1)))}
+        # 1.8: RJ logins are the school email. Finley (5) has only the login; the
+        # odd-name test student (8) has neither, so it can't be emailed.
+        addr = "".join(ch for ch in n.split(" ")[-1].lower() if ch.isalpha()) + "st29@student.regisjesuit.com"
+        if i != 8:
+            u["login_id"] = addr
+            if i != 5:
+                u["email"] = addr
+        out.append(u)
+    return out
 
 
 UNOPENED_MARKUP = {("101", "1002", "9000"), ("101", "1002", "9003"), ("101", "1003", "9001")}
