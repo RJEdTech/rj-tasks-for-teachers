@@ -79,6 +79,9 @@ async function init(): Promise<void> {
     th.append(h('label', {}, input, h('span', {}, `${n} or more missing${n === 3 ? ' (recommended)' : ''}`)));
   }
 
+  const markup = document.getElementById('markupCheck') as HTMLInputElement;
+  markup.checked = settings.markupCheck;
+  markup.addEventListener('change', () => void save({ ...settings, markupCheck: markup.checked }));
   const hide = document.getElementById('hideNames') as HTMLInputElement;
   hide.checked = settings.hideNames;
   hide.addEventListener('change', () => void save({ ...settings, hideNames: hide.checked }));
@@ -190,6 +193,7 @@ async function init(): Promise<void> {
     settings = s;
     const set = (id: string, v: boolean) => ((document.getElementById(id) as HTMLInputElement).checked = v);
     set('hideNames', s.hideNames);
+    set('markupCheck', s.markupCheck);
     set('buttonOnGradingPages', s.buttonOnGradingPages);
     set('buttonElsewhere', s.buttonElsewhere);
     set('semesterOnly', !s.allClasses);

@@ -293,6 +293,27 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     check('Grades tab: recent results with average and median', /HW 2.4 Factoring/.test(gt) && /Average \d+(\.\d)?% · median/.test(gt), gt.slice(gt.indexOf('Recent results'), gt.indexOf('Recent results') + 300));
     check('Grades tab: PD how-to links', /Student was absent\? \(PD\)/.test(gt) && /End-of-quarter checklist \(PD\)/.test(gt) && /Submitting grades in myRJ \(PD\)/.test(gt));
     await page.screenshot({ path: path.join(OUT, '0-grades-tab.png') });
+    // 1.7: Markup not opened yet is off by default: no checks, just a line offering it
+    const markupCalls = async () => JSON.parse(((await (await ctx.request.get(`https://127.0.0.1:${PORT}/__api_count`)).text()) || '').replace(/^while\(1\);/, '')).markup_calls;
+    check('Markup: off by default, no markup checks sent', (await markupCalls()) === 0 && !/Markup not opened yet/.test(gt));
+    check('Markup: offered to teachers who graded uploads', /You graded 7 uploaded papers in the last 14 days/.test(gt), gt.slice(gt.indexOf('You graded'), gt.indexOf('You graded') + 160));
+    await page.evaluate(() => {
+      const r = document.querySelector('div[data-rjtt]').shadowRoot;
+      [...r.querySelectorAll('button')].find((b) => b.textContent === 'Turn it on')?.click();
+    });
+    let mt = '';
+    for (let i = 0; i < 100 && !/Markup not opened yet/.test(mt); i++) {
+      mt = (await page.evaluate(() => document.querySelector('div[data-rjtt]').shadowRoot.textContent)).replace(/\s+/g, ' ');
+      await sleep(100);
+    }
+    const mpart = mt.slice(mt.indexOf('Markup not opened yet'));
+    check('Markup: turned on from the Grades view, and saved', /Markup not opened yet · last 14 days/.test(mt) && (await sw.evaluate(async () => (await chrome.storage.sync.get('settings')).settings.markupCheck)) === true);
+    check('Markup: HW 2.4 has 2 of 4 papers unopened', /HW 2.4 Factoring\s*Not opened on 2 of 4 graded papers/.test(mpart), mpart.slice(0, 300));
+    check('Markup: HW 2.5 has 1 of 3 papers unopened', /HW 2.5 Quadratics\s*Not opened on 1 of 3 graded papers/.test(mpart));
+    check('Markup: one check per graded upload, quizzes not checked', (await markupCalls()) === 7, String(await markupCalls()));
+    check('Markup: names hidden until Show names', !/Avery Cole|Devon Ford|Blake Diaz/.test(mpart));
+    check('Markup: says it covers markup only', /doesn’t share whether students read comments, rubric scores or grades/.test(mpart));
+    await page.screenshot({ path: path.join(OUT, '0-grades-markup.png') });
     await page.evaluate(() => {
       const r = document.querySelector('div[data-rjtt]').shadowRoot;
       [...r.querySelectorAll('button')].find((b) => b.textContent === 'Show names')?.click();
@@ -300,6 +321,15 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     await sleep(400);
     const named = await page.evaluate(() => document.querySelector('div[data-rjtt]').shadowRoot.textContent);
     check('Grades tab: Show names reveals the student under 60%', /Casey Ellis/.test(named));
+    const namedMarkup = named.replace(/\s+/g, ' ').slice(named.replace(/\s+/g, ' ').indexOf('Markup not opened yet'));
+    check('Markup: Show names lists who hasn’t opened it', /Avery Cole/.test(namedMarkup) && /Devon Ford/.test(namedMarkup) && /Blake Diaz/.test(namedMarkup) && !/Finley Hayes/.test(namedMarkup), namedMarkup.slice(0, 300));
+    await page.evaluate(() => [...document.querySelector('div[data-rjtt]').shadowRoot.querySelectorAll('h3')].find((x) => /Markup not opened/.test(x.textContent))?.scrollIntoView());
+    await sleep(200);
+    await page.screenshot({ path: path.join(OUT, '0-grades-markup-names.png') });
+    await sw.evaluate(async () => {
+      const got = await chrome.storage.sync.get('settings');
+      await chrome.storage.sync.set({ settings: { ...(got.settings || {}), markupCheck: false } });
+    });
     await page.keyboard.press('Escape');
     await sleep(300);
   }
@@ -549,7 +579,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   await doneTab.locator('#done').click({ noWaitAfter: true }).catch(() => undefined); // the tab can close before the click returns
   await doneTab.waitForEvent('close', { timeout: 3000 }).catch(() => undefined);
   check('settings: Done closes the tab', doneTab.isClosed());
-  check('settings: jump links to each section', (await opt.locator('nav.jump a').count()) === 11);
+  check('settings: jump links to each section', (await opt.locator('nav.jump a').count()) === 12); // 1.7: + Markup
   check('settings: Red and White days switch, on by default', await opt.locator('#showDayColor').isChecked());
   check('settings: every Check-up check has its own switch', (await opt.locator('#checks input[type=checkbox]').count()) === 19);
   await opt.locator('#classes label', { hasText: 'ADVISEMENT' }).locator('input').uncheck();
