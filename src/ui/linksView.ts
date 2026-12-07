@@ -139,7 +139,7 @@ function findingRow(i: Issue, f: LinkFinding, showCourse: boolean, onIgnore: (i:
   } else if (!f.openedRecently && canAsk(f)) {
     const text = askText(f, i.course);
     row.append(
-      h('p', { class: 'meta' }, h('b', {}, 'Text for Ed Tech (copy it into the form):')),
+      h('p', { class: 'meta' }, h('b', {}, 'Text for Ed Tech (copy it into your email):')),
       h('pre', { class: 'copytext', translate: 'no' }, text),
       h('p', { class: 'meta' }, ASK_NOTE)
     );

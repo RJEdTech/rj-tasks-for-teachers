@@ -369,7 +369,7 @@
 368	Pagina
 369	Nexus moduli
 370	Ubi apparet
-371	Textus pro Ed Tech (in formulam exscribe):
+371	Textus pro Ed Tech (in epistulam tuam exscribe):
 372	Exscribe
 373	Exscriptum
 374	Exscribi non potuit

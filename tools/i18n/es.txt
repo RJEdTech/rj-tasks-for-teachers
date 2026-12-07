@@ -369,7 +369,7 @@
 368	Página
 369	Enlace del módulo
 370	Dónde aparece
-371	Texto para Ed Tech (cópialo en el formulario):
+371	Texto para Ed Tech (cópialo en tu correo):
 372	Copiar
 373	Copiado
 374	No se pudo copiar
