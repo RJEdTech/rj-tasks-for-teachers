@@ -116,6 +116,8 @@ export interface CanvasUser {
   id: string;
   name: string;
   sortable_name?: string;
+  email?: string | null; // 1.8: only when Canvas lets the teacher see it (include[]=email)
+  login_id?: string | null; // 1.8: RJ logins are the school email; Canvas returns it when teachers can see logins (People tab)
 }
 
 export interface TeacherCourse {

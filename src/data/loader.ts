@@ -17,6 +17,7 @@ import {
   TeacherCourse,
 } from '../lib/types';
 import { teacherCourses } from './courses';
+import { byAssignment, MissingByAssignment } from './email';
 import { MAX_CHECKS, MarkupRow, UploadToCheck, gradedUploads, markupRows, uploadsToCheck } from './markup';
 import { buildQueue, countWaiting, GradingRow, queueFromCounts, sortQueue } from './grading';
 import { addDays } from '../lib/dates';
@@ -121,7 +122,7 @@ export class Loader {
     const id = assertId(cid);
     return this.once(`u:${id}`, async () => {
       const { items } = await canvasGetAll<CanvasUser>(
-        `/api/v1/courses/${id}/users?enrollment_type[]=student&enrollment_state[]=active&per_page=100`
+        `/api/v1/courses/${id}/users?enrollment_type[]=student&enrollment_state[]=active&include[]=email&per_page=100`
       );
       return items;
     });
@@ -316,6 +317,25 @@ export class Loader {
       }
     });
     return { value: rows.flat(), failed, partial, periodKnown };
+  }
+
+  /* 1.8: everyone missing each assignment this grading period (not just
+     students at the threshold), for "Email the N who haven't turned it in".
+     Same data as students(), so no extra requests. */
+  async missingAssignments(courses: TeacherCourse[]): Promise<Loaded<MissingByAssignment[]>> {
+    const failed: TeacherCourse[] = [];
+    let partial = false;
+    const rows = await mapLimit(courses, PARALLEL, async (c) => {
+      try {
+        const m = await this.missing(c);
+        partial ||= m.partial;
+        return buildStudents(c, m.users, m.submissions, m.assignments, 1, this.now());
+      } catch {
+        failed.push(c);
+        return [];
+      }
+    });
+    return { value: byAssignment(rows.flat()), failed, partial };
   }
 
   /* ---------- 1.5: Grades tab ---------- */

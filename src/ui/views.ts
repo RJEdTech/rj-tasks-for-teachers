@@ -8,7 +8,8 @@ import { StudentRow } from '../data/students';
 import { ForecastDay, WeekDay } from '../data/week';
 import { dayColor } from '../lib/rjDays';
 import { TeacherCourse } from '../lib/types';
-import { h, plural } from './dom';
+import { h, mailLink, plural } from './dom';
+import { assignmentDraft, MissingByAssignment, studentDraft } from '../data/email';
 
 const OLD_DAYS = 7;
 
@@ -150,6 +151,9 @@ export function studentsView(opts: {
   onHideNames: () => void;
   onCopy: () => void;
   onThreshold: (n: number) => void;
+  /* 1.8: everyone missing each assignment (null = couldn't load) */
+  byAssignment?: MissingByAssignment[] | null;
+  onCopyText?: (text: string, status: string) => void;
 }): HTMLElement {
   const { rows, threshold, namesShown, showCourse } = opts;
   const box = h('div');
@@ -163,6 +167,15 @@ export function studentsView(opts: {
 
   if (!rows.length) {
     box.append(h('p', { class: 'empty' }, 'No students at that level. Nice.'));
+    // 1.8: there can still be single missing assignments to follow up on
+    if (opts.byAssignment?.length) {
+      if (namesShown) box.append(byAssignmentView(opts.byAssignment, showCourse, opts.onCopyText));
+      else {
+        const show = h('button', { class: 'btn primary', type: 'button' }, 'Show names');
+        show.addEventListener('click', opts.onShowNames);
+        box.append(h('div', { class: 'privacy' }, h('span', {}, `${plural(opts.byAssignment.length, 'assignment')} with someone missing it. Names are hidden in case your screen is shared.`), show));
+      }
+    }
     return box;
   }
 
@@ -199,19 +212,84 @@ export function studentsView(opts: {
     box.append(
       h(
         'details',
-        { class: 'row' },
+        { class: 'row student' },
         h('summary', {}, h('span', { class: 'plain', translate: 'no' }, r.name), h('span', { class: 'meta' }, `${r.missing.length} missing`)),
         list,
         h(
           'div',
           { class: 'actions' },
-          h('a', { class: 'btn', href: canvasLink('/courses/:c/grades/:u', { c: r.course.id, u: r.userId }) }, 'Open grades')
+          h('a', { class: 'btn', href: canvasLink('/courses/:c/grades/:u', { c: r.course.id, u: r.userId }) }, 'Open grades'),
+          emailStudent(r)
         )
       )
     );
   }
   box.append(h('p', { class: 'note' }, "Counts Canvas's Missing flag plus any 0 you entered for online work that was never turned in. Excused work is left out."));
+  if (opts.byAssignment !== undefined) box.append(byAssignmentView(opts.byAssignment, showCourse, opts.onCopyText));
   return box;
+}
+
+/* 1.8: Email one student, listing their own missing work. */
+function emailStudent(r: StudentRow): HTMLElement | null {
+  const d = studentDraft(r);
+  return d ? mailLink('Email', d.href) : null;
+}
+
+const SHOW_FIRST = 8;
+
+/* 1.8: everyone missing each assignment, with "Email the N". */
+function byAssignmentView(list: MissingByAssignment[] | null, showCourse: boolean, onCopyText?: (text: string, status: string) => void): HTMLElement {
+  const sec = h('div', { class: 'by-assignment' });
+  sec.append(
+    h('h3', {}, 'By assignment'),
+    h('p', { class: 'meta' }, 'Everyone missing each assignment this grading period, not just the students above. Email opens a new Outlook message with the students in BCC; you edit it and send it.')
+  );
+  if (!list) {
+    sec.append(h('p', { class: 'empty' }, "Couldn't load this from Canvas."));
+    return sec;
+  }
+  if (!list.length) {
+    sec.append(h('p', { class: 'empty' }, 'Nothing missing. Nice.'));
+    return sec;
+  }
+  const anyEmail = list.some((a) => a.students.some((s) => s.email));
+  const row = (a: MissingByAssignment): HTMLElement => {
+    const n = a.students.length;
+    const noAddr = a.students.filter((s) => !s.email).length;
+    const el = h('details', { class: 'row assignment', 'data-aid': `${a.course.id}:${a.assignmentId}` });
+    el.append(
+      h(
+        'summary',
+        {},
+        showCourse ? h('span', { class: 'code', translate: 'no' }, a.course.code) : null,
+        h('span', { class: 'plain', translate: 'no' }, a.name),
+        h('span', { class: 'meta' }, `${plural(n, 'student')} missing${a.dueAt ? ` · due ${formatDay(a.dueAt)}` : ''}`)
+      )
+    );
+    const ul = h('ul');
+    for (const s of a.students) ul.append(h('li', { translate: 'no' }, s.name, s.email ? null : h('span', { class: 'meta inline' }, ' · no email in Canvas')));
+    const actions = h('div', { class: 'actions' });
+    const d = assignmentDraft(a);
+    if (d) {
+      const btn = mailLink(`Email ${d.count === 1 ? 'this student' : `the ${d.count}`}`, d.href, 'btn primary');
+      if (d.overflow.length)
+        btn.addEventListener('click', () => onCopyText?.(d.overflow.join('; '), `${plural(d.overflow.length, 'address', 'addresses')} copied. Paste them into BCC.`));
+      actions.append(btn);
+    }
+    actions.append(h('a', { class: 'btn', href: canvasLink('/courses/:c/gradebook/speed_grader?assignment_id=:a', { c: a.course.id, a: a.assignmentId }) }, 'SpeedGrader'));
+    el.append(ul, actions);
+    if (noAddr && d) el.append(h('p', { class: 'meta' }, `${plural(noAddr, 'student')} without an email in Canvas ${noAddr === 1 ? 'isn’t' : 'aren’t'} in the email.`));
+    return el;
+  };
+  for (const a of list.slice(0, SHOW_FIRST)) sec.append(row(a));
+  if (list.length > SHOW_FIRST) {
+    const more = h('details', { class: 'more' }, h('summary', {}, `Show ${plural(list.length - SHOW_FIRST, 'more assignment')}`));
+    for (const a of list.slice(SHOW_FIRST)) more.append(row(a));
+    sec.append(more);
+  }
+  if (!anyEmail)
+    sec.append(h('p', { class: 'note' }, 'Email buttons appear when Canvas shares your students’ email addresses with your account. Ask Ed Tech if they’re missing.'));
+  return sec;
 }
 
 /* ---------------- Your week ---------------- */
