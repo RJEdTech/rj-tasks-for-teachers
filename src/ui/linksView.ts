@@ -163,8 +163,8 @@ function findingRow(i: Issue, f: LinkFinding, showCourse: boolean, onIgnore: (i:
       h('p', { class: 'meta' }, NOW_NOTE)
     );
     actions.append(
-      teamsLink('I need this now: Teams Jason', urgentHref(text), 'btn primary'),
-      mailLink('Not urgent: email Ed Tech', emailHref(f, text))
+      teamsLink('I need this now: Teams Jason', urgentHref(text), 'btn teams'),
+      mailLink('Not urgent: email Ed Tech', emailHref(f, text), 'btn edtech')
     );
   }
   const help = helpKey(f);

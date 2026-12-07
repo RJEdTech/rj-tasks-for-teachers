@@ -93,6 +93,11 @@ a.title:hover { text-decoration: underline; }
 .btn { display: inline-flex; align-items: center; padding: 5px 12px; border-radius: 6px; border: 1px solid var(--line); background: var(--bg); color: var(--fg); font-size: 14px; cursor: pointer; text-decoration: none; }
 .btn.primary { background: #2a2a2a; color: #fff; border-color: #2a2a2a; }
 @media (prefers-color-scheme: dark) { .btn.primary { background: #e8e9ec; color: #15161a; border-color: #e8e9ec; } }
+/* 1.8: Links students can't open. Teams purple for "I need this now", Raider red for "email Ed Tech". Same in dark mode. */
+.btn.teams { background: #5B5FC7; color: #fff; border-color: #5B5FC7; }
+.btn.teams:hover { background: #4F52B2; border-color: #4F52B2; }
+.btn.edtech { background: var(--red); color: #fff; border-color: var(--red); }
+.btn.edtech:hover { background: #a3122a; border-color: #a3122a; }
 
 .privacy { display: flex; gap: 10px; align-items: center; justify-content: space-between; padding: 10px 12px; margin: 0 0 12px; border-radius: 8px; background: var(--warn-bg); color: var(--warn-fg); font-size: 14px; }
 .count { display: flex; justify-content: space-between; padding: 8px 12px; border: 1px solid var(--line); border-radius: 8px; margin: 0 0 8px; }
