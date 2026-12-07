@@ -360,7 +360,7 @@ describe('asking Ed Tech (urgent: Teams to Jason; not urgent: email)', () => {
     const href = emailHref(f, text);
     const u = new URL(href);
     expect(u.protocol + u.pathname).toBe('mailto:securly@regisjesuit.com');
-    expect(u.searchParams.get('subject')).toBe('Please open for students: never-seen.example');
+    expect(u.searchParams.get('subject')).toBe('Please open for students: never-seen.example/x?a=1&b=2');
     expect(u.searchParams.get('body')).toContain('Link: https://never-seen.example/x?a=1&b=2');
     expect(mailLink('x', href).getAttribute('href')).toBe(href);
   });

@@ -493,6 +493,8 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   check('Links: "Not urgent" opens an email to Ed Tech with course, place, due date and link',
     mailHref.startsWith('mailto:securly@regisjesuit.com?subject=') &&
       /Course: ALGEBRA 1 \(Algebra 1\)\nAssignment: Project proposal\nLink: https:\/\/never-checked\.example\/project-ideas/.test(decodeURIComponent(mailHref)), mailHref.slice(0, 120));
+  check('Links: the email subject names the page, not just the site (it is what the new-mail notice shows)',
+    new URL(mailHref).searchParams.get('subject') === 'Please open for students: never-checked.example/project-ideas', new URL(mailHref).searchParams.get('subject'));
   check('Links: the request text is shown above the buttons',
     /Course: ALGEBRA 1 \(Algebra 1\)\nAssignment: Project proposal\nLink: https:\/\/never-checked\.example\/project-ideas/.test((await unknown.locator('pre.copytext').textContent()) || '') &&
       /What Ed Tech will get:/.test(await unknown.textContent()));

@@ -95,8 +95,8 @@ export function urgentHref(text: string, askedOn?: string): string {
 /* "Not urgent": an email to Ed Tech. Long lists of places are cut so the link
    stays short enough for every mail app. */
 export function emailHref(f: LinkFinding, text: string): string {
-  const host = f.display.split('/')[0];
-  const subject = `Please open for students: ${host}`;
+  // The page, not just the site, so the new-mail notice shows which link it is.
+  const subject = `Please open for students: ${f.display}`;
   let body = `Please open this link for students.\n\n${text}\n\nSent from RJ Tasks for Teachers`;
   const make = () => `mailto:${ED_TECH_REQUEST_EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
   if (make().length > 1900) body = `Please open this link for students.\n\nLink: ${f.url}\n\nSent from RJ Tasks for Teachers`;
