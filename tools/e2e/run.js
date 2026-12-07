@@ -474,16 +474,27 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   check('Links: sorted soonest due first (Unit 3 Quiz, tomorrow 8 AM), then Blocked before Dead on the same due date',
     /mrhalehistory\.example\/algebra/.test(statuses[0] || '') && firstDue === 'blocked' && /youtube/.test(statuses[1] || '') && /microsoftstream/.test(statuses[2] || ''), statuses.slice(0, 3).join(' ; '));
   const linkHrefs = await $('.links a').evaluateAll((els) => els.map((a) => a.href));
-  check('Links: every link in the section goes to RJ Canvas (outside addresses are text only)', linkHrefs.length > 0 && linkHrefs.every((h) => h.startsWith(BASE + '/')), linkHrefs.filter((h) => !h.startsWith(BASE + '/')).join(', '));
+  const requestHref = (h) => h.startsWith('https://teams.microsoft.com/l/chat/0/0?users=jbeyer@regisjesuit.com&message=') || h.startsWith('mailto:securly@regisjesuit.com?');
+  check('Links: every link goes to RJ Canvas or is one of the two Ed Tech requests (outside addresses are text only)',
+    linkHrefs.length > 0 && linkHrefs.every((h) => h.startsWith(BASE + '/') || requestHref(h)),
+    linkHrefs.filter((h) => !h.startsWith(BASE + '/') && !requestHref(h)).join(', '));
   const hale = page.locator(`${host} >> css=.links .link`, { hasText: 'mrhalehistory.example/algebra' });
-  check('Links: a request Ed Tech has shows its state instead of the button', /Asked \d+\/\d+: Ed Tech has your request\./.test(await hale.textContent()) && (await hale.locator('a', { hasText: 'Ask Ed Tech' }).count()) === 0);
+  check('Links: a request Ed Tech has shows its state instead of the button', /Asked \d+\/\d+: Ed Tech has your request\./.test(await hale.textContent()) && (await hale.locator('a', { hasText: 'I need this now' }).count()) === 0);
   const unknown = page.locator(`${host} >> css=.links .link`, { hasText: 'never-checked.example' });
-  check('Links: Ask Ed Tech button opens the PD request page, with text ready to copy above it',
-    (await unknown.locator('a', { hasText: 'Ask Ed Tech to open this' }).getAttribute('href')) === `${BASE}/courses/5414/pages/ask-ed-tech-to-open-a-link` &&
-      /Course: ALGEBRA 1 \(Algebra 1\)\nAssignment: Project proposal\nLink: https:\/\/never-checked\.example\/project-ideas/.test((await unknown.locator('pre.copytext').textContent()) || ''));
+  const nowHref = await unknown.locator('a', { hasText: 'I need this now: Teams Jason' }).getAttribute('href');
+  const mailHref = await unknown.locator('a', { hasText: 'Not urgent: email Ed Tech' }).getAttribute('href');
+  check('Links: "I need this now" opens a Teams chat to Jason with the request written out',
+    nowHref.startsWith('https://teams.microsoft.com/l/chat/0/0?users=jbeyer@regisjesuit.com&message=') &&
+      /never-checked\.example\/project-ideas/.test(decodeURIComponent(nowHref)), nowHref.slice(0, 120));
+  check('Links: "Not urgent" opens an email to Ed Tech with course, place, due date and link',
+    mailHref.startsWith('mailto:securly@regisjesuit.com?subject=') &&
+      /Course: ALGEBRA 1 \(Algebra 1\)\nAssignment: Project proposal\nLink: https:\/\/never-checked\.example\/project-ideas/.test(decodeURIComponent(mailHref)), mailHref.slice(0, 120));
+  check('Links: the request text is shown above the buttons',
+    /Course: ALGEBRA 1 \(Algebra 1\)\nAssignment: Project proposal\nLink: https:\/\/never-checked\.example\/project-ideas/.test((await unknown.locator('pre.copytext').textContent()) || '') &&
+      /What Ed Tech will get:/.test(await unknown.textContent()));
   const dead = page.locator(`${host} >> css=.links .link`, { hasText: 'uncivil' });
-  check('Links: replacement is copyable text, not a link; dead links get no Ask button',
-    /podcasts\.example\/uncivil/.test((await dead.locator('code').allTextContents()).join(' ')) && (await dead.locator('a[href*="podcasts.example"]').count()) === 0 && (await dead.locator('a', { hasText: 'Ask Ed Tech' }).count()) === 0);
+  check('Links: replacement is copyable text, not a link; dead links get no request buttons',
+    /podcasts\.example\/uncivil/.test((await dead.locator('code').allTextContents()).join(' ')) && (await dead.locator('a[href*="podcasts.example"]').count()) === 0 && (await dead.locator('a', { hasText: 'Not urgent' }).count()) === 0);
   const pageRow = page.locator(`${host} >> css=.links .link`, { hasText: 'claude.ai' });
   check('Links: "some" says most of the class can, names no one, and shows the alternative',
     /Most of the class can\./.test(await pageRow.textContent()) && /ChatGPT is open for most students\./.test(await pageRow.textContent()) &&

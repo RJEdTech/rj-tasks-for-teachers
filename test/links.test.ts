@@ -25,7 +25,8 @@ import {
   validateStatus,
   youtubeId,
 } from '../src/data/links';
-import { askText, countLine, requestLine, statusLine, TOP_NOTE, ASK_NOTE, STALE, UNAVAILABLE } from '../src/ui/linksView';
+import { askText, countLine, emailHref, NOW_NOTE, requestLine, statusLine, TOP_NOTE, ASK_NOTE, STALE, UNAVAILABLE, urgentHref } from '../src/ui/linksView';
+import { mailLink, teamsLink } from '../src/ui/dom';
 import { CanvasAssignment, CanvasModule, TeacherCourse } from '../src/lib/types';
 import { clean } from '../src/lib/settings';
 import { RULE_INFO } from '../src/data/checkup';
@@ -229,6 +230,7 @@ describe('wording', () => {
     ...Object.values(ALTERNATIVES),
     TOP_NOTE,
     ASK_NOTE,
+    NOW_NOTE,
     STALE,
     UNAVAILABLE,
   ];
@@ -337,6 +339,36 @@ describe('panel text', () => {
     expect(askText(finding('https://never-seen.example/x'), ALG)).toBe(
       'Course: ALGEBRA 1 (Algebra 1)\nAssignment: HW 3.1 (due Tue, Dec 8)\nLink: https://never-seen.example/x'
     );
+  });
+});
+
+describe('asking Ed Tech (urgent: Teams to Jason; not urgent: email)', () => {
+  const l = list();
+  const f = findLinks([{ kind: 'page', id: '8', title: 'Unit 3 resources', due: null, html: '<a href="https://never-seen.example/x?a=1&amp;b=2">x</a>' }], l, NOW)[0];
+  const text = askText(f, ALG);
+  it('opens a Teams chat to Jason with the request written out', () => {
+    const href = urgentHref(text);
+    expect(href.startsWith('https://teams.microsoft.com/l/chat/0/0?users=jbeyer@regisjesuit.com&message=')).toBe(true);
+    expect(decodeURIComponent(href.split('&message=')[1])).toBe(`Urgent: please open this link for students today.\n\n${text}`);
+    expect(teamsLink('x', href).getAttribute('href')).toBe(href);
+  });
+  it('opens an email to Ed Tech with the request', () => {
+    const href = emailHref(f, text);
+    const u = new URL(href);
+    expect(u.protocol + u.pathname).toBe('mailto:securly@regisjesuit.com');
+    expect(u.searchParams.get('subject')).toBe('Please open for students: never-seen.example');
+    expect(u.searchParams.get('body')).toContain('Link: https://never-seen.example/x?a=1&b=2');
+    expect(mailLink('x', href).getAttribute('href')).toBe(href);
+  });
+  it('keeps a long email short enough for every mail app', () => {
+    const many = { ...f, places: Array.from({ length: 80 }, (_, i) => ({ kind: 'page' as const, id: String(i), title: `A very long page title number ${i}`, due: null })) };
+    const href = emailHref(many, askText(many, ALG));
+    expect(href.length).toBeLessThan(1900);
+    expect(new URL(href).searchParams.get('body')).toContain('Link: https://never-seen.example/x?a=1&b=2');
+  });
+  it('refuses any other Teams address', () => {
+    for (const bad of ['https://teams.microsoft.com/l/chat/0/0?users=someone@evil.example&message=x', 'https://evil.example/?users=jbeyer@regisjesuit.com&message=x', 'javascript:alert(1)'])
+      expect(teamsLink('x', bad).getAttribute('href'), bad).toBe('#');
   });
 });
 

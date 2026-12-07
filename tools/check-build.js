@@ -50,6 +50,9 @@ if (!/attachShadow\(\{\s*mode:\s*"closed"/.test(content)) fail('panel must use a
 const OWN_LINKS = new Set(['rjedtech.github.io', 'forms.cloud.microsoft', 'forms.office.com']);
 const BENIGN = new Set(['www.w3.org']);
 const ALLOWED_HOST = new URL(ORIGIN).hostname;
+// 1.8: "I need this now" opens a Teams chat to Jason (Links students can't open).
+// Exactly this address, only as a link; never fetched.
+const URGENT_TEAMS = 'https://teams.microsoft.com/l/chat/0/0?users=jbeyer@regisjesuit.com';
 
 for (const f of fs.readdirSync(dir).filter((f) => /\.(js|html)$/.test(f))) {
   const src = fs.readFileSync(path.join(dir, f), 'utf8');
@@ -69,6 +72,7 @@ for (const f of fs.readdirSync(dir).filter((f) => /\.(js|html)$/.test(f))) {
       continue;
     }
     if (u.hostname === ALLOWED_HOST || BENIGN.has(u.hostname)) continue;
+    if (f === 'content.js' && raw === URGENT_TEAMS) continue;
     // dark.js only holds the Report it link, which opens the form; it is never fetched
     if (OWN_LINKS.has(u.hostname) && f !== 'content.js' && f !== 'background.js') continue;
     fail(`${f}: unexpected URL ${raw.slice(0, 80)}`);
@@ -86,8 +90,15 @@ for (const f of fs.readdirSync(dir).filter((f) => /\.(js|html)$/.test(f))) {
   if (pages.length !== 1 || !/\(\?!5414\/\)\$\{ID\}\/pages\/\$\{SLUG\}/.test(content) || !content.includes("SLUG = \"[a-z0-9-]{1,200}\""))
     fail('content.js: course pages must be read by plain slug ([a-z0-9-]) only, never in the PD course');
 }
-for (const f of fs.readdirSync(dir).filter((f) => /\.(js|html)$/.test(f)))
-  if (/securly/i.test(fs.readFileSync(path.join(dir, f), 'utf8'))) fail(`${f}: names the web filter product (keep filter internals out)`);
+// The one allowed mention is Ed Tech's request address ("Not urgent: email Ed Tech"),
+// which teachers see only in their own mail app, never in the panel.
+for (const f of fs.readdirSync(dir).filter((f) => /\.(js|html)$/.test(f))) {
+  const text = fs.readFileSync(path.join(dir, f), 'utf8');
+  const allowed = f === 'content.js' ? text.split('"securly@regisjesuit.com"').join('') : text;
+  if (/securly/i.test(allowed)) fail(`${f}: names the web filter product (keep filter internals out)`);
+}
+if ((content.match(/teams\.microsoft\.com/g) || []).length !== 1)
+  fail('content.js: the Teams link must appear exactly once (the urgent request chat)');
 
 if (problems.length) {
   console.error('Build check FAILED:\n - ' + problems.join('\n - '));

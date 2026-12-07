@@ -5,6 +5,7 @@
   Inline event-handler attributes are refused; events are added with
   addEventListener by the caller.
 */
+import { ED_TECH_URGENT_TEAMS } from '../lib/constants';
 type Child = Node | string | number | null | undefined | false;
 type Attrs = Record<string, string | number | boolean | null | undefined>;
 
@@ -54,6 +55,17 @@ export function safeLink(href: string): string {
 export function mailLink(text: string, href: string, cls = 'btn'): HTMLElement {
   const a = h('a', { class: cls }, text);
   a.setAttribute('href', /^mailto:[^\s<>"]*$/.test(href) && href.length < 8000 ? href : '#');
+  return a;
+}
+
+/* 1.8: the second exception to safeLink: "I need this now" opens a Teams chat
+   to Jason Beyer with the request written out (Links students can't open).
+   Only that one chat address, with a message; anything else becomes '#'. */
+export function teamsLink(text: string, href: string, cls = 'btn'): HTMLElement {
+  const a = h('a', { class: cls, target: '_blank', rel: 'noopener noreferrer' }, text);
+  const ok =
+    href.startsWith(ED_TECH_URGENT_TEAMS + '&message=') && /^[^\s<>"]*$/.test(href) && href.length < 4000;
+  a.setAttribute('href', ok ? href : '#');
   return a;
 }
 

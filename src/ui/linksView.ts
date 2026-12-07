@@ -7,7 +7,7 @@
   every href here goes through canvasLink().
 */
 import { canvasLink } from '../lib/canvasApi';
-import { PD_COURSE_PATH, PD_HELP } from '../lib/constants';
+import { ED_TECH_REQUEST_EMAIL, ED_TECH_URGENT_TEAMS, PD_COURSE_PATH, PD_HELP } from '../lib/constants';
 import { formatDay } from '../lib/dates';
 import type { Issue } from '../data/checkup';
 import type { LinksMeta } from '../data/loader';
@@ -24,7 +24,7 @@ import {
   UNKNOWN_LINE,
 } from '../data/links';
 import { TeacherCourse } from '../lib/types';
-import { h } from './dom';
+import { h, mailLink, teamsLink } from './dom';
 import { extendTables } from '../lib/i18n';
 import contentOnly from '../lib/i18n/contentOnly';
 
@@ -35,6 +35,7 @@ export const TOP_NOTE =
   "Checking this yourself won't tell you: teacher laptops use a different filter from student laptops. The school filter also follows student laptops home, so blocked at school means blocked at home on that laptop.";
 export const ASK_NOTE =
   "Ed Tech checks requests every school morning. Opened sites show here as 'Opened by Ed Tech' after the next update.";
+export const NOW_NOTE = 'Need it for class today? "I need this now" sends Jason Beyer a Teams message.';
 export const UNAVAILABLE = "Link status isn't available right now.";
 export const STALE = "This list hasn't been updated recently; results may be out of date.";
 
@@ -55,6 +56,7 @@ function placeHref(course: TeacherCourse, p: LinkPlace): string {
 function helpKey(f: LinkFinding): string | null {
   if (f.openedRecently) return null;
   if (f.status === 'dead') return 'link_dead';
+  if (f.status === 'unknown') return 'ask_ed_tech';
   if (f.entry?.reason === 'youtube_video') return 'youtube_video';
   return 'link_blocked';
 }
@@ -75,13 +77,29 @@ export function requestLine(f: LinkFinding): string | null {
   }
 }
 
-/* The text a teacher pastes into Ed Tech's request form. Kept in English. */
+/* What Ed Tech gets: course, where the link is, due date, the link. Kept in English. */
 export function askText(f: LinkFinding, course: TeacherCourse): string {
   const lines = [`Course: ${course.code === course.name ? course.name : `${course.code} (${course.name})`}`];
   for (const p of f.places)
     lines.push(`${PLACE_LABEL[p.kind]}: ${p.title || '(untitled)'}${p.due !== null ? ` (due ${formatDay(new Date(p.due))})` : ''}`);
   lines.push(`Link: ${f.url}`);
   return lines.join('\n');
+}
+
+/* "I need this now": a Teams chat to Jason with the request written out. */
+export function urgentHref(text: string): string {
+  return `${ED_TECH_URGENT_TEAMS}&message=${encodeURIComponent(`Urgent: please open this link for students today.\n\n${text}`)}`;
+}
+
+/* "Not urgent": an email to Ed Tech. Long lists of places are cut so the link
+   stays short enough for every mail app. */
+export function emailHref(f: LinkFinding, text: string): string {
+  const host = f.display.split('/')[0];
+  const subject = `Please open for students: ${host}`;
+  let body = `Please open this link for students.\n\n${text}\n\nSent from RJ Tasks for Teachers`;
+  const make = () => `mailto:${ED_TECH_REQUEST_EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+  if (make().length > 1900) body = `Please open this link for students.\n\nLink: ${f.url}\n\nSent from RJ Tasks for Teachers`;
+  return make();
 }
 
 function copyButton(text: string): HTMLElement {
@@ -139,13 +157,14 @@ function findingRow(i: Issue, f: LinkFinding, showCourse: boolean, onIgnore: (i:
   } else if (!f.openedRecently && canAsk(f)) {
     const text = askText(f, i.course);
     row.append(
-      h('p', { class: 'meta' }, h('b', {}, 'Text for Ed Tech (copy it into your email):')),
+      h('p', { class: 'meta' }, h('b', {}, 'What Ed Tech will get:')),
       h('pre', { class: 'copytext', translate: 'no' }, text),
-      h('p', { class: 'meta' }, ASK_NOTE)
+      h('p', { class: 'meta' }, ASK_NOTE),
+      h('p', { class: 'meta' }, NOW_NOTE)
     );
     actions.append(
-      copyButton(text),
-      h('a', { class: 'btn primary', href: canvasLink(PD_HELP.ask_ed_tech, {}), target: '_blank', rel: 'noopener' }, 'Ask Ed Tech to open this')
+      teamsLink('I need this now: Teams Jason', urgentHref(text), 'btn primary'),
+      mailLink('Not urgent: email Ed Tech', emailHref(f, text))
     );
   }
   const help = helpKey(f);

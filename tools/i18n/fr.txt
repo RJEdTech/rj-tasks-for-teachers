@@ -369,14 +369,16 @@
 368	Page
 369	Lien du module
 370	Où il apparaît
-371	Texte pour Ed Tech (copiez-le dans votre e-mail) :
+371	Ce que recevra Ed Tech :
 372	Copier
 373	Copié
 374	Copie impossible
-375	Demander à Ed Tech de l’ouvrir
+375	J’en ai besoin maintenant : Teams à Jason
 376	Aucun lien externe trouvé dans les devoirs et pages vérifiés.
 377	Vérifie les consignes des devoirs (à rendre dans votre période d’anticipation, ou tout le cours dans Paramètres), les pages des Modules et les liens ajoutés aux Modules. Pas encore vérifiés : annonces, réponses aux discussions, questions de quiz et le programme.
 378	Liens que les élèves ne peuvent pas ouvrir : quels devoirs
 379	À rendre dans « Jusqu’où regarder »
 380	Tout le cours
 381	Les devoirs à rendre à partir d’aujourd’hui, plus ceux sans date limite. Les pages et liens des Modules sont toujours vérifiés. Les résultats viennent de la vérification des ordinateurs des élèves faite par Ed Tech chaque matin d’école.
+382	Pas urgent : e-mail à Ed Tech
+383	Vous en avez besoin pour le cours d’aujourd’hui ? « J’en ai besoin maintenant » envoie un message Teams à Jason Beyer.

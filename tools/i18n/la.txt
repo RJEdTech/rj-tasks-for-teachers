@@ -369,14 +369,16 @@
 368	Pagina
 369	Nexus moduli
 370	Ubi apparet
-371	Textus pro Ed Tech (in epistulam tuam exscribe):
+371	Quod Ed Tech accipiet:
 372	Exscribe
 373	Exscriptum
 374	Exscribi non potuit
-375	Roga Ed Tech ut aperiat
+375	Nunc eo egeo: Teams ad Iasonem
 376	Nulli nexus externi in pensis et paginis inspectis inventi.
 377	Inspicit praecepta pensorum (intra spatium prospectus tui reddenda, aut totum cursum in Optionibus), paginas in Modulis et nexus Modulis additos. Nondum inspiciuntur: nuntii, responsa disputationum, quaestiones probationum et syllabus.
 378	Nexus quos discipuli aperire non possunt: quae pensa
 379	Reddenda intra «Quam longe prospicere»
 380	Totus cursus
 381	Pensa ab hodie reddenda, et quae nullum diem reddendi habent. Paginae et nexus in Modulis semper inspiciuntur. Eventus ex inspectione computatrorum discipulorum quam Ed Tech quoque mane scholae facit veniunt.
+382	Non urget: epistula ad Ed Tech
+383	Eo ad classem hodiernam eges? «Nunc eo egeo» nuntium Teams ad Iasonem Beyer mittit.

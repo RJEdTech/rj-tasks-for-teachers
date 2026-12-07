@@ -49,6 +49,14 @@ export const PD_HELP: Record<string, string> = {
    read it). It is the only page in that course the extension may read. */
 export const LINK_STATUS_API = '/api/v1/courses/5414/pages/student-link-status';
 
+/* 1.8: how a teacher asks Ed Tech to open a link for students (Jason, Dec 7, 2026).
+   - Not urgent: an email to Ed Tech's request address, checked every school morning.
+   - I need this now: a Teams chat to Jason Beyer with the request written out.
+   Both only open the teacher's own Outlook or Teams with a draft; the teacher
+   sends it. check-build.js allows exactly these two addresses. */
+export const ED_TECH_REQUEST_EMAIL = 'securly@regisjesuit.com';
+export const ED_TECH_URGENT_TEAMS = 'https://teams.microsoft.com/l/chat/0/0?users=jbeyer@regisjesuit.com';
+
 /* How-tos for the 1.5 views (same PD course). */
 export const PD_PAGES = {
   closingBooks: '/courses/5414/pages/end-of-quarter-closing-the-books',

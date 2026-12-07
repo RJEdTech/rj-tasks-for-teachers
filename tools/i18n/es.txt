@@ -369,14 +369,16 @@
 368	Página
 369	Enlace del módulo
 370	Dónde aparece
-371	Texto para Ed Tech (cópialo en tu correo):
+371	Lo que recibirá Ed Tech:
 372	Copiar
 373	Copiado
 374	No se pudo copiar
-375	Pedir a Ed Tech que lo abra
+375	Lo necesito ya: Teams a Jason
 376	No se encontraron enlaces externos en las tareas y páginas revisadas.
 377	Revisa las instrucciones de las tareas (que vencen dentro de tu periodo de vista previa, o todo el curso en Configuración), las páginas en Módulos y los enlaces agregados a Módulos. Todavía no se revisan: anuncios, respuestas de discusiones, preguntas de exámenes ni el programa del curso.
 378	Enlaces que los estudiantes no pueden abrir: qué tareas
 379	Que vencen dentro de «Hasta cuándo mirar»
 380	Todo el curso
 381	Tareas que vencen de hoy en adelante, más las que no tienen fecha de entrega. Las páginas y los enlaces en Módulos siempre se revisan. Los resultados vienen de la revisión que hace Ed Tech de las laptops de los estudiantes cada mañana de clases.
+382	No es urgente: correo a Ed Tech
+383	¿Lo necesitas para la clase de hoy? «Lo necesito ya» le envía un mensaje de Teams a Jason Beyer.
