@@ -87,8 +87,9 @@ export function askText(f: LinkFinding, course: TeacherCourse): string {
 }
 
 /* "I need this now": a Teams chat to Jason with the request written out. */
-export function urgentHref(text: string): string {
-  return `${ED_TECH_URGENT_TEAMS}&message=${encodeURIComponent(`Urgent: please open this link for students today.\n\n${text}`)}`;
+export function urgentHref(text: string, askedOn?: string): string {
+  const already = askedOn ? ` I already asked by email on ${askedOn}.` : '';
+  return `${ED_TECH_URGENT_TEAMS}&message=${encodeURIComponent(`Urgent: please open this link for students today.${already}\n\n${text}`)}`;
 }
 
 /* "Not urgent": an email to Ed Tech. Long lists of places are cut so the link
@@ -154,6 +155,11 @@ function findingRow(i: Issue, f: LinkFinding, showCourse: boolean, onIgnore: (i:
   const req = requestLine(f);
   if (req) {
     row.append(h('p', { class: 'meta req' }, req));
+    // Still waiting on Ed Tech: a teacher who needs it today can still reach Jason.
+    if (f.request!.state === 'received' && !f.openedRecently && canAsk(f)) {
+      row.append(h('p', { class: 'meta' }, NOW_NOTE));
+      actions.append(teamsLink('I need this now: Teams Jason', urgentHref(askText(f, i.course), md(f.request!.date)), 'btn teams'));
+    }
   } else if (!f.openedRecently && canAsk(f)) {
     const text = askText(f, i.course);
     row.append(

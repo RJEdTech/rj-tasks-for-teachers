@@ -479,7 +479,11 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     linkHrefs.length > 0 && linkHrefs.every((h) => h.startsWith(BASE + '/') || requestHref(h)),
     linkHrefs.filter((h) => !h.startsWith(BASE + '/') && !requestHref(h)).join(', '));
   const hale = page.locator(`${host} >> css=.links .link`, { hasText: 'mrhalehistory.example/algebra' });
-  check('Links: a request Ed Tech has shows its state instead of the button', /Asked \d+\/\d+: Ed Tech has your request\./.test(await hale.textContent()) && (await hale.locator('a', { hasText: 'I need this now' }).count()) === 0);
+  check('Links: a request Ed Tech has shows its state; only "I need this now" stays, no email button',
+    /Asked \d+\/\d+: Ed Tech has your request\./.test(await hale.textContent()) &&
+      (await hale.locator('a', { hasText: 'email Ed Tech' }).count()) === 0 &&
+      (await hale.locator('a', { hasText: 'I need this now' }).count()) === 1 &&
+      decodeURIComponent((await hale.locator('a', { hasText: 'I need this now' }).getAttribute('href')) || '').includes('I already asked by email on '));
   const unknown = page.locator(`${host} >> css=.links .link`, { hasText: 'never-checked.example' });
   const nowHref = await unknown.locator('a', { hasText: 'I need this now: Teams Jason' }).getAttribute('href');
   const mailHref = await unknown.locator('a', { hasText: 'Not urgent: email Ed Tech' }).getAttribute('href');

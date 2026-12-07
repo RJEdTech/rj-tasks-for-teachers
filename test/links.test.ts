@@ -352,6 +352,10 @@ describe('asking Ed Tech (urgent: Teams to Jason; not urgent: email)', () => {
     expect(decodeURIComponent(href.split('&message=')[1])).toBe(`Urgent: please open this link for students today.\n\n${text}`);
     expect(teamsLink('x', href).getAttribute('href')).toBe(href);
   });
+  it('says when the teacher already emailed, so Jason knows it is waiting', () => {
+    const msg = decodeURIComponent(urgentHref(text, '12/6').split('&message=')[1]);
+    expect(msg).toBe(`Urgent: please open this link for students today. I already asked by email on 12/6.\n\n${text}`);
+  });
   it('opens an email to Ed Tech with the request', () => {
     const href = emailHref(f, text);
     const u = new URL(href);
