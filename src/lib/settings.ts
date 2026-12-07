@@ -167,6 +167,9 @@ export async function saveKnownCourses(list: KnownCourse[]): Promise<void> {
     .filter((c) => /^\d{1,20}$/.test(String(c.id)))
     .slice(0, 100)
     .map((c) => ({ id: String(c.id), code: String(c.code).slice(0, 120), name: String(c.name).slice(0, 200) }));
+  // 1.6.1 speed: only when the list changed, not on every page.
+  const had = await chrome.storage.local.get('knownCourses');
+  if (JSON.stringify(had.knownCourses) === JSON.stringify(clean)) return;
   await chrome.storage.local.set({ knownCourses: clean });
 }
 

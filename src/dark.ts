@@ -14,7 +14,7 @@
   with this page's address (no query string) filled in. Nothing is sent unless
   the person submits the form.
 */
-import { resolveLang, startOnCanvas, watchLang } from './lib/i18n';
+import { BAR_HTML_LANG, BarLang, BarPhrase, barLang, barText } from './lib/i18n/darkBar';
 import { OFF_KEY, onOffChanged } from './lib/onOff';
 
 import { DARK_KEY } from './lib/constants';
@@ -27,7 +27,10 @@ const CLASS_NAME = 'rj-dark-canvas';
 
 /* 1.6: the bar's words follow the language chosen in RJ Tasks settings. */
 const langOf = (saved: unknown) =>
-  resolveLang((saved as { uiLanguage?: string } | undefined)?.uiLanguage, document.documentElement.lang);
+  barLang((saved as { uiLanguage?: string } | undefined)?.uiLanguage, document.documentElement.lang);
+// 1.6.1 speed: a small phrase table instead of the whole translation engine.
+let lang: BarLang = 'en';
+const tr = (p: BarPhrase) => barText(lang, p);
 
 const FORM_URL = 'https://forms.cloud.microsoft/Pages/ResponsePage.aspx?id=4SwuQZc-CEClZjjFdYLisQzihhIB-7hPp9L3AOSeJONUMFQ0SlRPSTgwQkJCWDM4SkEzNzFPRFZDUi4u';
 const FORM_CHOICE_ID = 'r72d16c9e6f7c4827b3edbc412f9b16aa';
@@ -129,7 +132,7 @@ function start(): void {
     box.setAttribute('role', 'region');
     box.setAttribute('aria-label', 'Dark mode');
     const report = document.createElement('a');
-    report.textContent = 'Report it';
+    report.textContent = tr('Report it');
     report.href = reportUrl(window.location.origin + path());
     report.target = '_blank';
     report.rel = 'noopener noreferrer';
@@ -142,21 +145,21 @@ function start(): void {
       drawBar(pageLight);
     });
     close.className = 'x';
-    close.setAttribute('aria-label', 'Hide this message for now');
+    close.setAttribute('aria-label', tr('Hide this message for now'));
     const message = document.createElement('span');
-    message.textContent = pageLight ? 'This page is in light mode.' : 'Something hard to read?';
+    message.textContent = pageLight ? tr('This page is in light mode.') : tr('Something hard to read?');
     box.append(
       message,
       pageLight
-        ? link('Back to dark mode', () => setPageLight(false))
-        : link('Show this page in light mode', () => setPageLight(true)),
+        ? link(tr('Back to dark mode'), () => setPageLight(false))
+        : link(tr('Show this page in light mode'), () => setPageLight(true)),
       report,
       close
     );
     // stay clear of Canvas's Student View bar
     if (document.body.classList.contains('is-masquerading-or-student-view')) host.style.bottom = '56px';
     root.append(css, box);
-    watchLang(root);
+    box.lang = BAR_HTML_LANG[lang];
     document.body.appendChild(host);
     bar = host;
   };
@@ -180,7 +183,7 @@ function start(): void {
   };
 
   chrome.storage.sync.get([DARK_KEY, OFF_KEY, PAGE_BG_KEY, 'settings'], (sync) => {
-    startOnCanvas(langOf(sync.settings));
+    lang = langOf(sync.settings);
     enabled = sync[DARK_KEY] === true;
     tintId = sync[PAGE_BG_KEY] || 'white';
     off = sync[OFF_KEY] === true;
@@ -191,7 +194,13 @@ function start(): void {
     });
   });
   chrome.storage.onChanged.addListener((changes, area) => {
-    if (area === 'sync' && 'settings' in changes) startOnCanvas(langOf(changes.settings.newValue));
+    if (area === 'sync' && 'settings' in changes) {
+      const next = langOf(changes.settings.newValue);
+      if (next !== lang) {
+        lang = next;
+        update();
+      }
+    }
     if (area === 'sync' && DARK_KEY in changes) {
       enabled = changes[DARK_KEY].newValue === true;
       update();

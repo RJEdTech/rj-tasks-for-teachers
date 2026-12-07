@@ -18,3 +18,5 @@ jobs:
       - run: npm run build
       - name: Read-only, RJ-only, no HTML injection
         run: node tools/check-build.js build
+      - name: Speed budget (file sizes)
+        run: node tools/speed-budget.js build
