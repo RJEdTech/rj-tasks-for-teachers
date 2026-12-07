@@ -489,7 +489,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     /Most of the class can\./.test(await pageRow.textContent()) && /ChatGPT is open for most students\./.test(await pageRow.textContent()) &&
       (await pageRow.locator('.where a').getAttribute('href')) === `${BASE}/courses/101/modules/items/8801`);
   check('Links: YouTube fix points to Canvas Studio and its PD page',
-    (await page.locator(`${host} >> css=.links .link`, { hasText: 'Abc123XYZ_-' }).locator('a', { hasText: 'How to' }).getAttribute('href')) === `${BASE}/courses/5414/pages/put-a-youtube-video-in-canvas-studio`);
+    (await page.locator(`${host} >> css=.links .link`, { hasText: 'Abc123XYZ_-' }).locator('a', { hasText: 'How to' }).getAttribute('href')) === `${BASE}/courses/5414/pages/canvas-studio-record-share-assess-innovate#youtube-blocked`);
   check('Links: no filter jargon in the panel', !/categor|polic(y|ies) (?!is off)|securly/i.test(linksText));
   const pf = (await linkCtl('ok')).page_fetches;
   check('Links: reads the status page and module pages only', pf.includes('5414/pages/student-link-status') && pf.includes('101/pages/unit-3-resources') && pf.every((x) => /^(5414\/pages\/student-link-status|\d+\/pages\/[a-z0-9-]+)$/.test(x)), pf.join(','));

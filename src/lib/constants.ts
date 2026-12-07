@@ -40,7 +40,7 @@ export const PD_HELP: Record<string, string> = {
   // 1.8: Links students can't open (chosen by each link's status, not by rule)
   link_blocked: '/courses/5414/pages/why-is-this-link-blocked-for-students',
   link_dead: '/courses/5414/pages/fix-a-link-that-doesnt-work-for-anyone',
-  youtube_video: '/courses/5414/pages/put-a-youtube-video-in-canvas-studio',
+  youtube_video: '/courses/5414/pages/canvas-studio-record-share-assess-innovate#youtube-blocked', // section "A YouTube video is blocked" on the Studio page
   ask_ed_tech: '/courses/5414/pages/ask-ed-tech-to-open-a-link',
 };
 
