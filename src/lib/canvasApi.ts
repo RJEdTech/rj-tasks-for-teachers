@@ -31,6 +31,9 @@ const ENDPOINTS: RegExp[] = [
   new RegExp(`^/api/v1/courses/${ID}/enrollments$`),
   new RegExp(`^/api/v1/courses/${ID}/sections$`),
   new RegExp(`^/api/v1/courses/${ID}/quizzes/${ID}/statistics$`),
+  // 1.7 (option, off by default): has the student opened your SpeedGrader
+  // markup on an upload? A GET; it changes nothing (data/markup.ts).
+  new RegExp(`^/api/v1/courses/${ID}/assignments/${ID}/submissions/${ID}/document_annotations/read$`),
 ];
 
 export class CanvasApiError extends Error {

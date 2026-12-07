@@ -9,6 +9,7 @@ GET /__as_student switches the session to a student (no classes taught).
 Any non-GET request is recorded and answered 405; GET /__writes lists them.
 """
 import json
+import re
 import ssl
 import sys
 from datetime import datetime, timedelta
@@ -120,6 +121,10 @@ def users_for(cid):
             for i, n in enumerate(NAMES)]
 
 
+UNOPENED_MARKUP = {("101", "1002", "9000"), ("101", "1002", "9003"), ("101", "1003", "9001")}
+MARKUP_CALLS = []
+
+
 def submissions_for(cid, state, aids):
     """Canvas-like: filter by workflow_state when given, otherwise return every state."""
     users = users_for(cid)
@@ -129,7 +134,9 @@ def submissions_for(cid, state, aids):
                                   "missing": kw.get("missing", False), "excused": kw.get("excused", False),
                                   "grade": kw.get("grade"), "grade_matches_current_submission": kw.get("gm", True),
                                   "cached_due_date": kw.get("due"), "score": kw.get("score"),
-                                  "posted_at": kw.get("posted", day(-1) if st == "graded" else None)}
+                                  "posted_at": kw.get("posted", day(-1) if st == "graded" else None),
+                                  # 1.7: work turned in is an upload unless said otherwise
+                                  "submission_type": kw.get("stype", "online_upload" if kw.get("at") else None)}
     out = []
     if cid == "101":
         for i, u in enumerate(users[:6]):
@@ -162,7 +169,7 @@ def submissions_for(cid, state, aids):
             out.append(S(u, 2001, "submitted", at=day(-4, 21, 0)))
         out.append(S(users[3], 2001, "unsubmitted", missing=True))
         for u, sc in zip(users, [18, 16, 12, 20, 14, 17, 9, 15, 19, 13]):
-            out.append(S(u, 2007, "graded", at=day(-3, 10, 0), grade=str(sc), score=sc))
+            out.append(S(u, 2007, "graded", at=day(-3, 10, 0), grade=str(sc), score=sc, stype="online_quiz"))
     if state:
         out = [s for s in out if s["workflow_state"] == state]
     if aids:
@@ -294,7 +301,7 @@ class Handler(BaseHTTPRequestHandler):
         if p == "/dashboard-sidebar":
             return self.send(200, "text/html; charset=utf-8", DASH_SIDE_BODY)
         if p == "/__api_count":
-            return self.json({"n": API_COUNT[0], "item_fetches": ITEM_FETCHES})
+            return self.json({"n": API_COUNT[0], "item_fetches": ITEM_FETCHES, "markup_calls": len(MARKUP_CALLS)})
         if p == "/__writes":
             return self.json(WRITES)
         if p == "/":
@@ -367,6 +374,13 @@ class Handler(BaseHTTPRequestHandler):
                         {"id": "q1", "title": "Q1", "start_date": day(-80, 0, 0), "end_date": day(-30, 0, 0)},
                         {"id": "q2", "title": "Q2", "start_date": day(-30, 0, 0), "end_date": day(50, 0, 0)}]})
                 return self.json({"grading_periods": []})
+            # 1.7: has the student opened the teacher's SpeedGrader markup? With no
+            # markup Canvas answers read: true. Unopened: Avery and Devon on HW 2.4,
+            # Blake on HW 2.5 (class 101).
+            m = re.fullmatch(r"assignments/(\d+)/submissions/(\d+)/document_annotations/read", rest)
+            if m:
+                MARKUP_CALLS.append(rest)
+                return self.json({"read": (cid, m.group(1), m.group(2)) not in UNOPENED_MARKUP})
             if rest == "students/submissions":
                 state = q.get("workflow_state", [""])[0]
                 aids = set(q.get("assignment_ids[]", []))

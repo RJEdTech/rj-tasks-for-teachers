@@ -17,6 +17,7 @@ import {
   TeacherCourse,
 } from '../lib/types';
 import { teacherCourses } from './courses';
+import { MAX_CHECKS, MarkupRow, UploadToCheck, gradedUploads, markupRows, uploadsToCheck } from './markup';
 import { buildQueue, countWaiting, GradingRow, queueFromCounts, sortQueue } from './grading';
 import { addDays } from '../lib/dates';
 import { activeWeeksOf, Issue, runCheckup, sortIssues } from './checkup';
@@ -424,6 +425,60 @@ export class Loader {
       }
     });
     return { value: out.flat().sort((x, y) => (y.dueAt?.getTime() ?? 0) - (x.dueAt?.getTime() ?? 0)), failed, partial: false };
+  }
+
+  /* 1.7 (option): who hasn't opened your SpeedGrader markup on uploads graded
+     in the last `days` days. Uses the same submissions as Recent results, so
+     it adds only the read checks, a few at a time and at most MAX_CHECKS. */
+  async markup(courses: TeacherCourse[], days = 14): Promise<Loaded<{ rows: MarkupRow[]; checked: number; capped: boolean }>> {
+    const failed: TeacherCourse[] = [];
+    const assignments = new Map<string, CanvasAssignment>();
+    const names = new Map<string, string>();
+    const todo = (
+      await mapLimit(courses, PARALLEL, async (c) => {
+        try {
+          const [a, users] = await Promise.all([this.assignments(c.id), this.users(c.id)]);
+          for (const x of a) assignments.set(`${c.id}:${x.id}`, x);
+          for (const u of users) names.set(`${c.id}:${u.id}`, u.name);
+          const ids = recentIds(a, this.now(), days);
+          if (!ids.length) return [] as UploadToCheck[];
+          return uploadsToCheck(c, ids, await this.subsFor(c.id, ids, 'res'), users);
+        } catch {
+          failed.push(c);
+          return [] as UploadToCheck[];
+        }
+      })
+    ).flat();
+    const capped = todo.length > MAX_CHECKS;
+    const checks = await mapLimit(todo.slice(0, MAX_CHECKS), 4, async (t) => {
+      try {
+        const r = await canvasGet<{ read?: unknown }>(
+          `/api/v1/courses/${assertId(t.course.id)}/assignments/${assertId(t.assignmentId)}/submissions/${assertId(t.userId)}/document_annotations/read`
+        );
+        return { ...t, read: typeof r?.read === 'boolean' ? r.read : null };
+      } catch {
+        return { ...t, read: null };
+      }
+    });
+    return {
+      value: { rows: markupRows(checks, assignments, names), checked: checks.filter((c) => c.read !== null).length, capped },
+      failed,
+      partial: capped,
+    };
+  }
+
+  /* 1.7: how many uploads were graded in the window (for the "turn it on?" hint). */
+  async gradedUploadCount(courses: TeacherCourse[], days = 14): Promise<number> {
+    const counts = await mapLimit(courses, PARALLEL, async (c) => {
+      try {
+        const a = await this.assignments(c.id);
+        const ids = recentIds(a, this.now(), days);
+        return ids.length ? gradedUploads(await this.subsFor(c.id, ids, 'res')) : 0;
+      } catch {
+        return 0;
+      }
+    });
+    return counts.reduce((x, y) => x + y, 0);
   }
 
   /* 1.5 widget: the latest Canvas (classic) quiz graded in the last 14 days,

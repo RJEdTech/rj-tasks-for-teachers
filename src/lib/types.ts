@@ -102,6 +102,7 @@ export interface CanvasSubmission {
   grade_matches_current_submission?: boolean | null;
   cached_due_date?: string | null; // this student's own due date (overrides applied)
   posted_at?: string | null; // when the grade became visible to the student (1.5: Not posted)
+  submission_type?: string | null; // 1.7: 'online_upload' for files (markup check)
 }
 
 export interface CanvasGradingPeriod {

@@ -6,6 +6,8 @@
      students not in Canvas for 7+ days.
   3. Recent results: graded work from the last 14 days, for formative checks,
      with the hardest questions on classic quizzes.
+  4. 1.7 (option, off by default): students who haven't opened your
+     SpeedGrader markup on papers graded in the last 14 days.
   Student names only appear after Show names (the same switch as Students).
 */
 import { canvasLink } from '../lib/canvasApi';
@@ -14,6 +16,7 @@ import { formatDay } from '../lib/dates';
 import { gradesDue, gradesDueText } from '../lib/rjGrading';
 import { TeacherCourse } from '../lib/types';
 import { AssignmentCount, Person, Result, Snapshot, Spread, TurnIn } from '../data/gradesTab';
+import { MarkupRow } from '../data/markup';
 import { dayLabel } from '../data/dueNext';
 import { h, plural } from './dom';
 
@@ -23,6 +26,15 @@ export interface GradesData {
   snaps: Snapshot[] | null;
   soon: TurnIn[] | null;
   results: Result[] | null;
+  /* 1.7: null = couldn't load; undefined = the option is off */
+  markup?: { rows: MarkupRow[]; checked: number; capped: boolean } | null;
+  /* 1.7: uploads graded in the last 14 days (for the "turn it on?" line when the option is off) */
+  gradedUploads?: number;
+}
+
+export interface GradesHandlers {
+  onShowNames: () => void;
+  onTurnOnMarkup?: () => void;
 }
 
 const pd = (path: string, text: string) => h('a', { class: 'btn', href: canvasLink(path, {}), target: '_blank', rel: 'noopener' }, text);
@@ -56,7 +68,9 @@ function bar(s: Spread): HTMLElement {
   return box;
 }
 
-export function gradesView(d: GradesData, showCourse: boolean, now: Date, namesShown: boolean, onShowNames: () => void): HTMLElement {
+export function gradesView(d: GradesData, showCourse: boolean, now: Date, namesShown: boolean, handlers: GradesHandlers | (() => void)): HTMLElement {
+  const on = typeof handlers === 'function' ? { onShowNames: handlers } : handlers;
+  const onShowNames = on.onShowNames;
   const box = h('div');
 
   /* 1. Before grades are due */
@@ -176,7 +190,76 @@ export function gradesView(d: GradesData, showCourse: boolean, now: Date, namesS
     h('div', { class: 'actions' }, pd(PD_PAGES.quizData, 'Reading your quiz data (PD)'), pd(PD_PAGES.fixQuestion, 'Fixing a question after the fact (PD)')),
     h('p', { class: 'note' }, 'Grades and averages are Canvas’s current numbers. Your official grades are the ones you submit in myRJ. Missing work and excused work are left out of Recent results.')
   );
+
+  /* 4. Markup not opened yet (1.7, an option) */
+  if (d.markup !== undefined) box.append(markupSection(d.markup, showCourse, namesShown, onShowNames));
+  else if ((d.gradedUploads ?? 0) > 0 && on.onTurnOnMarkup) {
+    const turnOn = h('button', { class: 'btn', type: 'button' }, 'Turn it on');
+    turnOn.addEventListener('click', on.onTurnOnMarkup);
+    box.append(
+      h(
+        'div',
+        { class: 'privacy markup-hint' },
+        h('span', {}, `You graded ${plural(d.gradedUploads ?? 0, 'uploaded paper')} in the last 14 days. If you mark up papers in SpeedGrader, RJ Tasks can show who hasn’t opened your markup.`),
+        turnOn
+      )
+    );
+  }
   return box;
+}
+
+function markupSection(m: GradesData['markup'], showCourse: boolean, namesShown: boolean, onShowNames: () => void): HTMLElement {
+  const sec = h('div', { class: 'markup' });
+  sec.append(h('h3', {}, 'Markup not opened yet · last 14 days'));
+  if (!m) {
+    sec.append(h('p', { class: 'empty' }, "Couldn't check markup in Canvas. Click Refresh to try again."));
+    return sec;
+  }
+  if (!m.rows.length)
+    sec.append(
+      h(
+        'p',
+        { class: 'empty' },
+        m.checked
+          ? `Every student has opened your markup on the ${plural(m.checked, 'paper')} you graded in the last 14 days.`
+          : 'No uploaded papers graded in the last 14 days.'
+      )
+    );
+  for (const r of m.rows) {
+    const row = h('div', { class: 'row check' });
+    const c = code(r.course, showCourse);
+    if (c) row.append(c);
+    row.append(
+      h('a', { class: 'title', href: canvasLink('/courses/:c/gradebook/speed_grader?assignment_id=:a', { c: r.course.id, a: r.assignmentId }), translate: 'no' }, r.name),
+      h('span', { class: 'meta' }, `Not opened on ${r.unopened.length} of ${plural(r.checked, 'graded paper')}${r.dueAt ? ` · due ${formatDay(r.dueAt)}` : ''}`)
+    );
+    if (namesShown) {
+      const ul = h('ul', { class: 'names' });
+      for (const p of r.unopened) ul.append(h('li', { translate: 'no' }, p.name));
+      const copy = h('button', { class: 'btn', type: 'button' }, 'Copy names');
+      copy.addEventListener('click', () => {
+        void navigator.clipboard
+          ?.writeText(r.unopened.map((p) => p.name).join('\n'))
+          .then(() => (copy.textContent = 'Copied'))
+          .catch(() => undefined);
+      });
+      row.append(ul, h('div', { class: 'actions' }, copy));
+    }
+    sec.append(row);
+  }
+  if (!namesShown && m.rows.length) {
+    const show = h('button', { class: 'btn', type: 'button' }, 'Show names');
+    show.addEventListener('click', onShowNames);
+    sec.append(h('div', { class: 'privacy' }, h('span', {}, 'Names are hidden in case your screen is shared.'), show));
+  }
+  sec.append(
+    h(
+      'p',
+      { class: 'note' },
+      `Markup is what you draw, highlight or write on an uploaded paper in SpeedGrader. A student drops off this list once they open it. Canvas doesn’t share whether students read comments, rubric scores or grades, so those aren’t here.${m.capped ? ' Only the first 250 graded papers were checked.' : ''} Turn this off in Settings > Markup on papers.`
+    )
+  );
+  return sec;
 }
 
 export const GRADES_CSS = `
@@ -196,5 +279,6 @@ export const GRADES_CSS = `
 .lt.D { background: #a9520f; color: #fff; }
 .lt.F { background: #b3122e; color: #fff; }
 .sections { margin: 8px 0 0 12px; }
+.markup-hint { margin-top: 14px; }
 .code { display: inline-block; margin-right: 6px; font-size: 12px; font-weight: 700; color: var(--muted); }
 `;

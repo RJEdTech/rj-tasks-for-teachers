@@ -374,20 +374,40 @@ export class Panel {
         note = failedNote(r.failed, r.partial);
       } else if (this.tab === 'grades') {
         const settle = <T>(p: Promise<{ value: T; failed: TeacherCourse[] }>) => p.then((x) => x).catch(() => null);
-        const [rd, sn, so, rs] = await Promise.all([
+        // 1.7: markup check only when the teacher turned it on; otherwise just
+        // count graded uploads (from data already loaded) for the hint line.
+        const markupOn = this.opts.settings.markupCheck;
+        const [rd, sn, so, rs, mk, up] = await Promise.all([
           settle(this.loader.readiness(courses)),
           settle(this.loader.snapshots(courses)),
           settle(this.loader.turnIns(courses)),
           settle(this.loader.results(courses)),
+          markupOn ? settle(this.loader.markup(courses)) : Promise.resolve(undefined),
+          markupOn ? Promise.resolve(0) : this.loader.gradedUploadCount(courses).catch(() => 0),
         ]);
         content = gradesView(
-          { blank: rd?.value.blank ?? null, hidden: rd?.value.hidden ?? null, snaps: sn?.value ?? null, soon: so?.value ?? null, results: rs?.value ?? null },
+          {
+            blank: rd?.value.blank ?? null,
+            hidden: rd?.value.hidden ?? null,
+            snaps: sn?.value ?? null,
+            soon: so?.value ?? null,
+            results: rs?.value ?? null,
+            markup: markupOn ? mk?.value ?? null : undefined,
+            gradedUploads: up,
+          },
           showCourse,
           now,
           this.namesShown,
-          () => {
-            this.namesShown = true;
-            this.renderTab();
+          {
+            onShowNames: () => {
+              this.namesShown = true;
+              this.renderTab();
+            },
+            onTurnOnMarkup: () => {
+              this.opts.settings = { ...this.opts.settings, markupCheck: true };
+              void saveSettings(this.opts.settings).catch(() => undefined);
+              this.renderTab();
+            },
           }
         );
         const failed = [...new Set([...(rd?.failed ?? []), ...(sn?.failed ?? []), ...(rs?.failed ?? [])])];
