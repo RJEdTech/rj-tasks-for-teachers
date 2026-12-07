@@ -37,7 +37,25 @@ export const PD_HELP: Record<string, string> = {
   points_typo: '/courses/5414/pages/a-grade-total-looks-wrong-what-to-check',
   omitted: '/courses/5414/pages/a-grade-total-looks-wrong-what-to-check',
   duplicate_name: '/courses/5414/pages/everything-in-my-course-shows-up-twice',
+  // 1.8: Links students can't open (chosen by each link's status, not by rule)
+  link_blocked: '/courses/5414/pages/why-is-this-link-blocked-for-students',
+  link_dead: '/courses/5414/pages/fix-a-link-that-doesnt-work-for-anyone',
+  youtube_video: '/courses/5414/pages/canvas-studio-record-share-assess-innovate#youtube-blocked', // section "A YouTube video is blocked" on the Studio page
+  ask_ed_tech: '/courses/5414/pages/ask-ed-tech-to-open-a-link',
 };
+
+/* 1.8: Links students can't open. Ed Tech's morning run rewrites this page in
+   the PD course every school day (teachers are enrolled there, so they can
+   read it). It is the only page in that course the extension may read. */
+export const LINK_STATUS_API = '/api/v1/courses/5414/pages/student-link-status';
+
+/* 1.8: how a teacher asks Ed Tech to open a link for students (Jason, Dec 7, 2026).
+   - Not urgent: an email to Ed Tech's request address, checked every school morning.
+   - I need this now: a Teams chat to Jason Beyer with the request written out.
+   Both only open the teacher's own Outlook or Teams with a draft; the teacher
+   sends it. check-build.js allows exactly these two addresses. */
+export const ED_TECH_REQUEST_EMAIL = 'securly@regisjesuit.com';
+export const ED_TECH_URGENT_TEAMS = 'https://teams.microsoft.com/l/chat/0/0?users=jbeyer@regisjesuit.com';
 
 /* How-tos for the 1.5 views (same PD course). */
 export const PD_PAGES = {

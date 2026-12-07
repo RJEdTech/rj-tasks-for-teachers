@@ -16,9 +16,12 @@ const path = require('path');
 const dir = path.resolve(process.argv[2] || 'build');
 
 // KB. Measured Dec 6, 2026 (1.6.1): content 454, dark 10, background 2,
-// options 268, popup 238, page.css 7.
+// options 268, popup 238, page.css 7. 1.7.0: content 480.
+// 1.8.0 (Links students can't open): content 538 = about 20 KB for the check
+// and 38 KB for its es/fr/zh/la draft text (i18n/contentOnly.ts, which only
+// content.js loads). Jason chose to raise the limit 500 -> 560 (Dec 7, 2026).
 const LIMITS = {
-  'content.js': 500, // every Canvas page
+  'content.js': 560, // every Canvas page
   'dark.js': 24, // every Canvas page, before it paints
   'background.js': 16,
   'options.js': 300,

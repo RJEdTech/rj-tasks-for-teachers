@@ -154,3 +154,16 @@ TWORDS = {
 }
 
 P = T + SHARED
+
+# 1.8: Links students can't open. Ships only in content.js (see content-only.json).
+P_CONTENT = [
+ (r'Status list updated (.+)\.', d('Lista de estado actualizada: $t1.', 'Liste d’état mise à jour : $t1.', '状态清单更新于 $t1。', 'Index status renovatus: $t1.')),
+ (r'Opened by Ed Tech (.+)\.', d('Abierto por Ed Tech: $t1.', 'Ouvert par Ed Tech : $t1.', '已由 Ed Tech 于 $t1 开放。', 'Ab Ed Tech apertum: $t1.')),
+ (r'(\d+) links? checked, all load for students\.', d('$1 enlace(s) revisado(s), todos abren para los estudiantes.', '$1 lien(s) vérifié(s), tous s’ouvrent pour les élèves.', '已检查 $1 个链接，学生都能打开。', '$1 nexus inspecti, omnes discipulis aperiuntur.')),
+ (r'(\d+) of (\d+) links load for students\.', d('$1 de $2 enlaces abren para los estudiantes.', '$1 lien(s) sur $2 s’ouvrent pour les élèves.', '$2 个链接中有 $1 个学生能打开。', '$1 ex $2 nexibus discipulis aperiuntur.')),
+ (r'Asked (\d+/\d+): Ed Tech has your request\.', d('Pedido el $1: Ed Tech tiene tu solicitud.', 'Demandé le $1 : Ed Tech a votre demande.', '$1 已申请：Ed Tech 已收到你的请求。', 'Rogatum $1: Ed Tech petitionem tuam habet.')),
+ (r'Asked (\d+/\d+): opened (\d+/\d+)', d('Pedido el $1: abierto el $2', 'Demandé le $1 : ouvert le $2', '$1 已申请：$2 已开放', 'Rogatum $1: apertum $2')),
+ (r'Asked (\d+/\d+): opened', d('Pedido el $1: abierto', 'Demandé le $1 : ouvert', '$1 已申请：已开放', 'Rogatum $1: apertum')),
+ (r"Asked (\d+/\d+): Ed Tech can't open this one for students\.", d('Pedido el $1: Ed Tech no puede abrir este para los estudiantes.', 'Demandé le $1 : Ed Tech ne peut pas l’ouvrir pour les élèves.', '$1 已申请：Ed Tech 无法为学生开放这个。', 'Rogatum $1: Ed Tech hunc discipulis aperire non potest.')),
+ (r'Asked (\d+/\d+): Ed Tech found the right link\.', d('Pedido el $1: Ed Tech encontró el enlace correcto.', 'Demandé le $1 : Ed Tech a trouvé le bon lien.', '$1 已申请：Ed Tech 找到了正确的链接。', 'Rogatum $1: Ed Tech rectum nexum invenit.')),
+]

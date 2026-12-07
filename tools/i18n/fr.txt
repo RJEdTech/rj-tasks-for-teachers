@@ -309,3 +309,76 @@
 308	3 manquants ou plus (recommandé)
 309	4 manquants ou plus
 310	5 manquants ou plus
+311	Liens que les élèves ne peuvent pas ouvrir
+312	S’ouvre pour les élèves
+313	Certains élèves ne peuvent pas l’ouvrir.
+314	Bloqué sur les ordinateurs de l’école
+315	Ce lien ne fonctionne pour personne
+316	Pas encore vérifié.
+317	Les élèves avec des réglages scolaires plus stricts ne peuvent pas l’ouvrir. La plupart de la classe le peut.
+318	Aucun élève ne l’a encore ouvert, donc nous ne savons pas. Demandez à Ed Tech et nous vérifierons.
+319	Le filtre ne reconnaît pas encore ce site.
+320	Demandez à Ed Tech de l’ouvrir ; c’est généralement rapide.
+321	Ce type d’adresse web est bloqué pour les élèves (certains hébergements gratuits et certaines extensions de domaine sont bloqués dans toute l’école).
+322	Demandez à Ed Tech d’ouvrir ce site.
+323	YouTube bloque cette vidéo pour les élèves.
+324	Ajoutez la vidéo à Canvas Studio et liez-la ou intégrez-la depuis là. Si elle ne se lit toujours pas dans Studio, enregistrez-la avec Screencast-O-Matic (avec le son) et intégrez l’enregistrement.
+325	Les services de vidéo et de musique en streaming sont bloqués pour les élèves.
+326	Passez-le en classe, ou les élèves peuvent utiliser un appareil personnel. Les podcasts peuvent généralement être ouverts : demandez à Ed Tech.
+327	Ce site de discussion IA est bloqué pour les élèves.
+328	Voyez l’alternative approuvée, ou demandez à Ed Tech.
+329	Les élèves avec des restrictions IA ne peuvent pas l’ouvrir ; le reste de la classe le peut.
+330	Donnez à ces élèves un autre accès (un PDF ou une page Canvas), ou demandez à Ed Tech.
+331	Les outils d’écriture qui réécrivent le travail des élèves sont bloqués pour les élèves.
+332	Orientez les élèves vers Microsoft Editor dans Word et Edge.
+333	Les sites de jeux sont bloqués pendant les cours.
+334	Si c’est pour le cours, demandez à Ed Tech ; nous pouvons ouvrir une page ou un créneau.
+335	Les réseaux sociaux sont bloqués pour les élèves.
+336	Demandez à Ed Tech d’ouvrir l’article ou la page précise, pas tout le site.
+337	Le site est bloqué, mais certaines pages ont été ouvertes.
+338	Cette page n’en fait pas partie : demandez à Ed Tech de l’ouvrir.
+339	La page s’ouvre, mais les élèves tombent sur une inscription ou une connexion obligatoire.
+340	Vérifiez que les élèves ont un compte, ou choisissez une page qui n’en demande pas.
+341	Ce site n’existe plus.
+342	Remplacez le lien. Si Ed Tech a trouvé où il a déménagé, c’est indiqué ici.
+343	Le service derrière ce lien a été arrêté (par exemple l’ancien Microsoft Stream, ou Stitcher).
+344	Partagez de nouveau le fichier depuis OneDrive ou SharePoint, ou remplacez le lien.
+345	Ce lien envoie maintenant ailleurs (par exemple la page d’accueil d’une émission au lieu de l’épisode).
+346	Remplacez-le par la page de l’épisode lui-même.
+347	Bloqué volontairement pour les élèves.
+348	Demandez à Ed Tech si vous en avez besoin pour le cours.
+349	Le filtre de l’école bloque ce site sur les ordinateurs des élèves.
+350	Demandez à Ed Tech de l’ouvrir, ou choisissez un autre lien.
+351	Cette page ne s’ouvre plus.
+352	Remplacez le lien.
+353	Donnez à ces élèves un autre accès, ou demandez à Ed Tech.
+354	ChatGPT est ouvert pour la plupart des élèves.
+355	Microsoft Editor (intégré à Word et Edge) est le correcteur d’écriture approuvé.
+356	Utilisez le Raider Randomizer pour tirer des noms au sort (créé à RJ ; les listes de classe restent en interne).
+357	Mettez la vidéo dans Canvas Studio.
+358	Les échecs sont le jeu autorisé pendant le temps libre en classe.
+359	Nitro Type est autorisé pour s’entraîner à taper.
+360	Le vérifier vous-même ne vous l’apprendra pas : les ordinateurs des enseignants utilisent un autre filtre que ceux des élèves. Le filtre de l’école suit aussi les ordinateurs des élèves à la maison : bloqué à l’école veut dire bloqué à la maison sur cet ordinateur.
+361	Ed Tech vérifie les demandes chaque matin d’école. Les sites ouverts apparaissent ici comme « Ouvert par Ed Tech » après la prochaine mise à jour.
+362	L’état des liens n’est pas disponible pour le moment.
+363	Cette liste n’a pas été mise à jour récemment ; les résultats peuvent être dépassés.
+364	Ouvert par Ed Tech.
+365	Que faire :
+366	Alternative approuvée :
+367	Ed Tech a trouvé cette adresse à la place :
+368	Page
+369	Lien du module
+370	Où il apparaît
+371	Ce que recevra Ed Tech :
+372	Copier
+373	Copié
+374	Copie impossible
+375	J’en ai besoin maintenant : Teams à Jason
+376	Aucun lien externe trouvé dans les devoirs et pages vérifiés.
+377	Vérifie les consignes des devoirs (à rendre dans votre période d’anticipation, ou tout le cours dans Paramètres), les pages des Modules et les liens ajoutés aux Modules. Pas encore vérifiés : annonces, réponses aux discussions, questions de quiz et le programme.
+378	Liens que les élèves ne peuvent pas ouvrir : quels devoirs
+379	À rendre dans « Jusqu’où regarder »
+380	Tout le cours
+381	Les devoirs à rendre à partir d’aujourd’hui, plus ceux sans date limite. Les pages et liens des Modules sont toujours vérifiés. Les résultats viennent de la vérification des ordinateurs des élèves faite par Ed Tech chaque matin d’école.
+382	Pas urgent : e-mail à Ed Tech
+383	Vous en avez besoin pour le cours d’aujourd’hui ? « J’en ai besoin maintenant » envoie un message Teams à Jason Beyer.

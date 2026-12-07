@@ -61,6 +61,8 @@ export interface CanvasAssignment {
   quiz_id?: string | null;
   is_quiz_lti_assignment?: boolean; // New Quizzes
   discussion_topic?: { id?: string } | null;
+  /* 1.8: the assignment's instructions (HTML), searched for outside links as plain text */
+  description?: string | null;
 }
 
 export interface CanvasModuleItem {
@@ -68,6 +70,10 @@ export interface CanvasModuleItem {
   type: string; // 'Assignment' | 'Quiz' | 'Discussion' | 'Page' | ...
   content_id?: string | null;
   published?: boolean;
+  /* 1.8: Links students can't open */
+  title?: string;
+  page_url?: string; // a Page's slug
+  external_url?: string; // an ExternalUrl item's address
 }
 
 export interface CanvasModule {
