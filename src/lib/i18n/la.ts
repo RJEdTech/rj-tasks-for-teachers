@@ -324,6 +324,7 @@ const table: Table = {
     "Due within \"How far ahead to look\"": "Reddenda intra «Quam longe prospicere»",
     "Whole course": "Totus cursus",
     "Assignments due from today on, plus any with no due date. Pages and links in Modules are always checked. Results come from Ed Tech's check of student laptops each school morning.": "Pensa ab hodie reddenda, et quae nullum diem reddendi habent. Paginae et nexus in Modulis semper inspiciuntur. Eventus ex inspectione computatrorum discipulorum quam Ed Tech quoque mane scholae facit veniunt.",
+    "Not taken, no grade yet": "Nondum factum, nondum notatum",
     "1 overdue": "1 serum",
     "the 1 assignment": "uno pensum",
     "the 1 assignment still in your hands": "pensum quod adhuc in manibus tuis est",

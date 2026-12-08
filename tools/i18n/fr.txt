@@ -382,3 +382,4 @@
 381	Les devoirs à rendre à partir d’aujourd’hui, plus ceux sans date limite. Les pages et liens des Modules sont toujours vérifiés. Les résultats viennent de la vérification des ordinateurs des élèves faite par Ed Tech chaque matin d’école.
 382	Pas urgent : e-mail à Ed Tech
 383	Vous en avez besoin pour le cours d’aujourd’hui ? « J’en ai besoin maintenant » envoie un message Teams à Jason Beyer.
+384	Pas encore fait, pas encore noté

@@ -382,3 +382,4 @@
 381	Tareas que vencen de hoy en adelante, más las que no tienen fecha de entrega. Las páginas y los enlaces en Módulos siempre se revisan. Los resultados vienen de la revisión que hace Ed Tech de las laptops de los estudiantes cada mañana de clases.
 382	No es urgente: correo a Ed Tech
 383	¿Lo necesitas para la clase de hoy? «Lo necesito ya» le envía un mensaje de Teams a Jason Beyer.
+384	No lo ha hecho, sin calificación todavía

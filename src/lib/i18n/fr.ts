@@ -324,6 +324,7 @@ const table: Table = {
     "Due within \"How far ahead to look\"": "À rendre dans « Jusqu’où regarder »",
     "Whole course": "Tout le cours",
     "Assignments due from today on, plus any with no due date. Pages and links in Modules are always checked. Results come from Ed Tech's check of student laptops each school morning.": "Les devoirs à rendre à partir d’aujourd’hui, plus ceux sans date limite. Les pages et liens des Modules sont toujours vérifiés. Les résultats viennent de la vérification des ordinateurs des élèves faite par Ed Tech chaque matin d’école.",
+    "Not taken, no grade yet": "Pas encore fait, pas encore noté",
     "1 overdue": "1 en retard",
     "the 1 assignment": "le seul devoir",
     "the 1 assignment still in your hands": "le devoir qui vous reste à faire",

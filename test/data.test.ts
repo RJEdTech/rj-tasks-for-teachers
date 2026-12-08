@@ -1,7 +1,7 @@
 import { teacherCourses, isCurrentTeachingCourse, isSemesterTerm, isCurrentSemester, isShownCourse } from '../src/data/courses';
 import { buildQueue, queueFromCounts, sortQueue } from '../src/data/grading';
 import { runCheckup, sortIssues, activeWeeksOf } from '../src/data/checkup';
-import { buildStudents, countsAsMissing, currentPeriod, pastDueIds, studentsAsText, chunk } from '../src/data/students';
+import { buildStudents, countsAsMissing, currentPeriod, isUntaken, pastDueIds, studentsAsText, chunk } from '../src/data/students';
 import { buildWeek, buildForecast, needsTeacherGrading } from '../src/data/week';
 import { countWaiting } from '../src/data/grading';
 import { clean, normalizeOrder } from '../src/lib/settings';
@@ -413,25 +413,48 @@ describe('students to check on', () => {
     const onl = assignments.map((x) => ({ ...x, submission_types: ['online_upload'] }));
     const rows = buildStudents(ALG, users, [zero('u1', '1'), zero('u1', '2'), miss('u1', '3')], onl, 3, NOW);
     expect(rows.map((r) => [r.name, r.missing.length])).toEqual([['Avery Cole', 3]]);
-    // with no submission type set, a 0 is treated as a real score
-    expect(buildStudents(ALG, users, [zero('u1', '1'), zero('u1', '2'), miss('u1', '3')], assignments, 3, NOW)).toEqual([]);
+    // 1.8.1: a 0 counts whatever the submission type (paper and no-submission too)
+    expect(buildStudents(ALG, users, [zero('u1', '1'), zero('u1', '2'), miss('u1', '3')], assignments, 3, NOW).map((r) => r.missing.length)).toEqual([3]);
     const online = onl[0];
     const yes = (s: CanvasSubmission, a = online) => countsAsMissing(s, a, NOW);
     expect(yes(zero('u1', '1'))).toBe(true);
-    // not counted: turned in, excused, scored above 0, paper or no-submission work, 0-point, not graded
+    // not counted: turned in, excused, scored above 0, ungraded paper work, 0-point, not graded
     expect(yes(zero('u1', '1', { submitted_at: at(5), workflow_state: 'graded' }))).toBe(false);
     expect(yes(zero('u1', '1', { workflow_state: 'pending_review' }))).toBe(false);
     expect(yes(zero('u1', '1', { excused: true }))).toBe(false);
     expect(yes(zero('u1', '1', { score: 7 }))).toBe(false);
     expect(yes(zero('u1', '1', { score: null }))).toBe(false);
-    expect(yes(zero('u1', '1'), { ...online, submission_types: ['on_paper'] })).toBe(false);
-    expect(yes(zero('u1', '1'), { ...online, submission_types: ['none'] })).toBe(false);
+    expect(yes(zero('u1', '1', { score: null }), { ...online, submission_types: ['on_paper'] })).toBe(false);
+    // 1.8.1: a 0 on paper or no-submission work counts
+    expect(yes(zero('u1', '1'), { ...online, submission_types: ['on_paper'] })).toBe(true);
+    expect(yes(zero('u1', '1'), { ...online, submission_types: ['none'] })).toBe(true);
     expect(yes(zero('u1', '1'), { ...online, points_possible: 0 })).toBe(false);
     expect(yes(zero('u1', '1'), { ...online, grading_type: 'not_graded' })).toBe(false);
     // the student's own due date: an extension still in the future is not missing yet
     expect(yes(zero('u1', '1', { cached_due_date: at(40) }))).toBe(false);
     // Canvas's Missing flag still counts on paper work (the teacher's own mark)
     expect(yes(miss('u1', '1'), { ...online, submission_types: ['on_paper'] })).toBe(true);
+  });
+
+  it('counts outside-tool work never taken and never graded, a week past due (1.8.1)', () => {
+    const tool = { ...assignments[0], submission_types: ['external_tool'] };
+    const blank = (o: Partial<CanvasSubmission> = {}): CanvasSubmission =>
+      miss('u1', '1', { missing: false, workflow_state: 'unsubmitted', grade: null, score: null, ...o });
+    const old = { cached_due_date: new Date(NOW.getTime() - 8 * 864e5).toISOString() };
+    const recent = { cached_due_date: new Date(NOW.getTime() - 3 * 864e5).toISOString() };
+    expect(countsAsMissing(blank(old), tool, NOW)).toBe(true);
+    expect(isUntaken(blank(old), tool, NOW)).toBe(true);
+    // less than a week past due: the tool may still send a grade back
+    expect(countsAsMissing(blank(recent), tool, NOW)).toBe(false);
+    // graded, turned in, excused, worth nothing, or not an outside tool: not untaken
+    expect(isUntaken(blank({ ...old, score: 8, workflow_state: 'graded' }), tool, NOW)).toBe(false);
+    expect(isUntaken(blank({ ...old, workflow_state: 'pending_review' }), tool, NOW)).toBe(false);
+    expect(isUntaken(blank({ ...old, excused: true }), tool, NOW)).toBe(false);
+    expect(isUntaken(blank(old), { ...tool, points_possible: 0 }, NOW)).toBe(false);
+    expect(isUntaken(blank(old), { ...tool, submission_types: ['online_upload'] }, NOW)).toBe(false);
+    // the student's row marks it so the teacher knows why it's listed
+    const rows = buildStudents(ALG, users, [blank(old)], [tool, ...assignments.slice(1)], 1, NOW);
+    expect(rows[0].missing[0].untaken).toBe(true);
   });
 
   it('copies as plain text grouped by class', () => {

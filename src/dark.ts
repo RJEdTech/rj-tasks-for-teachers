@@ -39,7 +39,27 @@ const FORM_PAGE_ID = 'r036011aeca9b49629186c9d66aa4dff5';
 
 const PAGE_FLIP = 'invert(.93) hue-rotate(180deg)';
 const FLIP_BACK = 'invert(1) hue-rotate(180deg)';
-const CSS = `@media screen {
+
+/*
+  1.8.1 (same fix as RJ Tasks for Students 2.8.1, from August Blauwet's report):
+  pictures Canvas draws as CSS backgrounds instead of <img> were left
+  inverted: InstUI avatars (People, discussions, new dashboard widgets), the
+  older .avatar spans, and the new dashboard's course pictures. Flip those
+  back too, once.
+*/
+export const BG_PICTURES = [
+  '[style*="background-image: url"]',
+  '[style*="background-image:url"]',
+  '[style*="background: url"]',
+  '[class*="view--inlineBlock-avatar"]',
+  '[class*="view--block-avatar"]',
+  'span.avatar',
+].join(', ');
+// Areas already flipped back as a whole: anything inside stays as it is.
+const KEPT = `#header, .ic-app-header, .ic-DashboardCard__header_image, [data-rj-dark-bar], [data-rj-keep-colors]`;
+const MEDIA = 'img, video, iframe, embed, object, canvas';
+
+export const DARK_CSS = `@media screen {
 html.${CLASS_NAME} { background: #fff !important; filter: ${PAGE_FLIP} !important; }
 html.${CLASS_NAME} img, html.${CLASS_NAME} video, html.${CLASS_NAME} iframe,
 html.${CLASS_NAME} embed, html.${CLASS_NAME} object, html.${CLASS_NAME} canvas { filter: ${FLIP_BACK} !important; }
@@ -48,6 +68,8 @@ html.${CLASS_NAME} img.equation_image { filter: none !important; background: tra
 html.${CLASS_NAME} #header, html.${CLASS_NAME} .ic-app-header, html.${CLASS_NAME} .ic-DashboardCard__header_image,
 html.${CLASS_NAME} [data-rj-dark-bar], html.${CLASS_NAME} [data-rj-keep-colors] { filter: ${FLIP_BACK} !important; }
 html.${CLASS_NAME} #header img, html.${CLASS_NAME} .ic-app-header img { filter: none !important; background: transparent !important; }
+html.${CLASS_NAME} :is(${BG_PICTURES}):not(:is(${KEPT}) *) { filter: ${FLIP_BACK} !important; }
+html.${CLASS_NAME} :is(${BG_PICTURES}) :is(${BG_PICTURES}, ${MEDIA}) { filter: none !important; }
 }`;
 
 const BAR_CSS = `
@@ -81,7 +103,7 @@ function start(): void {
   if (window.top !== window || window.location.origin !== 'https://rjhs.instructure.com') return;
   const html = document.documentElement;
   const style = document.createElement('style');
-  style.textContent = CSS;
+  style.textContent = DARK_CSS;
   html.appendChild(style);
 
   // 1.5: page background tint (lib/pageTint.ts), in its own style tag.
