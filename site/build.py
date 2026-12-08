@@ -2,6 +2,9 @@
 
   npm run build && python3 site/build.py
 
+Runs by itself: .github/workflows/homepage.yml rebuilds docs/ whenever the
+version in package.json changes on main (main is merged after the store approves).
+
 Packages build/ as docs/downloads/rj-tasks-for-teachers-<version>.zip, writes
 SHA256SUMS.txt, and fills index.html and privacy.html from the templates.
 """
@@ -13,7 +16,26 @@ sys.path.insert(0, HERE)
 from illustrations import ILL_DOWNLOAD, ILL_EXTRACT, ILL_ADDRESS, ILL_DEVMODE, ILL_LOAD, ILL_PIN  # noqa: E402
 
 VERSION = json.load(open(os.path.join(ROOT, "package.json")))["version"]
-UPDATED = "December 8, 2026"  # set to the day the version went live in the store
+
+def _updated():
+    """Same version as the live page: keep its date. New version: today (Denver).
+    So nobody has to remember to change it."""
+    if os.environ.get("RJ_UPDATED"):
+        return os.environ["RJ_UPDATED"]
+    try:
+        old = open(os.path.join(ROOT, "docs", "index.html"), encoding="utf-8").read()
+        m = re.search(r"<dt>Version</dt><dd>([\d.]+)</dd>\s*<dt>Updated</dt><dd>([^<]+)</dd>", old)
+        if m and m.group(1) == VERSION:
+            return m.group(2)
+    except FileNotFoundError:
+        pass
+    from datetime import datetime
+    from zoneinfo import ZoneInfo
+    d = datetime.now(ZoneInfo("America/Denver"))
+    return f"{d:%B} {d.day}, {d.year}"
+
+
+UPDATED = _updated()
 ZIP = f"rj-tasks-for-teachers-{VERSION}.zip"
 FOLDER = f"rj-tasks-for-teachers-{VERSION}"
 FORM_URL = ("https://forms.cloud.microsoft/Pages/ResponsePage.aspx?"

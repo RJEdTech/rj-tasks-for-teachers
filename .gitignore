@@ -4,3 +4,4 @@ e2e-shots/
 tools/mock-canvas/*.pem
 build-e2e/
 *.zip
+__pycache__/
