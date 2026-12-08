@@ -1,2 +1,2 @@
 ec1e04789a5973107527fce1f887a5146bf2683afb630cc3599417f3ab0cb4a8  rj-tasks-for-teachers-1.5.1.zip
-c8c72aba25fe9a1528ca9f1c14960da160d87723f2d57192143ed70704bb427c  rj-tasks-for-teachers-1.8.0.zip
+231f1e9080fc459d1e0641f23dbdfa9b19e0b9b833312e7464f68e4d7429d659  rj-tasks-for-teachers-1.8.2.zip
