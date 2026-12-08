@@ -1,0 +1,35 @@
+name: Homepage
+# Rebuilds the homepage (docs/) and its download zip when a new version reaches
+# main, so the site's version, date, size and checksum never need a hand edit.
+on:
+  push:
+    branches: [main]
+    paths: [package.json, 'site/**']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: homepage
+  cancel-in-progress: false
+jobs:
+  homepage:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22.x
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npm run build
+      - run: node tools/check-build.js build
+      - run: python3 site/build.py
+      - name: Commit if anything changed
+        run: |
+          git add docs
+          git add -f docs/downloads/*.zip
+          if git diff --cached --quiet; then echo "Homepage already up to date"; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Homepage: version $(node -p "require('./package.json').version")"
+          git push
