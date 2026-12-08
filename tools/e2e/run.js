@@ -371,6 +371,14 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   check('card: the picked tab is remembered', (await shownSecs()) === 'week', await shownSecs());
   await page.locator(C).screenshot({ path: path.join(OUT, '0c-card-tabs.png') });
   await $c('.ctab[data-tab="all"]').click();
+  // 1.8.2: Check-up items act right from the card (no need to open the full view)
+  await $c('.ctab[data-tab="checkup"]').click();
+  await page.waitForFunction(() => !!document.querySelector('div[data-rjtt-card]')?.shadowRoot?.querySelector('.sec[data-sec="checkup"] .cu a'), null, { timeout: 8000 }).catch(() => undefined);
+  const cuLinks = await $c('.sec[data-sec="checkup"] .cu a').evaluateAll((els) => els.map((e) => e.getAttribute('href') || ''));
+  check('card: Check-up items are links to the fix', cuLinks.length >= 2 && cuLinks.every((x) => x.startsWith(BASE + '/courses/')), cuLinks.join(' '));
+  check('card: more fixes than fit open the full Check-up', /\d+ more to fix/.test((await $c('.sec[data-sec="checkup"] .more').textContent().catch(() => '')) || ''));
+  await page.locator(C).screenshot({ path: path.join(OUT, '0d-card-checkup.png') });
+  await $c('.ctab[data-tab="all"]').click();
 
   await $c('.sec[data-sec="week"] .sec-head').click();
   await $('.panel').waitFor();
@@ -443,6 +451,15 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   check('Check-up: midnight wording names both nights', /12:00 AM on .*which is the end of/.test(t));
   const editHref = await $('.body .row[data-rule="no_due_date"] a.primary').getAttribute('href');
   check('Check-up: links to the assignment edit page', editHref === `${BASE}/courses/101/assignments/1008/edit`, editHref);
+  // 1.8.2: Grading waiting opens SpeedGrader on the oldest waiting submission (Jason, Dec 8)
+  const gw = $('.body .row[data-rule="grading_waiting"]').first();
+  const gwHref = (await gw.locator('a.primary').getAttribute('href')) || '';
+  check('Check-up: Grading waiting opens SpeedGrader at a student, not the Gradebook',
+    /\/gradebook\/speed_grader\?assignment_id=\d+&student_id=\d+$/.test(gwHref) && /Open SpeedGrader/.test((await gw.locator('a.primary').textContent()) || ''), gwHref);
+  check('Check-up: Grading waiting lists each waiting assignment, each linked to SpeedGrader',
+    (await gw.locator('.waits a').count()) >= 1 &&
+      (await gw.locator('.waits a').evaluateAll((els) => els.every((e) => /speed_grader\?assignment_id=\d+&student_id=\d+$/.test(e.getAttribute('href') || '')))));
+  await gw.screenshot({ path: path.join(OUT, '2d-grading-waiting.png') });
   await page.screenshot({ path: path.join(OUT, '2-check-up.png') });
   await $('.body .row[data-rule="zero_points"] button').click();
   t = await waitBody(/ignored/);
@@ -616,6 +633,18 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const scopeVal = await $('select#rjtt-scope').inputValue();
   check('course home: full view starts on that class', scopeVal === '102' && /4 submissions to grade in 1 assignment/.test(t), `${scopeVal} ${t.slice(0, 50)}`);
   await page.screenshot({ path: path.join(OUT, '4b-course-home.png') });
+
+  // 1.8.2: one class's card lists Grading waiting with its assignment, linked to SpeedGrader at a student
+  await page.goto(BASE + '/courses/101', { waitUntil: 'domcontentloaded' });
+  await page.locator(C).waitFor({ timeout: 10000 });
+  await waitCard();
+  await $c('.ctab[data-tab="checkup"]').click();
+  await page.waitForFunction(() => !!document.querySelector('div[data-rjtt-card]')?.shadowRoot?.querySelector('.cu-waits a'), null, { timeout: 15000 }).catch(() => undefined);
+  const cw = await $c('.cu-waits a').evaluateAll((els) => els.map((e) => (e.textContent || '') + ' ' + (e.getAttribute('href') || '')));
+  check('course home card: Grading waiting names the assignment and opens SpeedGrader at a student',
+    cw.length >= 1 && /Unit 2 Test .*speed_grader\?assignment_id=1001&student_id=\d+$/.test(cw[0]), cw.join(' | '));
+  await page.locator(C).screenshot({ path: path.join(OUT, '4d-course-card-checkup.png') });
+  await $c('.ctab[data-tab="all"]').click();
 
   await page.goto(BASE + '/courses/102/assignments', { waitUntil: 'domcontentloaded' });
   await $('.launcher').waitFor({ timeout: 10000 });
@@ -796,11 +825,11 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   await own.goto(BASE + '/__as_teacher');
   await own.goto(BASE + '/', { waitUntil: 'domcontentloaded' });
   await own.locator('div[data-rjtt-card]').waitFor();
-  await own.waitForFunction(() => Object.keys(sessionStorage).some((k) => k.startsWith('rjtt-card-v2:') && k.endsWith('@1')), null, { timeout: 8000 });
+  await own.waitForFunction(() => Object.keys(sessionStorage).some((k) => k.startsWith('rjtt-card-v3:') && k.endsWith('@1')), null, { timeout: 8000 });
   await ctx.addCookies([{ name: 'uid', value: '2', domain: 'rjhs.instructure.com', path: '/', secure: true }]);
   await own.goto(BASE + '/', { waitUntil: 'domcontentloaded' });
   await own.locator('div[data-rjtt-card]').waitFor();
-  await own.waitForFunction(() => Object.keys(sessionStorage).some((k) => k.startsWith('rjtt-card-v2:') && k.endsWith('@2')), null, { timeout: 8000 }).catch(() => undefined);
+  await own.waitForFunction(() => Object.keys(sessionStorage).some((k) => k.startsWith('rjtt-card-v3:') && k.endsWith('@2')), null, { timeout: 8000 }).catch(() => undefined);
   check("a different Canvas user does not reuse this tab's saved numbers", await own.evaluate(() => Object.keys(sessionStorage).some((k) => k.endsWith('@2'))));
   await ctx.clearCookies({ name: 'uid' });
   await own.close();

@@ -20,7 +20,7 @@ import {
 import { teacherCourses } from './courses';
 import { byAssignment, MissingByAssignment } from './email';
 import { MAX_CHECKS, MarkupRow, UploadToCheck, gradedUploads, markupRows, uploadsToCheck } from './markup';
-import { buildQueue, countWaiting, GradingRow, queueFromCounts, sortQueue } from './grading';
+import { buildQueue, GradingRow, listWaiting, WaitItem, queueFromCounts, sortQueue } from './grading';
 import { addDays } from '../lib/dates';
 import { activeWeeksOf, Issue, runCheckup, sortIssues } from './checkup';
 import { findLinks, isStale, LinkFinding, linkIssues, linkSources, pageSlugs, parseStatusPage, StatusList } from './links';
@@ -232,14 +232,15 @@ export class Loader {
     });
   }
 
-  /* Submissions (active students, graded assignments) waiting 7+ days. */
-  private async waiting7(c: TeacherCourse): Promise<number> {
+  /* Submissions (active students, graded assignments) waiting 7+ days,
+     per assignment, oldest first. */
+  private async waiting7(c: TeacherCourse): Promise<WaitItem[]> {
     const [assignments, r, users] = await Promise.all([
       this.assignments(c.id),
       this.toGradeSubmissions(c.id),
       this.users(c.id).catch(() => null),
     ]);
-    return countWaiting(assignments, this.activeOnly(r.subs, users), addDays(this.now(), -7));
+    return listWaiting(assignments, this.activeOnly(r.subs, users), addDays(this.now(), -7));
   }
 
   /* A Baseline fact that couldn't be read stays "unknown" (null) for the
@@ -274,12 +275,12 @@ export class Loader {
         const [a, g] = await Promise.all([this.assignments(c.id), this.groups(c.id)]);
         // Each extra check is skipped (not guessed) if Canvas won't say.
         // Checks turned off in Settings don't ask Canvas for anything.
-        const [modules, missingPolicyOn, waiting7] = await Promise.all([
+        const [modules, missingPolicyOn, waitingList] = await Promise.all([
           skip.has('not_in_module') ? null : this.soft(`mod:${c.id}`, () => this.modules(c.id)),
           skip.has('missing_policy') ? null : this.soft(`lp:${c.id}`, () => this.missingPolicyOn(c.id)),
           skip.has('grading_waiting') ? null : this.soft(`w7:${c.id}`, () => this.waiting7(c)),
         ]);
-        const issues = runCheckup(c, a, g, now, { modules, missingPolicyOn, waiting7, activeWeeks }).filter((i) => !skip.has(i.rule));
+        const issues = runCheckup(c, a, g, now, { modules, missingPolicyOn, waitingList, activeWeeks }).filter((i) => !skip.has(i.rule));
         if (list) {
           try {
             const r = await this.courseLinks(c, list, now, opts);

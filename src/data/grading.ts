@@ -92,10 +92,21 @@ export function sortQueue(rows: GradingRow[]): GradingRow[] {
 
 /* How many submissions (graded assignments, not excused, one per student)
    were turned in before `cutoff` and are still waiting to be graded. */
-export function countWaiting(assignments: CanvasAssignment[], submissions: CanvasSubmission[], cutoff: Date): number {
+/* 1.8.2: which submissions have waited 7+ days, per assignment, oldest first,
+   with the oldest student's id so the link opens SpeedGrader on that
+   submission (Jason, Dec 8: "go to the actual submission", not the Gradebook). */
+export interface WaitItem {
+  assignmentId: string;
+  name: string;
+  count: number;
+  oldest: number; // ms
+  studentId: string; // the oldest waiting submission's student
+}
+
+export function listWaiting(assignments: CanvasAssignment[], submissions: CanvasSubmission[], cutoff: Date): WaitItem[] {
   const map = byId(assignments);
   const seen = new Set<string>();
-  let n = 0;
+  const rows = new Map<string, WaitItem>();
   for (const s of submissions) {
     if (s.workflow_state !== 'submitted' && s.workflow_state !== 'pending_review') continue;
     if (s.excused) continue;
@@ -105,7 +116,21 @@ export function countWaiting(assignments: CanvasAssignment[], submissions: Canva
     if (seen.has(k)) continue;
     seen.add(k);
     const at = parse(s.submitted_at);
-    if (at && at.getTime() < cutoff.getTime()) n++;
+    if (!at || at.getTime() >= cutoff.getTime()) continue;
+    const id = String(s.assignment_id);
+    const r = rows.get(id);
+    if (!r) rows.set(id, { assignmentId: id, name: a.name, count: 1, oldest: at.getTime(), studentId: String(s.user_id) });
+    else {
+      r.count++;
+      if (at.getTime() < r.oldest) {
+        r.oldest = at.getTime();
+        r.studentId = String(s.user_id);
+      }
+    }
   }
-  return n;
+  return [...rows.values()].sort((x, y) => x.oldest - y.oldest);
+}
+
+export function countWaiting(assignments: CanvasAssignment[], submissions: CanvasSubmission[], cutoff: Date): number {
+  return listWaiting(assignments, submissions, cutoff).reduce((n, r) => n + r.count, 0);
 }

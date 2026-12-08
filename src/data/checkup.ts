@@ -12,6 +12,7 @@ import { addDays, dayKey, formatDay, formatDayTime, isLocalMidnight, parse, star
 import { datesOf, dueDates, isGraded } from './assignments';
 import { whoFor } from './week';
 import type { LinkFinding } from './links';
+import type { WaitItem } from './grading';
 
 export type Severity = 'fix' | 'check' | 'info';
 export type Rule =
@@ -67,6 +68,8 @@ export interface CheckupExtra {
   modules?: CanvasModule[] | null;
   missingPolicyOn?: boolean | null;
   waiting7?: number | null;
+  /* 1.8.2: the same submissions, per assignment (oldest first) */
+  waitingList?: WaitItem[] | null;
   /* Weeks (Monday dayKey) when anything at all is due in any of the
      teacher's classes. A week with nothing due anywhere is treated as a
      break (Thanksgiving, winter break), so the weekly check stays quiet. */
@@ -77,7 +80,8 @@ export type IssueLink =
   | { kind: 'assignment_edit'; assignmentId: string }
   | { kind: 'assignments_index' }
   | { kind: 'modules' }
-  | { kind: 'gradebook' };
+  | { kind: 'gradebook' }
+  | { kind: 'speedgrader'; assignmentId: string; studentId?: string };
 
 /* 1.6: these rules title an issue with our own words, which get translated;
    every other rule's title is an assignment or group name, which never is. */
@@ -99,6 +103,8 @@ export interface Issue {
   baseline?: number;
   /* 1.8: Links students can't open — the link, its status and where it appears */
   found?: LinkFinding;
+  /* 1.8.2: Grading waiting — each assignment, linked to SpeedGrader */
+  waits?: WaitItem[];
 }
 
 const WEIGHT_TOLERANCE = 0.05; // three groups at 33.33% must not trip it
@@ -462,17 +468,21 @@ function courseLevelExtras(
   }
 
   // RJ Baseline 3: grading kept current.
-  if (typeof extra.waiting7 === 'number' && extra.waiting7 > 0) {
+  // 1.8.2: opens SpeedGrader on the oldest waiting submission, not the Gradebook.
+  const waits = extra.waitingList ?? null;
+  const nWait = waits ? waits.reduce((n, w) => n + w.count, 0) : extra.waiting7;
+  if (typeof nWait === 'number' && nWait > 0) {
     push(
       'grading_waiting',
       'fix',
       dayKey(mondayOf(now)).replace(/\D/g, ''), // Ignore lasts for this week only
       'Grading waiting 7+ days',
-      `${extra.waiting7} ${extra.waiting7 === 1 ? 'submission has' : 'submissions have'} waited more than 7 days to be graded. RJ Baseline 3: keep grading current.`,
-      { kind: 'gradebook' },
+      `${nWait} ${nWait === 1 ? 'submission has' : 'submissions have'} waited more than 7 days to be graded. RJ Baseline 3: keep grading current.`,
+      waits?.length ? { kind: 'speedgrader', assignmentId: waits[0].assignmentId, studentId: waits[0].studentId } : { kind: 'gradebook' },
       0,
       3
     );
+    if (waits?.length) out[out.length - 1].waits = waits;
   }
 
   // RJ Baseline 3: a graded item every week (this week and next).

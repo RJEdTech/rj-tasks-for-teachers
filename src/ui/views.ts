@@ -74,12 +74,41 @@ export function issueHref(i: Issue): string {
       return canvasLink('/courses/:c/modules', { c: i.course.id });
     case 'gradebook':
       return canvasLink('/courses/:c/gradebook', { c: i.course.id });
+    case 'speedgrader':
+      return speedGraderAt(i.course.id, i.link.assignmentId, i.link.studentId);
     default:
       return canvasLink('/courses/:c/assignments', { c: i.course.id });
   }
 }
 
-const LINK_LABEL = { assignment_edit: 'Edit assignment', modules: 'Open Modules', gradebook: 'Open Gradebook', assignments_index: 'Open assignments' } as const;
+/* 1.8.2: SpeedGrader opened on one student's submission (Jason, Dec 8:
+   "go to the actual submission"). */
+export function speedGraderAt(courseId: string, assignmentId: string, studentId?: string): string {
+  return studentId
+    ? canvasLink('/courses/:c/gradebook/speed_grader?assignment_id=:a&student_id=:s', { c: courseId, a: assignmentId, s: studentId })
+    : canvasLink('/courses/:c/gradebook/speed_grader?assignment_id=:a', { c: courseId, a: assignmentId });
+}
+
+export const LINK_LABEL = { assignment_edit: 'Edit assignment', modules: 'Open Modules', gradebook: 'Open Gradebook', speedgrader: 'Open SpeedGrader', assignments_index: 'Open assignments' } as const;
+
+/* 1.8.2: under "Grading waiting 7+ days", each assignment with work waiting,
+   linked straight to its oldest waiting submission. */
+const WAIT_SHOWN = 5;
+function waitList(i: Issue, now: Date): HTMLElement | null {
+  if (!i.waits?.length) return null;
+  const ul = h('ul', { class: 'waits' });
+  for (const w of i.waits.slice(0, WAIT_SHOWN))
+    ul.append(
+      h(
+        'li',
+        {},
+        h('a', { href: speedGraderAt(i.course.id, w.assignmentId, w.studentId), translate: 'no' }, w.name),
+        h('span', { class: 'meta inline' }, ' · ', `${w.count} to grade · waiting ${waitingFor(new Date(w.oldest), now)}`)
+      )
+    );
+  if (i.waits.length > WAIT_SHOWN) ul.append(h('li', { class: 'meta' }, `; and ${i.waits.length - WAIT_SHOWN} more`));
+  return ul;
+}
 
 export function checkupView(
   issues: Issue[],
@@ -114,6 +143,7 @@ export function checkupView(
           codeChip(i.course, showCourse),
           h('span', { class: 'title plain', translate: titleIsName(i.rule) ? 'no' : null }, i.title),
           h('span', { class: 'meta' }, i.detail),
+          waitList(i, new Date()),
           h(
             'div',
             { class: 'actions' },
