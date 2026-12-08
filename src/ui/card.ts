@@ -14,6 +14,7 @@
   after another, not all at once, and Students (the heaviest) goes last.
 */
 import { titleIsName } from '../data/checkup';
+import { issueHref, LINK_LABEL, speedGraderAt } from './views';
 import { watchLang } from '../lib/i18n';
 import { ownedKey } from '../lib/acting';
 import { canvasLink } from '../lib/canvasApi';
@@ -35,7 +36,7 @@ import type { Tab } from './panel';
 declare const SHADOW_MODE: 'open' | 'closed';
 
 const TOP_ROWS = 3;
-const CACHE_PREFIX = 'rjtt-card-v2:'; // 1.6: items say whether their title is a name
+const CACHE_PREFIX = 'rjtt-card-v3:'; // 1.8.2: Check-up items carry their link
 const CACHE_TTL_MS = 5 * 60 * 1000;
 const DAY_LETTER = new Intl.DateTimeFormat('en-US', { weekday: 'narrow' });
 const DAY_NAME = new Intl.DateTimeFormat('en-US', { weekday: 'long', month: 'short', day: 'numeric' });
@@ -87,7 +88,17 @@ export interface GradeSummary {
 export interface CheckupSummary {
   fix: number;
   check: number;
-  top: Array<{ code: string; title: string; name?: boolean }>;
+  /* 1.8.2: each item links straight to the fix (Jason, Dec 8: shouldn't have
+     to open the full view to act on it); Grading waiting lists its
+     assignments, each opening SpeedGrader on the oldest waiting submission. */
+  top: Array<{
+    code: string;
+    title: string;
+    name?: boolean;
+    href?: string;
+    action?: string;
+    waits?: Array<{ name: string; href: string; count: number; oldest: number }>;
+  }>;
 }
 export interface StudentsSummary {
   n: number;
@@ -354,7 +365,19 @@ export class SidebarCard {
         summary.checkup = {
           fix: fix.length,
           check: r.value.filter((i) => i.severity === 'check').length,
-          top: fix.slice(0, 2).map((i) => ({ code: i.course.code, title: i.title, name: titleIsName(i.rule) })),
+          top: fix.slice(0, TOP_ROWS).map((i) => ({
+            code: i.course.code,
+            title: i.title,
+            name: titleIsName(i.rule),
+            href: issueHref(i),
+            action: LINK_LABEL[i.link.kind],
+            waits: i.waits?.slice(0, TOP_ROWS).map((w) => ({
+              name: w.name,
+              href: speedGraderAt(i.course.id, w.assignmentId, w.studentId),
+              count: w.count,
+              oldest: w.oldest,
+            })),
+          })),
         };
       }],
       ['grades', async () => {
@@ -719,7 +742,30 @@ export class SidebarCard {
       return body;
     }
     body.append(h('p', { class: 'line' }, [c.fix ? `${c.fix} to fix` : '', c.check ? `${c.check} worth a look` : ''].filter(Boolean).join(' · ')));
-    for (const i of c.top) body.append(h('p', { class: 'small' }, showCourse ? h('span', { translate: 'no' }, `${i.code}: `) : '', i.name ? h('span', { translate: 'no' }, i.title) : i.title));
+    const now = this.now();
+    const list = h('ul', { class: 'cu' });
+    for (const i of c.top) {
+      const title = i.name ? h('span', { translate: 'no' }, i.title) : h('span', {}, i.title);
+      const li = h(
+        'li',
+        {},
+        i.href ? h('a', { href: i.href, title: i.action ?? null }, title) : title,
+        showCourse ? h('span', { class: 'small', translate: 'no' }, i.code) : null
+      );
+      if (i.waits?.length) {
+        const ul = h('ul', { class: 'cu-waits' });
+        for (const w of i.waits)
+          ul.append(h('li', {}, h('a', { href: w.href, translate: 'no' }, w.name), h('span', { class: 'small' }, `${w.count} to grade · waiting ${waitingFor(new Date(w.oldest), now)}`)));
+        li.append(ul);
+      }
+      list.append(li);
+    }
+    body.append(list);
+    if (c.fix > c.top.length || c.check) {
+      const more = h('button', { class: 'more', type: 'button' }, c.fix > c.top.length ? `${c.fix - c.top.length} more to fix` : 'See all in Check-up');
+      more.addEventListener('click', () => this.open('checkup'));
+      body.append(more);
+    }
     return body;
   }
 

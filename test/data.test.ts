@@ -3,7 +3,7 @@ import { buildQueue, queueFromCounts, sortQueue } from '../src/data/grading';
 import { runCheckup, sortIssues, activeWeeksOf } from '../src/data/checkup';
 import { buildStudents, countsAsMissing, currentPeriod, isUntaken, pastDueIds, studentsAsText, chunk } from '../src/data/students';
 import { buildWeek, buildForecast, needsTeacherGrading } from '../src/data/week';
-import { countWaiting } from '../src/data/grading';
+import { countWaiting, listWaiting } from '../src/data/grading';
 import { clean, normalizeOrder } from '../src/lib/settings';
 import { CanvasAssignment, CanvasCourse, CanvasSubmission, TeacherCourse } from '../src/lib/types';
 
@@ -311,6 +311,20 @@ describe('check-up', () => {
     expect(runCheckup(GEO, [], [], NOW, { missingPolicyOn: null, waiting7: null })).toEqual([]);
   });
 
+  it('1.8.2: Grading waiting opens SpeedGrader on the oldest waiting submission', () => {
+    const waits = [
+      { assignmentId: '31', name: 'Essay 2', count: 2, oldest: new Date(2026, 9, 5).getTime(), studentId: '77' },
+      { assignmentId: '32', name: 'Lab 4', count: 1, oldest: new Date(2026, 9, 12).getTime(), studentId: '78' },
+    ];
+    const i = runCheckup(GEO, [], [], NOW, { waitingList: waits }).find((x) => x.rule === 'grading_waiting')!;
+    expect(i.link).toEqual({ kind: 'speedgrader', assignmentId: '31', studentId: '77' });
+    expect(i.detail).toMatch(/^3 submissions have waited/);
+    expect(i.waits).toEqual(waits);
+    expect(runCheckup(GEO, [], [], NOW, { waitingList: [] })).toEqual([]);
+    // the old count still works (Gradebook link)
+    expect(runCheckup(GEO, [], [], NOW, { waiting7: 2 })[0].link).toEqual({ kind: 'gradebook' });
+  });
+
   it('RJ Baseline 3: a graded item due this week (Mon–Thu) and next week', () => {
     // the class has graded work before (so it has started), none this week or next
     const earlier = a({ id: '800', name: 'Earlier', due_at: at(9) });
@@ -585,6 +599,22 @@ describe('grading waiting 7+ days', () => {
         s({ user_id: 'u6', workflow_state: 'pending_review' }),
       ], cutoff)
     ).toBe(2);
+  });
+
+  it('1.8.2: lists waiting work per assignment, oldest first, with the oldest student', () => {
+    const cutoff = new Date(2026, 9, 15);
+    const list = [a({ id: '10', name: 'Essay' }), a({ id: '12', name: 'Lab' })];
+    const s = (o: Partial<CanvasSubmission>): CanvasSubmission => ({ assignment_id: '10', user_id: 'u1', workflow_state: 'submitted', submitted_at: new Date(2026, 9, 10).toISOString(), ...o });
+    const r = listWaiting(list, [
+      s({}),
+      s({ user_id: 'u2', submitted_at: new Date(2026, 9, 8).toISOString() }), // oldest in Essay
+      s({ user_id: 'u3', submitted_at: new Date(2026, 9, 20).toISOString() }), // recent
+      s({ user_id: 'u4', assignment_id: '12', submitted_at: new Date(2026, 9, 2).toISOString() }),
+    ], cutoff);
+    expect(r.map((x) => [x.assignmentId, x.name, x.count, x.studentId])).toEqual([
+      ['12', 'Lab', 1, 'u4'],
+      ['10', 'Essay', 2, 'u2'],
+    ]);
   });
 });
 

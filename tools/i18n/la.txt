@@ -383,3 +383,4 @@
 382	Non urget: epistula ad Ed Tech
 383	Eo ad classem hodiernam eges? «Nunc eo egeo» nuntium Teams ad Iasonem Beyer mittit.
 384	Nondum factum, nondum notatum
+385	Omnia in Inspectione vide

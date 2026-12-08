@@ -82,6 +82,12 @@ h3:first-child { margin-top: 0; }
 .row.old { border-left: 4px solid var(--red); }
 .row.fix { border-left: 4px solid var(--red); }
 .row.check { border-left: 4px solid #b26b00; }
+/* 1.8.2: Grading waiting — each assignment, linked to its oldest submission */
+.waits { margin: 6px 0 0; padding-left: 20px; font-size: 14px; }
+.waits li { margin: 2px 0; }
+.waits a { color: var(--link); text-decoration: none; overflow-wrap: anywhere; }
+.waits a:hover { text-decoration: underline; }
+.meta.inline { display: inline; }
 .code { display: inline-block; font-size: 13px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
 .title { display: block; font-weight: 600; color: var(--link); text-decoration: none; overflow-wrap: anywhere; }
 a.title:hover { text-decoration: underline; }
@@ -220,10 +226,13 @@ button { font: inherit; color: inherit; }
 .line { margin: 3px 0 0; font-size: 14px; line-height: 18.2px; }
 
 /* assignment rows: same as a To Do row */
-.list { list-style: none; margin: 0; padding: 0; }
-.list li { padding: 6px 0 0; }
-.list a { color: var(--link); text-decoration: none; overflow-wrap: anywhere; }
-.list a:hover { text-decoration: underline; }
+.list, .cu { list-style: none; margin: 0; padding: 0; }
+.list li, .cu li { padding: 6px 0 0; }
+.list a, .cu a { color: var(--link); text-decoration: none; overflow-wrap: anywhere; }
+.list a:hover, .cu a:hover { text-decoration: underline; }
+/* 1.8.2: Check-up items act right from the card */
+.cu-waits { list-style: none; margin: 2px 0 0; padding: 0 0 0 10px; border-left: 2px solid var(--rule); }
+.cu-waits li { padding: 4px 0 0; }
 .more { display: block; margin: 6px 0 0; padding: 0; background: none; border: 0; color: var(--link); font-size: 12px; line-height: 15.6px; cursor: pointer; text-align: left; }
 .more:hover { text-decoration: underline; }
 
