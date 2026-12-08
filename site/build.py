@@ -13,7 +13,7 @@ sys.path.insert(0, HERE)
 from illustrations import ILL_DOWNLOAD, ILL_EXTRACT, ILL_ADDRESS, ILL_DEVMODE, ILL_LOAD, ILL_PIN  # noqa: E402
 
 VERSION = json.load(open(os.path.join(ROOT, "package.json")))["version"]
-UPDATED = "December 2, 2026"
+UPDATED = "December 8, 2026"  # set to the day the version went live in the store
 ZIP = f"rj-tasks-for-teachers-{VERSION}.zip"
 FOLDER = f"rj-tasks-for-teachers-{VERSION}"
 FORM_URL = ("https://forms.cloud.microsoft/Pages/ResponsePage.aspx?"
@@ -26,8 +26,9 @@ manifest = json.load(open(os.path.join(BUILD, "manifest.json")))
 assert manifest["version"] == VERSION, "build/ is stale: run npm run build"
 
 os.makedirs(DL, exist_ok=True)
+KEEP = {"rj-tasks-for-teachers-1.5.1.zip"}  # older download kept on purpose
 for f in os.listdir(DL):
-    if f.endswith(".zip") and f != ZIP:
+    if f.endswith(".zip") and f != ZIP and f not in KEEP:
         os.remove(os.path.join(DL, f))
 zpath = os.path.join(DL, ZIP)
 with zipfile.ZipFile(zpath, "w", zipfile.ZIP_DEFLATED) as z:
@@ -39,7 +40,9 @@ with zipfile.ZipFile(zpath, "w", zipfile.ZIP_DEFLATED) as z:
         info.external_attr = 0o644 << 16
         z.writestr(info, open(os.path.join(BUILD, name), "rb").read())
 SHA256 = hashlib.sha256(open(zpath, "rb").read()).hexdigest()
-open(os.path.join(DL, "SHA256SUMS.txt"), "w").write(f"{SHA256}  {ZIP}\n")
+sums = {f: hashlib.sha256(open(os.path.join(DL, f), "rb").read()).hexdigest()
+        for f in sorted(os.listdir(DL)) if f.endswith(".zip")}
+open(os.path.join(DL, "SHA256SUMS.txt"), "w").write("".join(f"{h}  {f}\n" for f, h in sums.items()))
 size_kb = round(os.path.getsize(zpath) / 1024)
 
 
