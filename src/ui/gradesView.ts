@@ -43,6 +43,22 @@ function code(c: TeacherCourse, show: boolean): HTMLElement | null {
   return show ? h('span', { class: 'code', translate: 'no' }, c.code) : null;
 }
 
+/* 1.8.1: the first 12, then "Show N more" opens the rest. Before, the list
+   stopped at 12 ("not posted" without saying so). */
+export const MINI_FIRST = 12;
+export function miniList<T>(items: T[], li: (x: T) => HTMLElement): HTMLElement {
+  const box = h('div');
+  const ul = h('ul', { class: 'mini' });
+  for (const x of items.slice(0, MINI_FIRST)) ul.append(li(x));
+  box.append(ul);
+  if (items.length > MINI_FIRST) {
+    const rest = h('ul', { class: 'mini' });
+    for (const x of items.slice(MINI_FIRST)) rest.append(li(x));
+    box.append(h('details', { class: 'more' }, h('summary', {}, `Show ${items.length - MINI_FIRST} more`), rest));
+  }
+  return box;
+}
+
 function people(list: Person[], namesShown: boolean, showCourse: boolean): HTMLElement {
   if (!namesShown) return h('span', {});
   const ul = h('ul', { class: 'names' });
@@ -92,19 +108,18 @@ export function gradesView(d: GradesData, showCourse: boolean, now: Date, namesS
       h('span', { class: 'title plain' }, `${plural(n, 'blank grade')} on ${plural(blank.length, 'past-due assignment')}`),
       h('span', { class: 'meta' }, 'Past due, with no score and nothing turned in. Click the assignment to open SpeedGrader, then enter the score, a 0, or Excused.')
     );
-    const ul = h('ul', { class: 'mini' });
-    for (const b of blank.slice(0, 12))
-      ul.append(h('li', {}, code(b.course, showCourse), h('a', { href: canvasLink('/courses/:c/gradebook/speed_grader?assignment_id=:a', { c: b.course.id, a: b.assignmentId }), translate: 'no' }, b.name), h('span', { class: 'meta inline' }, ` · ${b.n} blank${b.dueAt ? ` · due ${formatDay(b.dueAt)}` : ''}`)));
-    if (blank.length > 12) ul.append(h('li', { class: 'meta' }, `${blank.length - 12} more`));
+    const ul = miniList(blank, (b) =>
+      h('li', {}, code(b.course, showCourse), h('a', { href: canvasLink('/courses/:c/gradebook/speed_grader?assignment_id=:a', { c: b.course.id, a: b.assignmentId }), translate: 'no' }, b.name), h('span', { class: 'meta inline' }, ` · ${b.n} blank${b.dueAt ? ` · due ${formatDay(b.dueAt)}` : ''}`))
+    );
     row.append(ul, h('div', { class: 'actions' }, pd(PD_PAGES.absent, 'Student was absent? (PD)')));
     box.append(row);
   }
   if (hidden.length) {
     const n = hidden.reduce((s, x) => s + x.n, 0);
     const row = h('div', { class: 'row fix' }, h('span', { class: 'title plain' }, `${plural(n, 'grade')} students can't see yet`), h('span', { class: 'meta' }, 'Graded, but the assignment posts grades manually and these haven’t been posted.'));
-    const ul = h('ul', { class: 'mini' });
-    for (const x of hidden.slice(0, 12))
-      ul.append(h('li', {}, code(x.course, showCourse), h('a', { href: canvasLink('/courses/:c/gradebook/speed_grader?assignment_id=:a', { c: x.course.id, a: x.assignmentId }), translate: 'no' }, x.name), h('span', { class: 'meta inline' }, ` · ${x.n} not posted`)));
+    const ul = miniList(hidden, (x) =>
+      h('li', {}, code(x.course, showCourse), h('a', { href: canvasLink('/courses/:c/gradebook/speed_grader?assignment_id=:a', { c: x.course.id, a: x.assignmentId }), translate: 'no' }, x.name), h('span', { class: 'meta inline' }, ` · ${x.n} not posted`))
+    );
     row.append(ul, h('div', { class: 'actions' }, pd(PD_PAGES.notPosted, 'How to post grades (PD)')));
     box.append(row);
   }

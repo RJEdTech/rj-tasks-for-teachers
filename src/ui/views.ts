@@ -214,7 +214,15 @@ export function studentsView(opts: {
     }
     const list = h('ul');
     for (const m of r.missing)
-      list.append(h('li', {}, h('span', { translate: 'no' }, m.name), m.dueAt ? h('span', { class: 'meta' }, `Due ${formatDay(m.dueAt)}`) : null));
+      list.append(
+        h(
+          'li',
+          {},
+          h('span', { translate: 'no' }, m.name),
+          m.dueAt ? h('span', { class: 'meta' }, `Due ${formatDay(m.dueAt)}`) : null,
+          m.untaken ? h('span', { class: 'meta' }, 'Not taken, no grade yet') : null
+        )
+      );
     box.append(
       h(
         'details',

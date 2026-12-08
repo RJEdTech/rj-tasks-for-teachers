@@ -324,6 +324,7 @@ const table: Table = {
     "Due within \"How far ahead to look\"": "在“提前查看多久”范围内到期",
     "Whole course": "整门课",
     "Assignments due from today on, plus any with no due date. Pages and links in Modules are always checked. Results come from Ed Tech's check of student laptops each school morning.": "从今天起到期的作业，以及没有截止日期的作业。单元中的页面和链接总是会检查。结果来自 Ed Tech 每个上学日早上对学生笔记本电脑的检查。",
+    "Not taken, no grade yet": "尚未完成，尚无成绩",
     "1 overdue": "逾期 1 项",
     "the 1 assignment": "唯一一项作业",
     "the 1 assignment still in your hands": "还没完成的那项作业",

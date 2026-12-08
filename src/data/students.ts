@@ -5,9 +5,11 @@
   work and any missing/late status the teacher set.
 
   RJ expects a 0 for missing work, and Canvas drops its Missing flag as soon
-  as a teacher types a grade, even a 0. So a 0 on online work the student
-  never turned in, past their own due date, counts too (the same rule as
-  RJ Tasks for Students' Catch Up).
+  as a teacher types a grade, even a 0. So a 0 on work the student never
+  turned in, past their own due date, counts too (the same rule as RJ Tasks
+  for Students' Catch Up). 1.8.1: that includes paper and no-submission
+  work, and outside-tool work (New Quizzes, Respondus, DeltaMath...) never
+  taken and still ungraded a week after it was due, which Canvas never flags.
 */
 import {
   CanvasAssignment,
@@ -46,41 +48,44 @@ export function pastDueIds(
     .map((a) => String(a.id));
 }
 
-/* Ways a student turns work in through Canvas itself (matches RJ Tasks for
-   Students). Paper and "no submission" work has no online record, so a 0
-   there can be a real score and is left alone. */
-const ONLINE = new Set([
-  'online_upload',
-  'online_text_entry',
-  'online_url',
-  'media_recording',
-  'student_annotation',
-  'online_quiz',
-  'discussion_topic',
-  'external_tool', // e.g. VHL: a 0 there is real, undone work
-]);
+/* 1.8.1: how long after the due date untaken outside-tool work waits before
+   it counts, so grades the tool sends back late aren't flagged. */
+export const UNTAKEN_GRACE_MS = 7 * 24 * 60 * 60 * 1000;
 
-/* A 0 typed in for online work the student never turned in. */
+/* A 0 typed in for work the student never turned in (1.8.1: paper and
+   no-submission work too). */
 export function isTypedZero(s: CanvasSubmission, a: CanvasAssignment, now: Date): boolean {
   if (s.excused || s.submitted_at) return false;
   if (['submitted', 'pending_review'].includes(s.workflow_state)) return false;
   if (s.score !== 0 || !((a.points_possible ?? 0) > 0) || !isGraded(a)) return false;
-  if (!(a.submission_types ?? []).some((t) => ONLINE.has(t))) return false;
   const due = parse(s.cached_due_date ?? null) ?? parse(a.due_at);
   return !!due && due < now;
 }
 
-/* Missing for this list: Canvas's Missing flag, or a typed-in 0 (above). */
+/* 1.8.1: outside-tool work never taken and never graded, a week past due. */
+export function isUntaken(s: CanvasSubmission, a: CanvasAssignment, now: Date): boolean {
+  if (s.excused || s.submitted_at) return false;
+  if ((s.workflow_state || 'unsubmitted') !== 'unsubmitted') return false;
+  if (s.score !== null && s.score !== undefined) return false;
+  if (!((a.points_possible ?? 0) > 0) || !isGraded(a)) return false;
+  if (!(a.submission_types ?? []).includes('external_tool')) return false;
+  const due = parse(s.cached_due_date ?? null) ?? parse(a.due_at);
+  return !!due && due.getTime() + UNTAKEN_GRACE_MS < now.getTime();
+}
+
+/* Missing for this list: Canvas's Missing flag, a typed-in 0, or untaken
+   outside-tool work (above). */
 export function countsAsMissing(s: CanvasSubmission, a: CanvasAssignment | undefined, now: Date): boolean {
   if (s.excused) return false;
   if (s.missing) return true;
-  return !!a && isTypedZero(s, a, now);
+  return !!a && (isTypedZero(s, a, now) || isUntaken(s, a, now));
 }
 
 export interface MissingItem {
   assignmentId: string;
   name: string;
   dueAt: Date | null;
+  untaken?: boolean; // 1.8.1: outside-tool work never taken, no grade yet
 }
 
 export interface StudentRow {
@@ -122,6 +127,7 @@ export function buildStudents(
       assignmentId: String(a.id),
       name: a.name,
       dueAt: parse(s.cached_due_date ?? null) ?? parse(a.due_at),
+      ...(!s.missing && isUntaken(s, a, now) ? { untaken: true } : {}),
     });
   }
   return [...rows.values()]
