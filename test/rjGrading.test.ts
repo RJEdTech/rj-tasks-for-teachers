@@ -1,4 +1,4 @@
-import { GRADING_PERIODS, fromKey, gradesDue, gradesDueText, inDays, seniorCheck } from '../src/lib/rjGrading';
+import { GRADING_PERIODS, fromKey, gradesDue, gradesDueText, inDays, periodStartKeys, rjPeriodWindow, seniorCheck } from '../src/lib/rjGrading';
 import { dayColor, localKey } from '../src/lib/rjDays';
 import { dueNext, countByCourse, dayLabel } from '../src/data/dueNext';
 import { CanvasAssignment } from '../src/lib/types';
@@ -148,5 +148,32 @@ describe('due next on each class card', () => {
     expect(dayLabel(at(2026, 12, 3), now)).toBe('Tomorrow');
     expect(dayLabel(at(2026, 12, 4), now)).toBe('Fri');
     expect(dayLabel(at(2026, 12, 9), now)).toBe('Dec 9');
+  });
+});
+
+describe('1.9: RJ grading period window (Canvas has none at RJ)', () => {
+  test('each period starts on the first school day after the last one ends', () => {
+    const s = periodStartKeys();
+    expect(s[0]).toBe('2026-08-01');
+    expect(s[3]).toBe('2027-01-05');
+    s.slice(1).forEach((k, i) => expect(k > GRADING_PERIODS[i].end).toBe(true));
+  });
+
+  test('today in the 3rd: Nov 9 through the end of Dec 18', () => {
+    const w = rjPeriodWindow(at(2026, 12, 12))!;
+    expect(w.title).toBe('3rd grading period');
+    expect(localKey(new Date(w.start_date))).toBe(periodStartKeys()[2]);
+    expect(localKey(new Date(w.end_date))).toBe('2026-12-18');
+    expect(new Date(w.end_date).getHours()).toBe(23);
+  });
+
+  test('winter break stays in the 3rd; Jan 5 is the 4th', () => {
+    expect(rjPeriodWindow(at(2026, 12, 28))!.title).toBe('3rd grading period');
+    expect(rjPeriodWindow(at(2027, 1, 5))!.title).toBe('4th grading period');
+  });
+
+  test('outside the table: nothing', () => {
+    expect(rjPeriodWindow(at(2026, 7, 20))).toBeNull();
+    expect(rjPeriodWindow(at(2027, 6, 15))).toBeNull();
   });
 });

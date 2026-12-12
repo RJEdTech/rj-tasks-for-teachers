@@ -24,7 +24,7 @@
   Like rjDays.ts, nothing here is fetched: the table ships inside the
   extension. Refresh it each summer with the same myRJ calendar.
 */
-import { localKey } from './rjDays';
+import { localKey, nextSchoolDay } from './rjDays';
 
 export const RJ_GRADING_YEAR = '2026-27';
 
@@ -151,5 +151,56 @@ export function gradesDueText(g: GradesDue): GradesDueText {
     main: `${g.label[0].toUpperCase()}${g.label.slice(1)} grades due ${shortDay(g.due)}${g.time ? `, ${g.time}` : ''} (${inDays(g.daysToDue)})`,
     sub: null,
     soon: g.daysToDue <= 7,
+  };
+}
+
+/*
+  1.9 (Soren Donnelly's form #91 on the student side, Dec 12, 2026): Canvas
+  has no grading periods at RJ, so "missing this grading period" counted the
+  whole course. When Canvas has none, the loader uses this window instead.
+
+  A grading period starts on the first school day after the one before it
+  ends (Red/White table in rjDays.ts); the 1st starts with the school year.
+  Days in between, like winter break, stay in the period that just ended.
+  Same rule as RJ Tasks for Students (utils/rjGrading.ts there).
+*/
+export const YEAR_START = '2026-08-01';
+
+export function periodStartKeys(periods: GradingPeriod[] = GRADING_PERIODS): string[] {
+  return periods.map((_p, i) => {
+    if (i === 0) return YEAR_START;
+    const prevEnd = fromKey(periods[i - 1].end);
+    const next = nextSchoolDay(prevEnd, 45);
+    const d = next ? next.date : new Date(prevEnd.getFullYear(), prevEnd.getMonth(), prevEnd.getDate() + 1, 12);
+    return localKey(d);
+  });
+}
+
+export interface RjPeriodWindow {
+  id: string;
+  title: string;
+  start_date: string; // ISO, local midnight on the first day
+  end_date: string; // ISO, the last moment of the last day
+}
+
+/* The RJ grading period today belongs to, as a Canvas-style window, or null
+   outside the table's school year. */
+export function rjPeriodWindow(now: Date = new Date(), periods: GradingPeriod[] = GRADING_PERIODS): RjPeriodWindow | null {
+  const today = localKey(now);
+  const starts = periodStartKeys(periods);
+  if (today < starts[0] || !periods.length) return null;
+  let i = periods.findIndex((p) => today <= p.end);
+  if (i < 0) {
+    // after the last day of the year: nothing (an old table goes quiet)
+    return null;
+  }
+  if (i > 0 && today < starts[i]) i -= 1; // break between periods
+  const [sy, sm, sd] = starts[i].split('-').map(Number);
+  const [ey, em, ed] = periods[i].end.split('-').map(Number);
+  return {
+    id: `rj-${periods[i].n}`,
+    title: `${ordinal(periods[i].n)} grading period`,
+    start_date: new Date(sy, sm - 1, sd, 0, 0, 0, 0).toISOString(),
+    end_date: new Date(ey, em - 1, ed, 23, 59, 59, 999).toISOString(),
   };
 }
