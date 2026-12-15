@@ -14,6 +14,8 @@
   the panel, so nothing is downloaded twice. Text only, in a shadow root, so
   Canvas's styles can't reach it and it can't restyle Canvas.
   Setting: "Counts on each class card" (cardCounts), on by default.
+  1.9.1: "Show the class average on each class card" (cardAverage) turns off
+  the class average and the under-60% count, for teachers sharing a screen.
 
   Canvas load: like the sidebar card, the counts are kept in this tab's
   sessionStorage for 5 minutes (counts, assignment ids, titles and dates
@@ -188,6 +190,7 @@ export class DashCards {
       prev.lookAhead !== s.lookAhead ||
       prev.excludedCourses.join(',') !== s.excludedCourses.join(',');
     if (reload) void this.load();
+    else if (prev.cardAverage !== s.cardAverage) this.drawAll();
   }
 
   /* After Refresh in the panel. */
@@ -291,7 +294,7 @@ export class DashCards {
       const d = this.data.get(id);
       if (!d) return;
       const host = this.hostFor(card, id);
-      const key = JSON.stringify([d.grade, d.students, d.due?.map((x) => [x.assignmentId, x.due.getTime()]), d.avg, d.failing, d.soon, this.opts.settings.missingThreshold]);
+      const key = JSON.stringify([d.grade, d.students, d.due?.map((x) => [x.assignmentId, x.due.getTime()]), d.avg, d.failing, d.soon, this.opts.settings.missingThreshold, this.opts.settings.cardAverage]);
       if (host.getAttribute('data-k') === key) return; // nothing new: leave it (keeps keyboard focus)
       host.setAttribute('data-k', key);
       this.draw(host, id, d);
@@ -334,7 +337,7 @@ export class DashCards {
       );
     if (d.grade === 0 && d.students === 0) chips.append(h('span', { class: 'chip none' }, 'All caught up'));
     if (chips.childNodes.length) box.append(chips);
-    if (typeof d.avg === 'number') box.append(h('p', { class: 'stat' }, `Class average ${d.avg}%`, d.failing ? h('span', { class: 'warn' }, ` · ${d.failing} under 60%`) : null));
+    if (this.opts.settings.cardAverage && typeof d.avg === 'number') box.append(h('p', { class: 'stat' }, `Class average ${d.avg}%`, d.failing ? h('span', { class: 'warn' }, ` · ${d.failing} under 60%`) : null));
 
     if (d.due) {
       box.append(h('p', { class: 'head' }, 'Due next'));

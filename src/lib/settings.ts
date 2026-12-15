@@ -32,6 +32,7 @@ export interface Settings {
   showDayColor: boolean; // Red/White day line on the card, and on each day of the week
   showGradesDue: boolean; // 1.5: when the grading period ends and grades are due, on the card
   cardCounts: boolean; // 1.5: to grade, students missing work and due next on each Dashboard class card
+  cardAverage: boolean; // 1.9.1: class average and number under 60% on each Dashboard class card (off for screen sharing)
   cardSize: 'standard' | 'large' | 'xlarge'; // 1.5: Dashboard class card size
   cardDepth: 'flat' | 'raised' | '3d'; // 1.5: Dashboard class card style
   cardTheme: ThemeId; // 1.5: curated card colors (same list as RJ Tasks for Students)
@@ -61,6 +62,7 @@ export const DEFAULTS: Settings = {
   showDayColor: true,
   showGradesDue: true,
   cardCounts: true,
+  cardAverage: true,
   cardSize: 'standard',
   cardDepth: 'flat',
   cardTheme: 'canvas',
@@ -104,6 +106,7 @@ export function clean(raw: unknown): Settings {
     showDayColor: typeof r.showDayColor === 'boolean' ? r.showDayColor : DEFAULTS.showDayColor,
     showGradesDue: typeof r.showGradesDue === 'boolean' ? r.showGradesDue : DEFAULTS.showGradesDue,
     cardCounts: typeof r.cardCounts === 'boolean' ? r.cardCounts : DEFAULTS.cardCounts,
+    cardAverage: typeof r.cardAverage === 'boolean' ? r.cardAverage : DEFAULTS.cardAverage,
     cardSize: r.cardSize === 'large' || r.cardSize === 'xlarge' ? r.cardSize : 'standard',
     cardDepth: r.cardDepth === 'raised' || r.cardDepth === '3d' ? r.cardDepth : 'flat',
     cardTheme: asThemeId(r.cardTheme),

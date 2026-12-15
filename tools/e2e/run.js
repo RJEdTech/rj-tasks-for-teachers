@@ -234,6 +234,20 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     check('Grades students can\'t see: HW 2.5, linked to the gradebook', /HW 2\.5 Quadratics/.test(wt) && /3 grades hidden/.test(wt), wt.slice(wt.indexOf('Grades students'), wt.indexOf('Grades students') + 120));
     check('Widgets: counts only, never names', !/Casey|Avery|Harper|Gray I/.test(wt));
     check('Class card: class average and under 60%', /Class average \d+(\.\d)?%/.test(await ccText('101')) && /1 under 60%/.test(await ccText('101')), await ccText('101'));
+    // 1.9.1: the class average can be turned off (screen sharing); the counts stay
+    await sw.evaluate(async () => {
+      const got = await chrome.storage.sync.get('settings');
+      await chrome.storage.sync.set({ settings: { ...(got.settings || {}), cardAverage: false } });
+    });
+    await sleep(800);
+    const noAvg = await ccText('101');
+    check('Class card: class average off hides it, counts stay', !/Class average|under 60%/.test(noAvg) && /to grade|missing|caught up/i.test(noAvg), noAvg);
+    await sw.evaluate(async () => {
+      const got = await chrome.storage.sync.get('settings');
+      await chrome.storage.sync.set({ settings: { ...(got.settings || {}), cardAverage: true } });
+    });
+    await sleep(800);
+    check('Class card: class average back on', /Class average \d+(\.\d)?%/.test(await ccText('101')), await ccText('101'));
     // 1.5: card look (Large, 3D, Classic RJ theme) for a screenshot to judge
     await sw.evaluate(async () => {
       const got = await chrome.storage.sync.get('settings');

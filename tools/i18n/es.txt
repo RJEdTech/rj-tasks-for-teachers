@@ -384,3 +384,5 @@
 383	¿Lo necesitas para la clase de hoy? «Lo necesito ya» le envía un mensaje de Teams a Jason Beyer.
 384	No lo ha hecho, sin calificación todavía
 385	Ver todo en Revisión
+386	Mostrar el promedio de la clase en cada tarjeta de clase
+387	El promedio de la clase y cuántos estudiantes están por debajo de 60%. Desactívalo si compartes o proyectas tu pantalla.

@@ -326,6 +326,8 @@ const table: Table = {
     "Assignments due from today on, plus any with no due date. Pages and links in Modules are always checked. Results come from Ed Tech's check of student laptops each school morning.": "Les devoirs à rendre à partir d’aujourd’hui, plus ceux sans date limite. Les pages et liens des Modules sont toujours vérifiés. Les résultats viennent de la vérification des ordinateurs des élèves faite par Ed Tech chaque matin d’école.",
     "Not taken, no grade yet": "Pas encore fait, pas encore noté",
     "See all in Check-up": "Tout voir dans le Bilan",
+    "Show the class average on each class card": "Afficher la moyenne de la classe sur chaque carte de cours",
+    "The class average and how many students are under 60%. Turn this off if you share or project your screen.": "La moyenne de la classe et le nombre d'élèves sous 60 %. Désactivez-la si vous partagez ou projetez votre écran.",
     "1 overdue": "1 en retard",
     "the 1 assignment": "le seul devoir",
     "the 1 assignment still in your hands": "le devoir qui vous reste à faire",
