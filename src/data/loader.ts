@@ -26,6 +26,7 @@ import { activeWeeksOf, Issue, runCheckup, sortIssues } from './checkup';
 import { findLinks, isStale, LinkFinding, linkIssues, linkSources, pageSlugs, parseStatusPage, StatusList } from './links';
 import { buildStudents, chunk, countsAsMissing, currentPeriod, pastDueIds, StudentRow } from './students';
 import { byId } from './assignments';
+import { rjPeriodWindow } from '../lib/rjGrading';
 import { buildForecast, buildWeek, ForecastDay, WeekDay } from './week';
 import {
   AssignmentCount,
@@ -373,9 +374,10 @@ export class Loader {
           `/api/v1/courses/${id}/grading_periods?per_page=100`
         )
       );
-      return currentPeriod(r?.grading_periods ?? [], this.now());
+      // 1.9: Canvas has no grading periods at RJ; use RJ's own (rjGrading.ts)
+      return currentPeriod(r?.grading_periods ?? [], this.now()) ?? rjPeriodWindow(this.now());
     } catch {
-      return null; // no grading periods (or no access): use the whole course
+      return rjPeriodWindow(this.now()); // no access: RJ's own grading period, or the whole course outside the table
     }
   }
 

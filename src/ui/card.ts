@@ -36,7 +36,7 @@ import type { Tab } from './panel';
 declare const SHADOW_MODE: 'open' | 'closed';
 
 const TOP_ROWS = 3;
-const CACHE_PREFIX = 'rjtt-card-v3:'; // 1.8.2: Check-up items carry their link
+const CACHE_PREFIX = 'rjtt-card-v4:'; // 1.9: missing counts by RJ grading period (1.8.2: v3)
 const CACHE_TTL_MS = 5 * 60 * 1000;
 const DAY_LETTER = new Intl.DateTimeFormat('en-US', { weekday: 'narrow' });
 const DAY_NAME = new Intl.DateTimeFormat('en-US', { weekday: 'long', month: 'short', day: 'numeric' });
