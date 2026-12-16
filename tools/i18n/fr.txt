@@ -384,3 +384,11 @@
 383	Vous en avez besoin pour le cours d’aujourd’hui ? « J’en ai besoin maintenant » envoie un message Teams à Jason Beyer.
 384	Pas encore fait, pas encore noté
 385	Tout voir dans le Bilan
+386	Afficher la moyenne de la classe sur chaque carte de cours
+387	La moyenne de la classe et le nombre d'élèves sous 60 %. Désactivez-la si vous partagez ou projetez votre écran.
+388	Organiser les widgets
+389	Faites glisser un widget à un autre endroit ou utilisez ses flèches. Large lui donne deux colonnes.
+390	Réinitialiser
+391	Large
+392	Faites glisser pour déplacer
+393	Large prend deux colonnes

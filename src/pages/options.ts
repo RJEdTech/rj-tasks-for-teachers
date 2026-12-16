@@ -136,6 +136,10 @@ async function init(): Promise<void> {
   counts.checked = settings.cardCounts;
   counts.addEventListener('change', () => void save({ ...settings, cardCounts: counts.checked }));
 
+  const avg = document.getElementById('cardAverage') as HTMLInputElement;
+  avg.checked = settings.cardAverage;
+  avg.addEventListener('change', () => void save({ ...settings, cardAverage: avg.checked }));
+
   const dark = document.getElementById('darkCanvas') as HTMLInputElement;
   chrome.storage.sync.get(DARK_KEY, (r) => (dark.checked = r[DARK_KEY] === true));
   dark.addEventListener('change', () => {
@@ -209,6 +213,7 @@ async function init(): Promise<void> {
     set('showSpiritDays', s.showSpiritDays);
     set('showSchoolLogo', s.showSchoolLogo);
     set('cardCounts', s.cardCounts);
+    set('cardAverage', s.cardAverage);
     renderLook();
     renderLang();
     applyLang();

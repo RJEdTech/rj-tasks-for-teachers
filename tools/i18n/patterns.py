@@ -167,4 +167,7 @@ P_CONTENT = [
  (r'Asked (\d+/\d+): opened', d('Pedido el $1: abierto', 'Demandé le $1 : ouvert', '$1 已申请：已开放', 'Rogatum $1: apertum')),
  (r"Asked (\d+/\d+): Ed Tech can't open this one for students\.", d('Pedido el $1: Ed Tech no puede abrir este para los estudiantes.', 'Demandé le $1 : Ed Tech ne peut pas l’ouvrir pour les élèves.', '$1 已申请：Ed Tech 无法为学生开放这个。', 'Rogatum $1: Ed Tech hunc discipulis aperire non potest.')),
  (r'Asked (\d+/\d+): Ed Tech found the right link\.', d('Pedido el $1: Ed Tech encontró el enlace correcto.', 'Demandé le $1 : Ed Tech a trouvé le bon lien.', '$1 已申请：Ed Tech 找到了正确的链接。', 'Rogatum $1: Ed Tech rectum nexum invenit.')),
+ # 1.10: Arrange widgets
+ (r'Move (.+) earlier', d('Mover $t1 antes', 'Déplacer $t1 avant', '前移$t1', 'Move $t1 prius')),
+ (r'Move (.+) later', d('Mover $t1 después', 'Déplacer $t1 après', '后移$t1', 'Move $t1 posterius')),
 ]

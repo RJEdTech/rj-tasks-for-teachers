@@ -633,4 +633,9 @@ describe('settings (1.1)', () => {
     expect(d.checksOff).toEqual([]);
     expect(clean({ cardHidden: ['week', 'x', 'grade'], checksOff: ['weekend_due', 3, '<b>'] })).toMatchObject({ cardHidden: ['grade', 'week'], checksOff: ['weekend_due'] });
   });
+  it('class average on class cards: on unless turned off (1.9.1)', () => {
+    expect(clean({}).cardAverage).toBe(true);
+    expect(clean({ cardAverage: false }).cardAverage).toBe(false);
+    expect(clean({ cardAverage: 'no' }).cardAverage).toBe(true);
+  });
 });

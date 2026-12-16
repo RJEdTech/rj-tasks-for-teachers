@@ -326,6 +326,8 @@ const table: Table = {
     "Assignments due from today on, plus any with no due date. Pages and links in Modules are always checked. Results come from Ed Tech's check of student laptops each school morning.": "从今天起到期的作业，以及没有截止日期的作业。单元中的页面和链接总是会检查。结果来自 Ed Tech 每个上学日早上对学生笔记本电脑的检查。",
     "Not taken, no grade yet": "尚未完成，尚无成绩",
     "See all in Check-up": "在检查中查看全部",
+    "Show the class average on each class card": "在每张课程卡片上显示班级平均分",
+    "The class average and how many students are under 60%. Turn this off if you share or project your screen.": "班级平均分以及低于 60% 的学生人数。共享或投影屏幕时请关闭此项。",
     "1 overdue": "逾期 1 项",
     "the 1 assignment": "唯一一项作业",
     "the 1 assignment still in your hands": "还没完成的那项作业",

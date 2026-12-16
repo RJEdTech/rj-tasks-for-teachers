@@ -1,4 +1,5 @@
-import { WIDGETS } from './widgetList';
+import { WIDGETS, WidgetId } from './widgetList';
+import { wideSet, widgetOrder } from './widgetLayout';
 import { ThemeId, asThemeId } from './themes';
 /*
   Settings live in chrome.storage.sync (follows the teacher's Edge profile).
@@ -32,12 +33,15 @@ export interface Settings {
   showDayColor: boolean; // Red/White day line on the card, and on each day of the week
   showGradesDue: boolean; // 1.5: when the grading period ends and grades are due, on the card
   cardCounts: boolean; // 1.5: to grade, students missing work and due next on each Dashboard class card
+  cardAverage: boolean; // 1.9.1: class average and number under 60% on each Dashboard class card (off for screen sharing)
   cardSize: 'standard' | 'large' | 'xlarge'; // 1.5: Dashboard class card size
   cardDepth: 'flat' | 'raised' | '3d'; // 1.5: Dashboard class card style
   cardTheme: ThemeId; // 1.5: curated card colors (same list as RJ Tasks for Students)
   lookAhead: 7 | 14 | 30; // 1.5: days ahead for the Week tab, Grading coming in (at least 14) and Due next on class cards
   widgetsOn: boolean; // 1.5: the widget row below the class cards
   widgetsOff: string[]; // 1.5: widgets turned off one by one
+  widgetOrder: WidgetId[]; // 1.10: the teacher's order for the widget row (Arrange widgets)
+  widgetWide: WidgetId[]; // 1.10: widgets that take two columns
   showCountdown: boolean; // 1.5: class days left before the next break, by Red and White
   showSchoolLogo: boolean; // 1.5: Canvas's school logo at the top of the right sidebar
   showSpiritDays: boolean; // 1.5.2: spirit-week dress-up days under the Red/White line
@@ -61,12 +65,15 @@ export const DEFAULTS: Settings = {
   showDayColor: true,
   showGradesDue: true,
   cardCounts: true,
+  cardAverage: true,
   cardSize: 'standard',
   cardDepth: 'flat',
   cardTheme: 'canvas',
   lookAhead: 7,
   widgetsOn: false, // off until a teacher turns them on (Jason, Dec 2, 2026)
   widgetsOff: [],
+  widgetOrder: WIDGETS.map((w) => w.id),
+  widgetWide: [],
   showCountdown: true,
   showSchoolLogo: true,
   showSpiritDays: true,
@@ -104,6 +111,7 @@ export function clean(raw: unknown): Settings {
     showDayColor: typeof r.showDayColor === 'boolean' ? r.showDayColor : DEFAULTS.showDayColor,
     showGradesDue: typeof r.showGradesDue === 'boolean' ? r.showGradesDue : DEFAULTS.showGradesDue,
     cardCounts: typeof r.cardCounts === 'boolean' ? r.cardCounts : DEFAULTS.cardCounts,
+    cardAverage: typeof r.cardAverage === 'boolean' ? r.cardAverage : DEFAULTS.cardAverage,
     cardSize: r.cardSize === 'large' || r.cardSize === 'xlarge' ? r.cardSize : 'standard',
     cardDepth: r.cardDepth === 'raised' || r.cardDepth === '3d' ? r.cardDepth : 'flat',
     cardTheme: asThemeId(r.cardTheme),
@@ -117,6 +125,8 @@ export function clean(raw: unknown): Settings {
     markupCheck: typeof r.markupCheck === 'boolean' ? r.markupCheck : false,
     linksWholeCourse: typeof r.linksWholeCourse === 'boolean' ? r.linksWholeCourse : false,
     widgetsOff: Array.isArray(r.widgetsOff) ? WIDGETS.map((w) => w.id as string).filter((x) => (r.widgetsOff as unknown[]).includes(x)) : [],
+    widgetOrder: widgetOrder(r.widgetOrder),
+    widgetWide: wideSet(r.widgetWide),
   };
 }
 

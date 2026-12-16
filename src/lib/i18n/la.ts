@@ -326,6 +326,8 @@ const table: Table = {
     "Assignments due from today on, plus any with no due date. Pages and links in Modules are always checked. Results come from Ed Tech's check of student laptops each school morning.": "Pensa ab hodie reddenda, et quae nullum diem reddendi habent. Paginae et nexus in Modulis semper inspiciuntur. Eventus ex inspectione computatrorum discipulorum quam Ed Tech quoque mane scholae facit veniunt.",
     "Not taken, no grade yet": "Nondum factum, nondum notatum",
     "See all in Check-up": "Omnia in Inspectione vide",
+    "Show the class average on each class card": "Mediam classis in singulis chartis classium ostende",
+    "The class average and how many students are under 60%. Turn this off if you share or project your screen.": "Media classis et quot discipuli infra 60% sint. Hoc exstingue si scrinium tuum communicas aut proicis.",
     "1 overdue": "1 serum",
     "the 1 assignment": "uno pensum",
     "the 1 assignment still in your hands": "pensum quod adhuc in manibus tuis est",

@@ -234,6 +234,58 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     check('Grades students can\'t see: HW 2.5, linked to the gradebook', /HW 2\.5 Quadratics/.test(wt) && /3 grades hidden/.test(wt), wt.slice(wt.indexOf('Grades students'), wt.indexOf('Grades students') + 120));
     check('Widgets: counts only, never names', !/Casey|Avery|Harper|Gray I/.test(wt));
     check('Class card: class average and under 60%', /Class average \d+(\.\d)?%/.test(await ccText('101')) && /1 under 60%/.test(await ccText('101')), await ccText('101'));
+    // 1.9.1: the class average can be turned off (screen sharing); the counts stay
+    await sw.evaluate(async () => {
+      const got = await chrome.storage.sync.get('settings');
+      await chrome.storage.sync.set({ settings: { ...(got.settings || {}), cardAverage: false } });
+    });
+    await sleep(800);
+    const noAvg = await ccText('101');
+    check('Class card: class average off hides it, counts stay', !/Class average|under 60%/.test(noAvg) && /to grade|missing|caught up/i.test(noAvg), noAvg);
+    await sw.evaluate(async () => {
+      const got = await chrome.storage.sync.get('settings');
+      await chrome.storage.sync.set({ settings: { ...(got.settings || {}), cardAverage: true } });
+    });
+    await sleep(800);
+    check('Class card: class average back on', /Class average \d+(\.\d)?%/.test(await ccText('101')), await ccText('101'));
+    // 1.10 (Kayden, #96): the widgets pack, and Arrange widgets reorders, makes one Wide, and saves
+    const wLayout = () => page.evaluate(() => {
+      const r = document.getElementById('rjtt-widgets').shadowRoot;
+      const boxes = [...r.querySelectorAll('.row > .w:not([hidden])')];
+      return {
+        ids: boxes.map((b) => b.getAttribute('data-widget')),
+        spans: boxes.map((b) => b.style.gridRowEnd),
+        cols: boxes.map((b) => b.style.gridColumn),
+        tops: boxes.map((b) => Math.round(b.getBoundingClientRect().top)),
+        bars: r.querySelectorAll('.arr').length,
+      };
+    });
+    const packed = await wLayout();
+    check('Widgets: each spans only its own height (packed)', packed.spans.length >= 2 && packed.spans.every((x) => /^span \d+$/.test(x)), JSON.stringify(packed.spans));
+    const wRoot = page.locator('#rjtt-widgets');
+    await wRoot.locator('.tools button.arrange').click();
+    await sleep(200);
+    const arr = await wLayout();
+    check('Arrange widgets: a bar on each widget showing', arr.bars === arr.ids.length && arr.bars >= 2, JSON.stringify(arr));
+    const firstId = arr.ids[0];
+    await wRoot.locator(`.w[data-widget="${firstId}"] .arr button`).nth(1).click(); // ▶
+    await wRoot.locator(`.w[data-widget="${arr.ids[1]}"] .arr button`, { hasText: 'Wide' }).click();
+    await sleep(400);
+    const moved = await wLayout();
+    const savedW = await sw.evaluate(async () => (await chrome.storage.sync.get('settings')).settings);
+    check('Arrange widgets: ▶ moves a widget later and saves the order', moved.ids[1] === firstId && savedW.widgetOrder.indexOf(firstId) > savedW.widgetOrder.indexOf(moved.ids[0]), JSON.stringify({ ids: moved.ids, saved: savedW.widgetOrder }));
+    check('Arrange widgets: Wide takes two columns and is saved', moved.cols[0] === 'span 2' && savedW.widgetWide.includes(moved.ids[0]), JSON.stringify({ cols: moved.cols, wide: savedW.widgetWide }));
+    await page.screenshot({ path: path.join(OUT, '0-widgets-arranging.png'), fullPage: true });
+    await page.keyboard.press('Escape');
+    await sleep(200);
+    check('Arrange widgets: Escape leaves arrange mode', (await wLayout()).bars === 0);
+    await wRoot.locator('.tools button.arrange').click();
+    await wRoot.locator('.tools button', { hasText: 'Reset' }).click();
+    await wRoot.locator('.tools button', { hasText: 'Done' }).click();
+    await sleep(400);
+    const reset = await wLayout();
+    const savedR = await sw.evaluate(async () => (await chrome.storage.sync.get('settings')).settings);
+    check('Arrange widgets: Reset restores the usual order with nothing wide', reset.ids[0] === arr.ids[0] && savedR.widgetWide.length === 0 && reset.cols.every((c) => !c), JSON.stringify(reset.ids));
     // 1.5: card look (Large, 3D, Classic RJ theme) for a screenshot to judge
     await sw.evaluate(async () => {
       const got = await chrome.storage.sync.get('settings');
