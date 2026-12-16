@@ -386,5 +386,11 @@
  "Not taken, no grade yet",
  "See all in Check-up",
  "Show the class average on each class card",
- "The class average and how many students are under 60%. Turn this off if you share or project your screen."
+ "The class average and how many students are under 60%. Turn this off if you share or project your screen.",
+ "Arrange widgets",
+ "Drag a widget to a new spot, or use its arrows. Wide makes a widget two columns.",
+ "Reset",
+ "Wide",
+ "Drag to move",
+ "Wide takes two columns"
 ]

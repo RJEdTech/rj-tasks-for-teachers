@@ -1,4 +1,5 @@
-import { WIDGETS } from './widgetList';
+import { WIDGETS, WidgetId } from './widgetList';
+import { wideSet, widgetOrder } from './widgetLayout';
 import { ThemeId, asThemeId } from './themes';
 /*
   Settings live in chrome.storage.sync (follows the teacher's Edge profile).
@@ -39,6 +40,8 @@ export interface Settings {
   lookAhead: 7 | 14 | 30; // 1.5: days ahead for the Week tab, Grading coming in (at least 14) and Due next on class cards
   widgetsOn: boolean; // 1.5: the widget row below the class cards
   widgetsOff: string[]; // 1.5: widgets turned off one by one
+  widgetOrder: WidgetId[]; // 1.10: the teacher's order for the widget row (Arrange widgets)
+  widgetWide: WidgetId[]; // 1.10: widgets that take two columns
   showCountdown: boolean; // 1.5: class days left before the next break, by Red and White
   showSchoolLogo: boolean; // 1.5: Canvas's school logo at the top of the right sidebar
   showSpiritDays: boolean; // 1.5.2: spirit-week dress-up days under the Red/White line
@@ -69,6 +72,8 @@ export const DEFAULTS: Settings = {
   lookAhead: 7,
   widgetsOn: false, // off until a teacher turns them on (Jason, Dec 2, 2026)
   widgetsOff: [],
+  widgetOrder: WIDGETS.map((w) => w.id),
+  widgetWide: [],
   showCountdown: true,
   showSchoolLogo: true,
   showSpiritDays: true,
@@ -120,6 +125,8 @@ export function clean(raw: unknown): Settings {
     markupCheck: typeof r.markupCheck === 'boolean' ? r.markupCheck : false,
     linksWholeCourse: typeof r.linksWholeCourse === 'boolean' ? r.linksWholeCourse : false,
     widgetsOff: Array.isArray(r.widgetsOff) ? WIDGETS.map((w) => w.id as string).filter((x) => (r.widgetsOff as unknown[]).includes(x)) : [],
+    widgetOrder: widgetOrder(r.widgetOrder),
+    widgetWide: wideSet(r.widgetWide),
   };
 }
 

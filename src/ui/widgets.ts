@@ -20,6 +20,13 @@
   switch in Settings, plus one for the whole row (widgetsOn / widgetsOff).
   Read-only, from the same in-memory Loader as everything else, in a shadow
   root.
+
+  1.10 (same as RJ Tasks for Students 2.10, Kayden Teves's form #96): the row
+  packs (each widget spans only its own height, so the next one moves up into
+  the gap under a shorter one), and "Arrange widgets" under the row lets a
+  teacher drag widgets or use arrows to reorder them, make one Wide (two
+  columns) and Reset. Saved in Settings (widgetOrder, widgetWide). Nothing is
+  written to Canvas.
 */
 import { watchLang } from '../lib/i18n';
 import { canvasLink } from '../lib/canvasApi';
@@ -34,24 +41,31 @@ import type { Tab } from './panel';
 declare const SHADOW_MODE: 'open' | 'closed';
 
 import { WIDGETS, WidgetId } from '../lib/widgetList';
+import { saveSettings } from '../lib/settings';
+import { ROW_PX, columnCount, dropOn, moveWidget, rowSpan, toggleWide, wideSet, widgetOrder } from '../lib/widgetLayout';
 
 const HOST_ID = 'rjtt-widgets';
 
+/* 1.10 (Kayden, #96): the row's grid has short rows (grid-auto-rows), and each
+   widget spans as many as its height needs (pack), so the next one moves up into
+   the space under a shorter one. The color band follows each widget's place
+   among the ones showing (data-band), not its place in the page. */
 export const WIDGET_CSS = `
 :host { display: block; margin: 8px 0 24px; }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
-.row { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px;
+.row { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  grid-auto-rows: ${ROW_PX}px; column-gap: 16px; row-gap: 0; align-items: start;
   font: 14px/1.35 "Lato Extended", Lato, "Helvetica Neue", Helvetica, Arial, sans-serif; color: #273540; }
 /* Widgets wear the same look as the class cards: the theme's wash and color band, and the card depth. */
 .w { position: relative; padding: 12px 14px; border: 0; border-radius: 4px;
   background: var(--card, var(--rjtt-tint, #fff));
   border-top: var(--rjtt-w-band, 0px) solid var(--fill, transparent);
   box-shadow: 0 2px 5px rgba(0,0,0,.3); transition: transform .15s ease, box-shadow .15s ease; }
-.w:nth-child(4n+1) { --card: var(--rjtt-w0-card); --fill: var(--rjtt-w0-fill); }
-.w:nth-child(4n+2) { --card: var(--rjtt-w1-card); --fill: var(--rjtt-w1-fill); }
-.w:nth-child(4n+3) { --card: var(--rjtt-w2-card); --fill: var(--rjtt-w2-fill); }
-.w:nth-child(4n+4) { --card: var(--rjtt-w3-card); --fill: var(--rjtt-w3-fill); }
+.w[data-band="0"] { --card: var(--rjtt-w0-card); --fill: var(--rjtt-w0-fill); }
+.w[data-band="1"] { --card: var(--rjtt-w1-card); --fill: var(--rjtt-w1-fill); }
+.w[data-band="2"] { --card: var(--rjtt-w2-card); --fill: var(--rjtt-w2-fill); }
+.w[data-band="3"] { --card: var(--rjtt-w3-card); --fill: var(--rjtt-w3-fill); }
 :host-context(html.rjtt-cards-raised) .w { border-radius: 14px;
   box-shadow: 0 1px 2px rgba(var(--rjtt-sh, 0,0,0), .10), 0 6px 16px rgba(var(--rjtt-sh, 0,0,0), .14); }
 :host-context(html.rjtt-cards-raised) .w:hover, :host-context(html.rjtt-cards-raised) .w:focus-within { transform: translateY(-2px);
@@ -110,6 +124,18 @@ a.small { color: #0e68b3; }
 .hbar { display: block; height: 100%; border-radius: 5px; background: #b3122e; }
 .num { font-size: 13px; font-weight: 700; }
 .axis { display: flex; justify-content: space-between; color: #5b6870; font-size: 11px; margin-top: 2px; }
+.tools,.arr{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;font-size:13px;color:#273540}
+.tools{justify-content:flex-end;margin-top:8px;font-family:Lato,Arial,sans-serif}
+.tools p{margin:0;flex:1 1 260px}
+.tools button,.arr button{font:inherit;padding:3px 8px;border-radius:6px;border:1px solid #c7cdd1;background:#fff;color:inherit;cursor:pointer}
+.tools .arrange{border:0;background:none;text-decoration:underline}
+.arranging .w{outline:2px dashed #6b7280;outline-offset:2px;cursor:grab;transform:none!important}
+.arranging .w>:not(.arr){pointer-events:none}
+.arranging .w.drop{outline:2px solid #2563eb}
+.arr{position:absolute;z-index:2;top:6px;left:6px;right:6px;padding:6px 8px;border-radius:8px;background:#fffffff5;box-shadow:0 2px 8px #0004}
+.arr b{flex:1;min-width:0}
+.arr [aria-pressed=true]{background:#e5edf5;font-weight:700}
+.arr :disabled{opacity:.4;cursor:default}
 `;
 
 /* Right after the class cards you teach. A teacher's Dashboard splits cards
@@ -141,6 +167,13 @@ export class Widgets {
   private root: ShadowRoot | null = null;
   private off = false;
   private token = 0;
+  // 1.10: Arrange widgets
+  private row: HTMLElement | null = null;
+  private tools: HTMLElement | null = null;
+  private boxes = new Map<WidgetId, HTMLElement>();
+  private arranging = false;
+  private dragging: WidgetId | null = null;
+  private ro: ResizeObserver | null = null;
 
   constructor(private opts: WidgetOptions) {}
 
@@ -180,6 +213,12 @@ export class Widgets {
   }
 
   updateSettings(s: Settings): void {
+    // 1.10: only the order or Wide changed (Arrange widgets): move the boxes
+    // that are there, without loading anything again.
+    if (this.host && this.row && layoutOnly(this.opts.settings, s)) {
+      this.opts.settings = s;
+      return this.layout();
+    }
     this.opts.settings = s;
     if (!this.shown().length) return void this.host?.remove();
     if (!this.host) return this.start();
@@ -195,26 +234,36 @@ export class Widgets {
     const token = ++this.token;
     const root = this.root;
     if (!root) return;
-    const want = this.shown();
     const s = this.opts.settings;
+    const shown = this.shown();
+    const want = widgetOrder(s.widgetOrder).filter((id) => shown.includes(id));
     const style = document.createElement('style');
     style.textContent = WIDGET_CSS;
     const row = h('div', { class: 'row', role: 'region', 'aria-label': 'RJ Tasks for Teachers widgets' });
     const boxes = new Map<WidgetId, HTMLElement>();
     for (const id of want) {
       const label = WIDGETS.find((w) => w.id === id)!.label;
-      const box = h('section', { class: 'w', 'aria-label': label }, h('h3', {}, label), h('p', { class: 'quiet' }, 'Loading…'));
+      const box = h('section', { class: 'w', 'aria-label': label, 'data-widget': id }, h('h3', {}, label), h('p', { class: 'quiet' }, 'Loading…'));
       boxes.set(id, box);
+      this.wireDrag(box, id);
       row.append(box);
     }
     while (root.firstChild) root.removeChild(root.firstChild);
-    root.append(style, row);
+    const tools = h('div', { class: 'tools' });
+    root.append(style, row, tools);
+    this.row = row;
+    this.tools = tools;
+    this.boxes = boxes;
+    this.watchSizes();
+    this.layout();
 
     const key = [s.allClasses ? 'all' : 'sem', s.excludedCourses.slice().sort().join(','), s.missingThreshold, s.lookAhead, want.join(',')].join('|');
     const cached = readCache(key);
     const data: WidgetData = cached ?? {};
     const draw = () => {
-      if (token === this.token) for (const id of want) if (data[id] !== undefined) this.draw(boxes.get(id)!, id, data);
+      if (token !== this.token) return;
+      for (const id of want) if (data[id] !== undefined) this.draw(boxes.get(id)!, id, data);
+      this.layout();
     };
     if (cached) return draw();
 
@@ -346,6 +395,154 @@ export class Widgets {
     }
   }
 
+  /* 1.10: the widgets showing right now (one with nothing to show hides). */
+  private visible(): WidgetId[] {
+    return widgetOrder(this.opts.settings.widgetOrder).filter((id) => {
+      const b = this.boxes.get(id);
+      return !!b && !b.hidden;
+    });
+  }
+
+  /* 1.10: put the boxes in the teacher's order, add the arrange bars, pack. */
+  private layout(): void {
+    const row = this.row;
+    if (!row) return;
+    const order = widgetOrder(this.opts.settings.widgetOrder);
+    for (const id of order) {
+      const b = this.boxes.get(id);
+      if (b) row.append(b);
+    }
+    row.classList.toggle('arranging', this.arranging);
+    const vis = this.visible();
+    const wide = wideSet(this.opts.settings.widgetWide);
+    this.boxes.forEach((b, id) => {
+      b.querySelector(':scope > .arr')?.remove();
+      b.draggable = this.arranging && !b.hidden;
+      if (this.arranging && !b.hidden) b.prepend(this.arrangeBar(id, vis, wide.includes(id)));
+    });
+    this.drawTools(vis.length > 0);
+    this.pack();
+  }
+
+  /* Each widget spans as many short rows as it is tall; wide ones take two
+     columns when there's room. Also numbers the showing ones for the color band. */
+  private pack(): void {
+    const row = this.row;
+    if (!row) return;
+    const cols = columnCount(getComputedStyle(row).gridTemplateColumns);
+    const wide = wideSet(this.opts.settings.widgetWide);
+    let band = 0;
+    for (const id of this.visible()) {
+      const b = this.boxes.get(id)!;
+      b.setAttribute('data-band', String(band++ % 4));
+      b.style.gridColumn = cols >= 2 && wide.includes(id) ? 'span 2' : '';
+      b.style.gridRowEnd = `span ${rowSpan(b.getBoundingClientRect().height)}`;
+    }
+  }
+
+  /* Widgets fill in as their data loads, and the row changes width with the
+     window: pack again whenever any of them changes size. */
+  private watchSizes(): void {
+    this.ro?.disconnect();
+    if (typeof ResizeObserver === 'undefined' || !this.row) return;
+    this.ro = new ResizeObserver(() => this.pack());
+    this.ro.observe(this.row);
+    this.boxes.forEach((b) => this.ro!.observe(b));
+  }
+
+  private drawTools(any: boolean): void {
+    const tools = this.tools;
+    if (!tools) return;
+    while (tools.firstChild) tools.removeChild(tools.firstChild);
+    tools.hidden = !any;
+    if (!any) return;
+    if (!this.arranging) {
+      const open = h('button', { class: 'arrange', type: 'button' }, 'Arrange widgets');
+      open.addEventListener('click', () => this.setArranging(true));
+      tools.append(open);
+      return;
+    }
+    const reset = h('button', { type: 'button' }, 'Reset');
+    reset.addEventListener('click', () => void this.save({ widgetOrder: WIDGETS.map((w) => w.id), widgetWide: [] }));
+    const done = h('button', { type: 'button' }, 'Done');
+    done.addEventListener('click', () => this.setArranging(false));
+    tools.append(h('p', {}, 'Drag a widget to a new spot, or use its arrows. Wide makes a widget two columns.'), reset, done);
+  }
+
+  private setArranging(on: boolean): void {
+    this.arranging = on;
+    if (on) document.addEventListener('keydown', this.onKey);
+    else document.removeEventListener('keydown', this.onKey);
+    this.layout();
+  }
+
+  private onKey = (e: KeyboardEvent): void => {
+    if (e.key === 'Escape') this.setArranging(false);
+  };
+
+  private arrangeBar(id: WidgetId, vis: WidgetId[], isWide: boolean): HTMLElement {
+    const name = WIDGETS.find((w) => w.id === id)!.label;
+    const i = vis.indexOf(id);
+    const btn = (text: string, label: string, disabled: boolean, run: () => void) => {
+      const b = h('button', { type: 'button', title: label, 'aria-label': label, disabled }, text);
+      b.addEventListener('click', run);
+      return b;
+    };
+    const order = () => widgetOrder(this.opts.settings.widgetOrder);
+    const wideB = h('button', { type: 'button', title: 'Wide takes two columns', 'aria-pressed': isWide ? 'true' : 'false' }, 'Wide');
+    wideB.addEventListener('click', () => void this.save({ widgetWide: toggleWide(wideSet(this.opts.settings.widgetWide), id) }));
+    const bar = h(
+      'div',
+      { class: 'arr', title: 'Drag to move' },
+      h('span', { 'aria-hidden': 'true' }, '⠿'),
+      h('b', {}, name),
+      btn('◀', `Move ${name} earlier`, i <= 0, () => void this.save({ widgetOrder: moveWidget(order(), id, -1, vis) })),
+      btn('▶', `Move ${name} later`, i >= vis.length - 1, () => void this.save({ widgetOrder: moveWidget(order(), id, 1, vis) })),
+      wideB
+    );
+    return bar;
+  }
+
+  /* Drag and drop between widgets while arranging. Set once per box. */
+  private wireDrag(box: HTMLElement, id: WidgetId): void {
+    box.addEventListener('dragstart', (e) => {
+      if (!this.arranging) return e.preventDefault();
+      this.dragging = id;
+      e.dataTransfer?.setData('text/plain', id);
+      if (e.dataTransfer) e.dataTransfer.effectAllowed = 'move';
+    });
+    box.addEventListener('dragover', (e) => {
+      if (!this.arranging || !this.dragging || this.dragging === id) return;
+      e.preventDefault();
+      box.classList.add('drop');
+    });
+    box.addEventListener('dragleave', () => box.classList.remove('drop'));
+    box.addEventListener('drop', (e) => {
+      box.classList.remove('drop');
+      if (!this.arranging || !this.dragging) return;
+      e.preventDefault();
+      const from = this.dragging;
+      this.dragging = null;
+      void this.save({ widgetOrder: dropOn(widgetOrder(this.opts.settings.widgetOrder), from, id) });
+    });
+    box.addEventListener('dragend', () => {
+      this.dragging = null;
+      this.boxes.forEach((b) => b.classList.remove('drop'));
+    });
+  }
+
+  /* Save the new order or Wide list. The row changes at once; the settings
+     change that comes back only moves the boxes (layoutOnly). */
+  private async save(patch: Partial<Pick<Settings, 'widgetOrder' | 'widgetWide'>>): Promise<void> {
+    this.opts.settings = { ...this.opts.settings, ...patch };
+    this.layout();
+    try {
+      await saveSettings(this.opts.settings);
+    } catch {
+      /* storage blocked: the change lasts until the page reloads */
+    }
+  }
+
   /* One bar per question. Red under 40% (look at the question first), amber
      40-69% (reteach), blue 70% and up. */
   private drawQuiz(fill: (n: number | null, calm: boolean, tab: Tab | null, ...body: Array<HTMLElement | null>) => void, q: NonNullable<WidgetData['quiz']>): void {
@@ -426,4 +623,10 @@ export function clearWidgetCache(): void {
   } catch {
     /* ignore */
   }
+}
+
+/* 1.10: true when the only settings that changed are the widget order and Wide. */
+export function layoutOnly(a: Settings, b: Settings): boolean {
+  const strip = (x: Settings) => JSON.stringify({ ...x, widgetOrder: null, widgetWide: null });
+  return strip(a) === strip(b);
 }

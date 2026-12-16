@@ -386,3 +386,9 @@
 385	Tout voir dans le Bilan
 386	Afficher la moyenne de la classe sur chaque carte de cours
 387	La moyenne de la classe et le nombre d'élèves sous 60 %. Désactivez-la si vous partagez ou projetez votre écran.
+388	Organiser les widgets
+389	Faites glisser un widget à un autre endroit ou utilisez ses flèches. Large lui donne deux colonnes.
+390	Réinitialiser
+391	Large
+392	Faites glisser pour déplacer
+393	Large prend deux colonnes

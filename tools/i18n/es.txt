@@ -386,3 +386,9 @@
 385	Ver todo en Revisión
 386	Mostrar el promedio de la clase en cada tarjeta de clase
 387	El promedio de la clase y cuántos estudiantes están por debajo de 60%. Desactívalo si compartes o proyectas tu pantalla.
+388	Ordenar widgets
+389	Arrastra un widget a otro lugar o usa sus flechas. Ancho hace que un widget ocupe dos columnas.
+390	Restablecer
+391	Ancho
+392	Arrastra para mover
+393	Ancho ocupa dos columnas
