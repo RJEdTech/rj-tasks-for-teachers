@@ -27,9 +27,21 @@ function a(over: Partial<CanvasAssignment> & { id: string }): CanvasAssignment {
 }
 
 describe('courses', () => {
-  // RJ's real terms, as Canvas returns them with include[]=term
-  const S1 = { id: '585', name: '2026/2027 - Regis Jesuit High School - 1st Semester', start_at: '2026-07-11T06:00:00Z', end_at: '2027-01-01T06:59:00Z' };
-  const S2 = { id: '586', name: '2026/2027 - Regis Jesuit High School - 2nd Semester', start_at: '2027-01-01T07:00:00Z', end_at: '2027-06-01T05:59:00Z' };
+  /*
+    RJ's real terms, as Canvas returns them to a TEACHER with include[]=term.
+    Canvas applies the term's date override for the caller's enrollment type, so
+    a teacher's term.end_at is later than the date on the admin Terms page:
+    1st Semester ends Jan 8 for teachers (they grade until about Jan 7), not
+    Dec 31. End dates checked on real Canvas for two teachers, Jan 1 2027.
+    The start dates here are still the admin ones; the teacher start dates have
+    not been checked.
+  */
+  const S1 = { id: '585', name: '2026/2027 - Regis Jesuit High School - 1st Semester', start_at: '2026-07-11T06:00:00Z', end_at: '2027-01-08T07:00:00Z' };
+  const S2 = { id: '586', name: '2026/2027 - Regis Jesuit High School - 2nd Semester', start_at: '2027-01-01T07:00:00Z', end_at: '2027-06-04T06:00:00Z' };
+  // The same terms with the admin (raw) dates: what a teacher would get in a
+  // year when the teacher override is missing from the term.
+  const S1_RAW = { ...S1, end_at: '2027-01-01T06:59:00Z' };
+  const S2_RAW = { ...S2, end_at: '2027-06-01T05:59:00Z' };
   const PD = { id: '187', name: 'Professional Development', start_at: null, end_at: null };
   const DEF = { id: '1', name: 'Default Term', start_at: null, end_at: null };
   const ACT = { id: '588', name: '2026/2027 - Regis Jesuit High School - Year-Long Activities', start_at: '2026-06-01T06:00:00Z', end_at: '2027-06-01T05:59:00Z' };
@@ -62,9 +74,22 @@ describe('courses', () => {
     expect(isCurrentSemester({ ...S1, start_at: null, end_at: null }, NOW)).toBe(true);
     expect(isCurrentSemester(S2, new Date(2027, 1, 3))).toBe(true);
     expect(isCurrentSemester(S1, new Date(2027, 1, 3))).toBe(false);
+  });
+  it('keeps 1st semester through the teacher grading week (Jan 1-7), alongside 2nd', () => {
+    const jan5 = new Date(2027, 0, 5, 10);
+    expect(isCurrentSemester(S1, jan5)).toBe(true);
+    expect(isCurrentSemester(S2, jan5)).toBe(true);
+    expect(isShownCourse(base, jan5)).toBe(true);
+    expect(isCurrentSemester(S1, new Date('2027-01-08T06:59:00Z'))).toBe(true); // Jan 7, 11:59 PM Denver
+    expect(isCurrentSemester(S1, new Date('2027-01-08T07:00:00Z'))).toBe(false);
+    expect(isShownCourse(base, new Date(2027, 0, 8, 10))).toBe(false);
+  });
+  it('with the raw admin dates (no teacher override), 1st semester ends Dec 31', () => {
     // the 1st/2nd semester boundary (Dec 31 11:59 PM -> Jan 1 12:00 AM Denver)
-    expect(isCurrentSemester(S1, new Date('2027-01-01T06:58:00Z'))).toBe(true);
-    expect(isCurrentSemester(S2, new Date('2027-01-01T07:00:00Z'))).toBe(true);
+    expect(isCurrentSemester(S1_RAW, new Date('2027-01-01T06:58:00Z'))).toBe(true);
+    expect(isCurrentSemester(S1_RAW, new Date('2027-01-01T06:59:00Z'))).toBe(false);
+    expect(isCurrentSemester(S2_RAW, new Date('2027-01-01T07:00:00Z'))).toBe(true);
+    expect(isShownCourse({ ...base, term: S1_RAW }, new Date(2027, 0, 5, 10))).toBe(false);
   });
   it('shows only this semester (plus the certification sandbox) unless All classes is on', () => {
     const list = [
