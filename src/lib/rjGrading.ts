@@ -184,8 +184,16 @@ export interface RjPeriodWindow {
 }
 
 /* The RJ grading period today belongs to, as a Canvas-style window, or null
-   outside the table's school year. */
-export function rjPeriodWindow(now: Date = new Date(), periods: GradingPeriod[] = GRADING_PERIODS): RjPeriodWindow | null {
+   outside the table's school year.
+   1.10.1: with a semester, the window stays inside that semester. A 1st
+   semester class is still listed for a few days in January while its grades
+   are due (teachers' term ends Jan 8), after the 4th grading period has
+   started; it keeps the 3rd, so its missing work doesn't drop to zero. */
+export function rjPeriodWindow(
+  now: Date = new Date(),
+  periods: GradingPeriod[] = GRADING_PERIODS,
+  semester?: 1 | 2
+): RjPeriodWindow | null {
   const today = localKey(now);
   const starts = periodStartKeys(periods);
   if (today < starts[0] || !periods.length) return null;
@@ -195,6 +203,11 @@ export function rjPeriodWindow(now: Date = new Date(), periods: GradingPeriod[] 
     return null;
   }
   if (i > 0 && today < starts[i]) i -= 1; // break between periods
+  const split = periods.findIndex((p) => p.semester === 1); // last period of 1st semester
+  if (semester && split >= 0) {
+    if (semester === 1) i = Math.min(i, split);
+    else if (split + 1 < periods.length) i = Math.max(i, split + 1);
+  }
   const [sy, sm, sd] = starts[i].split('-').map(Number);
   const [ey, em, ed] = periods[i].end.split('-').map(Number);
   return {

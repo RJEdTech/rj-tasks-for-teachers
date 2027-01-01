@@ -172,6 +172,21 @@ describe('1.9: RJ grading period window (Canvas has none at RJ)', () => {
     expect(rjPeriodWindow(at(2027, 1, 5))!.title).toBe('4th grading period');
   });
 
+  test('1.10.1: a class keeps to its own semester', () => {
+    // Jan 5-6: 4th has started, semester grades are due Jan 6; fall classes stay on the 3rd
+    for (const d of [5, 6, 7]) {
+      expect(rjPeriodWindow(at(2027, 1, d), undefined, 1)!.title).toBe('3rd grading period');
+      expect(rjPeriodWindow(at(2027, 1, d), undefined, 2)!.title).toBe('4th grading period');
+      expect(rjPeriodWindow(at(2027, 1, d))!.title).toBe('4th grading period');
+    }
+    // a spring class built early never borrows a fall grading period
+    expect(rjPeriodWindow(at(2026, 12, 12), undefined, 2)!.title).toBe('4th grading period');
+    // inside its own semester nothing changes
+    expect(rjPeriodWindow(at(2026, 10, 22), undefined, 1)!.title).toBe(rjPeriodWindow(at(2026, 10, 22))!.title);
+    expect(rjPeriodWindow(at(2027, 3, 1), undefined, 2)!.title).toBe(rjPeriodWindow(at(2027, 3, 1))!.title);
+    expect(rjPeriodWindow(at(2027, 6, 15), undefined, 1)).toBeNull();
+  });
+
   test('outside the table: nothing', () => {
     expect(rjPeriodWindow(at(2026, 7, 20))).toBeNull();
     expect(rjPeriodWindow(at(2027, 6, 15))).toBeNull();

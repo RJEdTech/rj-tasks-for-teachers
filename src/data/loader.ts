@@ -366,7 +366,7 @@ export class Loader {
     return { findings: findLinks(linkSources(assignments, modules, pages, now, days), list, now), partial };
   }
 
-  private async period(cid: string): Promise<CanvasGradingPeriod | null> {
+  private async period(cid: string, semester?: 1 | 2): Promise<CanvasGradingPeriod | null> {
     const id = assertId(cid);
     try {
       const r = await this.once(`p:${id}`, () =>
@@ -375,9 +375,9 @@ export class Loader {
         )
       );
       // 1.9: Canvas has no grading periods at RJ; use RJ's own (rjGrading.ts)
-      return currentPeriod(r?.grading_periods ?? [], this.now()) ?? rjPeriodWindow(this.now());
+      return currentPeriod(r?.grading_periods ?? [], this.now()) ?? rjPeriodWindow(this.now(), undefined, semester);
     } catch {
-      return rjPeriodWindow(this.now()); // no access: RJ's own grading period, or the whole course outside the table
+      return rjPeriodWindow(this.now(), undefined, semester); // no access: RJ's own grading period, or the whole course outside the table
     }
   }
 
@@ -390,7 +390,7 @@ export class Loader {
     return this.once(`m:${id}`, async () => {
       const [assignments, period, users] = await Promise.all([
         this.assignments(id),
-        this.period(id),
+        this.period(id, c.semester),
         this.users(id),
       ]);
       const ids = pastDueIds(assignments, period, this.now());

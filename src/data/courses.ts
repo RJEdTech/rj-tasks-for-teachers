@@ -62,8 +62,15 @@ export function isShownCourse(c: CanvasCourse, now: Date, allClasses = false): b
   return isCurrentSemester(c.term, now);
 }
 
+/* 1 or 2 for a class in an RJ semester term, else undefined. */
+export function semesterOf(t: CanvasTerm | null | undefined): 1 | 2 | undefined {
+  if (!isSemesterTerm(t)) return undefined;
+  return /\b1st\s+semester\b/i.test(t!.name ?? '') ? 1 : 2;
+}
+
 export function toTeacherCourse(c: CanvasCourse): TeacherCourse {
   return {
+    semester: semesterOf(c.term),
     id: String(c.id),
     name: c.name || c.course_code || 'Course',
     code: c.course_code || c.name || 'Course',

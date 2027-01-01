@@ -6,6 +6,7 @@ import { buildWeek, buildForecast, needsTeacherGrading } from '../src/data/week'
 import { countWaiting, listWaiting } from '../src/data/grading';
 import { clean, normalizeOrder } from '../src/lib/settings';
 import { CanvasAssignment, CanvasCourse, CanvasSubmission, TeacherCourse } from '../src/lib/types';
+import { rjPeriodWindow } from '../src/lib/rjGrading';
 
 // Thursday Oct 22 2026, 10:00 AM in Denver (tests run with TZ=America/Denver)
 const NOW = new Date(2026, 9, 22, 10, 0, 0);
@@ -665,5 +666,26 @@ describe('settings (1.1)', () => {
     expect(clean({}).cardAverage).toBe(true);
     expect(clean({ cardAverage: false }).cardAverage).toBe(false);
     expect(clean({ cardAverage: 'no' }).cardAverage).toBe(true);
+  });
+});
+
+describe('1.10.1: fall classes during the January grading week', () => {
+  const S1 = { id: '585', name: '2026/2027 - Regis Jesuit High School - 1st Semester', start_at: '2026-07-13T06:00:00Z', end_at: '2027-01-08T07:00:00Z' };
+  const S2 = { id: '586', name: '2026/2027 - Regis Jesuit High School - 2nd Semester', start_at: '2026-11-02T07:00:00Z', end_at: '2027-06-04T06:00:00Z' };
+  const fall: CanvasCourse = { id: '1', name: 'Theology', course_code: 'THEO', workflow_state: 'available', enrollments: [{ type: 'teacher' }], term: S1 };
+  const spring: CanvasCourse = { ...fall, id: '2', course_code: 'THEO 2', term: S2 };
+  it('tags each class with its semester', () => {
+    const list = teacherCourses([fall, spring, { ...fall, id: '3', course_code: 'ZPD', term: { id: '187', name: 'Professional Development' } }], new Date(2027, 0, 5, 10), [], true);
+    expect(list.map((c) => [c.id, c.semester])).toEqual([['1', 1], ['2', 2], ['3', undefined]]);
+  });
+  it('Jan 5 and 6 (grades due Jan 6): fall work still counts as missing for a fall class', () => {
+    const dec = a({ id: 'd', due_at: new Date(2026, 11, 15, 23, 59).toISOString() });
+    for (const day of [5, 6]) {
+      const now = new Date(2027, 0, day, 9);
+      expect(teacherCourses([fall, spring], now).map((c) => c.id)).toEqual(['1', '2']);
+      expect(pastDueIds([dec], rjPeriodWindow(now, undefined, 1), now)).toEqual(['d']);
+      // what 1.10.0 did: the 4th grading period for every class, so nothing counted
+      expect(pastDueIds([dec], rjPeriodWindow(now), now)).toEqual([]);
+    }
   });
 });

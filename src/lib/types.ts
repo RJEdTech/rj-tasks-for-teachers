@@ -134,4 +134,6 @@ export interface TeacherCourse {
   /* the course's term dates (ms), when Canvas gives them */
   termStart?: number | null;
   termEnd?: number | null;
+  /* 1.10.1: which RJ semester the class belongs to (from its term's name) */
+  semester?: 1 | 2;
 }
