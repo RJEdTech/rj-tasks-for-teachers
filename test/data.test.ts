@@ -32,16 +32,15 @@ describe('courses', () => {
     Canvas applies the term's date override for the caller's enrollment type, so
     a teacher's term.end_at is later than the date on the admin Terms page:
     1st Semester ends Jan 8 for teachers (they grade until about Jan 7), not
-    Dec 31. End dates checked on real Canvas for two teachers, Jan 1 2027.
-    The start dates here are still the admin ones; the teacher start dates have
-    not been checked.
+    Dec 31, and 2nd Semester starts Nov 2 for teachers (so they can build
+    spring classes), not Jan 1. Read from real Canvas as a teacher, Jan 1 2027.
   */
-  const S1 = { id: '585', name: '2026/2027 - Regis Jesuit High School - 1st Semester', start_at: '2026-07-11T06:00:00Z', end_at: '2027-01-08T07:00:00Z' };
-  const S2 = { id: '586', name: '2026/2027 - Regis Jesuit High School - 2nd Semester', start_at: '2027-01-01T07:00:00Z', end_at: '2027-06-04T06:00:00Z' };
+  const S1 = { id: '585', name: '2026/2027 - Regis Jesuit High School - 1st Semester', start_at: '2026-07-13T06:00:00Z', end_at: '2027-01-08T07:00:00Z' };
+  const S2 = { id: '586', name: '2026/2027 - Regis Jesuit High School - 2nd Semester', start_at: '2026-11-02T07:00:00Z', end_at: '2027-06-04T06:00:00Z' };
   // The same terms with the admin (raw) dates: what a teacher would get in a
   // year when the teacher override is missing from the term.
-  const S1_RAW = { ...S1, end_at: '2027-01-01T06:59:00Z' };
-  const S2_RAW = { ...S2, end_at: '2027-06-01T05:59:00Z' };
+  const S1_RAW = { ...S1, start_at: '2026-07-11T06:00:00Z', end_at: '2027-01-01T06:59:00Z' };
+  const S2_RAW = { ...S2, start_at: '2027-01-01T07:00:00Z', end_at: '2027-06-01T05:59:00Z' };
   const PD = { id: '187', name: 'Professional Development', start_at: null, end_at: null };
   const DEF = { id: '1', name: 'Default Term', start_at: null, end_at: null };
   const ACT = { id: '588', name: '2026/2027 - Regis Jesuit High School - Year-Long Activities', start_at: '2026-06-01T06:00:00Z', end_at: '2027-06-01T05:59:00Z' };
@@ -67,9 +66,13 @@ describe('courses', () => {
   });
   it('picks the semester in session by its dates (and the next one 14 days early)', () => {
     expect(isCurrentSemester(S1, NOW)).toBe(true);
-    expect(isCurrentSemester(S2, NOW)).toBe(false);
-    expect(isCurrentSemester(S2, new Date(2026, 11, 17))).toBe(false); // 15 days before
-    expect(isCurrentSemester(S2, new Date(2026, 11, 19))).toBe(true); // over break: prep next semester
+    // with the admin dates, 2nd semester opens 14 days before Jan 1
+    expect(isCurrentSemester(S2_RAW, NOW)).toBe(false);
+    expect(isCurrentSemester(S2_RAW, new Date(2026, 11, 17))).toBe(false); // 15 days before
+    expect(isCurrentSemester(S2_RAW, new Date(2026, 11, 19))).toBe(true); // over break: prep next semester
+    // with the teacher dates (2nd semester starts Nov 2), it opens Oct 19
+    expect(isCurrentSemester(S2, new Date(2026, 9, 18, 10))).toBe(false);
+    expect(isCurrentSemester(S2, NOW)).toBe(true);
     expect(isCurrentSemester({ ...S1, start_at: null }, NOW)).toBe(true); // no start date: counts as started
     expect(isCurrentSemester({ ...S1, start_at: null, end_at: null }, NOW)).toBe(true);
     expect(isCurrentSemester(S2, new Date(2027, 1, 3))).toBe(true);
@@ -94,7 +97,7 @@ describe('courses', () => {
   it('shows only this semester (plus the certification sandbox) unless All classes is on', () => {
     const list = [
       base,
-      { ...base, id: '2', course_code: 'GEOMETRY', name: 'Geometry', term: S2 }, // next semester (already published)
+      { ...base, id: '2', course_code: 'GEOMETRY', name: 'Geometry', term: S2_RAW }, // next semester (already published), not open yet
       { ...base, id: '3', course_code: 'PD', name: 'Educational Technology', term: PD },
       { ...base, id: '4', course_code: 'RQ', name: 'RaiderQuest 2025', term: ACT },
       { ...base, id: '5', course_code: 'DEMO', name: 'Demo', term: DEF },
